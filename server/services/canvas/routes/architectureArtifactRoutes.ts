@@ -1,8 +1,12 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { csrfProtect } from "../../../auth";
 import { fail } from "@server/lib/errorEnvelope";
 import { canEditWorkspace } from "@server/lib/permissions";
-import { workspaceAccess } from "@server/lib/workspace-access";
+import {
+  getRouteParamId,
+  workspaceAccess,
+  workspaceRoleResolver,
+} from "@server/lib/workspace-access";
 import { getWorkspaceSummary } from "@services/workspace/public";
 import { createArchitectureArtifactSchema } from "@shared/architecture-plan";
 import type { CanvasRouteDependencies } from "../dependencies";
@@ -18,21 +22,17 @@ export function registerArchitectureArtifactRoutes(
 ) {
   const path = "/api/v1/workspaces/:id/architecture-plans";
   const access = workspaceAccess(context.directAccess);
-  const param = (value: string | string[]) =>
-    Array.isArray(value) ? value[0] : value;
-  async function authorize(req: any, res: any, edit: boolean) {
+  const resolveRole = workspaceRoleResolver(access);
+  async function authorize(req: Request, res: Response, edit: boolean) {
     const workspace = await getWorkspaceSummary(
       context.workspaces,
-      req.params.id,
+      getRouteParamId(req),
     );
     if (!workspace) {
       fail(req, res, "NOT_FOUND", "Project not found.");
       return false;
     }
-    const role =
-      workspace.userId === req.user.id
-        ? "workspace-owner"
-        : await access.getWorkspaceRole(workspace.id, req.user.id);
+    const role = await resolveRole(workspace, req.user!.id);
     if (edit ? !canEditWorkspace(role) : !role) {
       fail(req, res, "FORBIDDEN", "You do not have access to these plans.");
       return false;
@@ -42,7 +42,7 @@ export function registerArchitectureArtifactRoutes(
   app.get(path, context.isAuthenticated, async (req, res) => {
     if (!(await authorize(req, res, false))) return;
     try {
-      res.json(await store.list(param(req.params.id)));
+      res.json(await store.list(getRouteParamId(req)));
     } catch {
       fail(
         req,
@@ -56,8 +56,8 @@ export function registerArchitectureArtifactRoutes(
     if (!(await authorize(req, res, false))) return;
     try {
       const artifact = await store.get(
-        param(req.params.id),
-        param(req.params.planId),
+        getRouteParamId(req),
+        getRouteParamId(req, "planId"),
       );
       if (!artifact) return fail(req, res, "NOT_FOUND", "Plan not found.");
       res.json(artifact);
@@ -83,7 +83,7 @@ export function registerArchitectureArtifactRoutes(
     try {
       res
         .status(201)
-        .json(await store.create(param(req.params.id), input.data));
+        .json(await store.create(getRouteParamId(req), input.data));
     } catch {
       fail(
         req,

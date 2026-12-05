@@ -8,7 +8,12 @@ import { fail } from "@server/lib/errorEnvelope";
 import { firstIssueMessage, zodIssues } from "@server/lib/validation";
 import { logTraceback } from "@server/lib/traceback";
 import type { WorkspaceRouteDependencies } from "../dependencies";
-import { workspaceAccess } from "@server/lib/workspace-access";
+import {
+  getRouteParamId as getParamId,
+  isWorkspaceOwner,
+  workspaceAccess,
+  workspaceRoleResolver,
+} from "@server/lib/workspace-access";
 import { canEditWorkspace, canDeleteWorkspace } from "@server/lib/permissions";
 import { workspaceOutbox } from "../outbox-service";
 import {
@@ -25,19 +30,13 @@ function getUserId(req: Request): string {
   return req.user.id;
 }
 
-function isWorkspaceOwner(
-  workspace: { userId: string | null },
-  userId: string,
-) {
-  return workspace.userId === userId;
-}
-
 export function registerWorkspaceRoutes(
   app: Express,
   context: WorkspaceRouteDependencies,
 ) {
   const { isAuthenticated } = context;
   const access = workspaceAccess(context.directAccess);
+  const resolveRole = workspaceRoleResolver(access);
   // Collections (Subcollections)
   app.get("/api/v1/collections", isAuthenticated, async (req, res) => {
     const userId = getUserId(req);
@@ -158,9 +157,7 @@ export function registerWorkspaceRoutes(
       const workspace = await workspaceStorage.getWorkspace(id);
       if (!workspace) return fail(req, res, "NOT_FOUND", "Workspace not found");
       const userId = getUserId(req);
-      const role = isWorkspaceOwner(workspace, userId)
-        ? "workspace-owner"
-        : await access.getWorkspaceRole(id, userId);
+      const role = await resolveRole(workspace, userId);
       if (!role)
         return fail(req, res, "FORBIDDEN", "No access to this workspace");
       return res.json({ role });
@@ -312,11 +309,6 @@ export function registerWorkspaceRoutes(
     }
   });
 
-  function getParamId(req: Request, param = "id"): string {
-    const val = req.params[param];
-    return Array.isArray(val) ? val[0] : val || "";
-  }
-
   app.get(api.workspaces.get.path, isAuthenticated, async (req, res) => {
     const id = getParamId(req);
     try {
@@ -406,9 +398,7 @@ export function registerWorkspaceRoutes(
         if (!existing) return fail(req, res, "NOT_FOUND", "Not found");
 
         const userId = getUserId(req);
-        const role = isWorkspaceOwner(existing, userId)
-          ? "workspace-owner"
-          : await access.getWorkspaceRole(id, userId);
+        const role = await resolveRole(existing, userId);
         if (!canEditWorkspace(role)) {
           return fail(
             req,
@@ -458,9 +448,7 @@ export function registerWorkspaceRoutes(
       if (!hasAccess)
         return fail(req, res, "FORBIDDEN", "No access to this workspace");
 
-      const role = isWorkspaceOwner(existing, userId)
-        ? "workspace-owner"
-        : await access.getWorkspaceRole(id, userId);
+      const role = await resolveRole(existing, userId);
       if (!canDeleteWorkspace(role)) {
         return fail(
           req,
@@ -486,9 +474,7 @@ export function registerWorkspaceRoutes(
       if (!existing) return fail(req, res, "NOT_FOUND", "Not found");
 
       const userId = getUserId(req);
-      const role = isWorkspaceOwner(existing, userId)
-        ? "workspace-owner"
-        : await access.getWorkspaceRole(id, userId);
+      const role = await resolveRole(existing, userId);
       if (!canDeleteWorkspace(role)) {
         return fail(
           req,

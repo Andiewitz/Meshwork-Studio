@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { canvasStorage } from "../db/storage";
 import {
   cacheCanvas,
@@ -22,22 +22,46 @@ import { csrfProtect } from "../../../auth";
 import { createChildLogger } from "@server/lib/logger";
 import type { CanvasRouteDependencies } from "../dependencies";
 import { getWorkspaceSummary } from "@services/workspace/public";
-import { workspaceAccess } from "@server/lib/workspace-access";
+import {
+  getRouteParamId,
+  isWorkspaceOwner,
+  workspaceAccess,
+  workspaceRoleResolver,
+} from "@server/lib/workspace-access";
 import { fail } from "@server/lib/errorEnvelope";
 import { canEditWorkspace } from "@server/lib/permissions";
 
 const log = createChildLogger("canvas-routes");
 
-function getParamId(req: any, param = "id"): string {
-  const val = req.params[param];
-  return Array.isArray(val) ? val[0] : val || "";
-}
+type WorkspaceSummary = NonNullable<
+  Awaited<ReturnType<typeof getWorkspaceSummary>>
+>;
 
-function isWorkspaceOwner(
-  workspace: { userId: string | null },
-  userId: string,
-) {
-  return workspace.userId === userId;
+/** Copy states block every canvas read and write until they resolve. */
+function rejectPendingCanvasCopy(
+  req: Request,
+  res: Response,
+  workspace: WorkspaceSummary,
+): boolean {
+  if (workspace.canvasCopyStatus === "copying") {
+    fail(
+      req,
+      res,
+      "CANVAS_COPY_IN_PROGRESS",
+      "This workspace canvas is still being copied.",
+    );
+    return true;
+  }
+  if (workspace.canvasCopyStatus === "failed") {
+    fail(
+      req,
+      res,
+      "CANVAS_COPY_FAILED",
+      "This workspace canvas copy failed. Retry it from the dashboard.",
+    );
+    return true;
+  }
+  return false;
 }
 
 export function registerCanvasRoutes(
@@ -48,28 +72,14 @@ export function registerCanvasRoutes(
   const getWorkspace = (id: string) =>
     getWorkspaceSummary(context.workspaces, id);
   const access = workspaceAccess(context.directAccess);
+  const resolveRole = workspaceRoleResolver(access);
 
   // Canvas logic routes
   app.get(api.workspaces.getCanvas.path, isAuthenticated, async (req, res) => {
-    const id = getParamId(req);
+    const id = getRouteParamId(req);
     const workspace = await getWorkspace(id);
     if (!workspace) return fail(req, res, "NOT_FOUND", "Workspace not found");
-    if (workspace.canvasCopyStatus === "copying") {
-      return fail(
-        req,
-        res,
-        "CANVAS_COPY_IN_PROGRESS",
-        "This workspace canvas is still being copied.",
-      );
-    }
-    if (workspace.canvasCopyStatus === "failed") {
-      return fail(
-        req,
-        res,
-        "CANVAS_COPY_FAILED",
-        "This workspace canvas copy failed. Retry it from the dashboard.",
-      );
-    }
+    if (rejectPendingCanvasCopy(req, res, workspace)) return;
 
     const userId = req.user!.id;
     const hasAccess =
@@ -113,30 +123,13 @@ export function registerCanvasRoutes(
     csrfProtect,
     isAuthenticated,
     async (req, res) => {
-      const id = getParamId(req);
+      const id = getRouteParamId(req);
       const workspace = await getWorkspace(id);
       if (!workspace) return fail(req, res, "NOT_FOUND", "Workspace not found");
-      if (workspace.canvasCopyStatus === "copying") {
-        return fail(
-          req,
-          res,
-          "CANVAS_COPY_IN_PROGRESS",
-          "This workspace canvas is still being copied.",
-        );
-      }
-      if (workspace.canvasCopyStatus === "failed") {
-        return fail(
-          req,
-          res,
-          "CANVAS_COPY_FAILED",
-          "This workspace canvas copy failed. Retry it from the dashboard.",
-        );
-      }
+      if (rejectPendingCanvasCopy(req, res, workspace)) return;
 
       const userId = req.user!.id;
-      const role = isWorkspaceOwner(workspace, userId)
-        ? "workspace-owner"
-        : await access.getWorkspaceRole(workspace.id, userId);
+      const role = await resolveRole(workspace, userId);
       if (!canEditWorkspace(role)) {
         return fail(
           req,
@@ -246,14 +239,12 @@ export function registerCanvasRoutes(
     isAuthenticated,
     async (req, res) => {
       const requestId = req.requestId ?? "unscoped";
-      const id = getParamId(req);
+      const id = getRouteParamId(req);
       const workspace = await getWorkspace(id);
       if (!workspace) return fail(req, res, "NOT_FOUND", "Workspace not found");
 
       const userId = req.user!.id;
-      const role = isWorkspaceOwner(workspace, userId)
-        ? "workspace-owner"
-        : await access.getWorkspaceRole(workspace.id, userId);
+      const role = await resolveRole(workspace, userId);
       if (!canEditWorkspace(role)) {
         return fail(
           req,
@@ -410,7 +401,7 @@ export function registerCanvasRoutes(
     csrfProtect,
     isAuthenticated,
     async (req, res) => {
-      const id = getParamId(req);
+      const id = getRouteParamId(req);
       const { toWorkspaceId } = req.body;
 
       const workspace = await getWorkspace(id);
@@ -418,9 +409,7 @@ export function registerCanvasRoutes(
         return fail(req, res, "NOT_FOUND", "Source workspace not found");
 
       const userId = req.user!.id;
-      const role = isWorkspaceOwner(workspace, userId)
-        ? "workspace-owner"
-        : await access.getWorkspaceRole(workspace.id, userId);
+      const role = await resolveRole(workspace, userId);
       if (!canEditWorkspace(role)) {
         return fail(
           req,

@@ -1,5 +1,24 @@
+import type { Request } from "express";
 import type { WorkspaceAccessReader } from "@services/workspace/public";
 import { readQuery } from "@server/lib/module-outcomes";
+
+/** A route `:param` that can arrive as an array under Express typings. */
+export function getRouteParamId(req: Request, param = "id"): string {
+  const value = req.params[param];
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+}
+
+/**
+ * Owning a workspace grants access without a membership lookup. Route guards
+ * always accept a direct owner so an access-mirror outage cannot lock a
+ * creator out of their own workspace.
+ */
+export function isWorkspaceOwner(
+  workspace: { userId: string | null },
+  userId: string,
+): boolean {
+  return workspace.userId === userId;
+}
 
 /** Translate Workspace-owned permissions to the existing role contract. */
 export function workspaceAccess(direct: WorkspaceAccessReader) {
@@ -43,5 +62,19 @@ export function workspaceAccess(direct: WorkspaceAccessReader) {
     async canAccessWorkspace(userId: string, workspaceId: string) {
       return (await getWorkspaceRole(workspaceId, userId)) !== null;
     },
+  };
+}
+
+type WorkspaceAccess = ReturnType<typeof workspaceAccess>;
+
+/** Owner-first role resolution shared by every workspace route guard. */
+export function workspaceRoleResolver(access: WorkspaceAccess) {
+  return async function resolveWorkspaceRole(
+    workspace: { id: string; userId: string | null },
+    userId: string,
+  ) {
+    return isWorkspaceOwner(workspace, userId)
+      ? ("workspace-owner" as const)
+      : access.getWorkspaceRole(workspace.id, userId);
   };
 }
