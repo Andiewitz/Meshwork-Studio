@@ -2,6 +2,8 @@ import { toPng, toSvg } from "html-to-image";
 import {
   getNodesBounds,
   getViewportForBounds,
+  type Edge,
+  type Node,
   type ReactFlowInstance,
 } from "@xyflow/react";
 import { z } from "zod";
@@ -47,6 +49,12 @@ export const canvasJsonSchema = z.object({
 
 export type CanvasJson = z.infer<typeof canvasJsonSchema>;
 
+/** Imported items keep any passthrough fields the file carried. */
+export interface ImportedCanvas {
+  nodes: (Node & Record<string, unknown>)[];
+  edges: (Edge & Record<string, unknown>)[];
+}
+
 // ─── Helpers ─────────────────────────────────────────────────────────
 
 function downloadBlob(blob: Blob, filename: string) {
@@ -83,19 +91,21 @@ function getViewportElement(): HTMLElement | null {
   return document.querySelector(".react-flow__viewport");
 }
 
-// ─── Export as PNG ───────────────────────────────────────────────────
+interface ExportViewport {
+  element: HTMLElement;
+  width: number;
+  height: number;
+  style: { width: string; height: string; transform: string };
+}
 
-export async function exportAsPng(
-  rfInstance: ReactFlowInstance,
-  title = "canvas",
-): Promise<void> {
+/** Bounds, capture size, and CSS transform shared by the PNG and SVG exports. */
+function prepareExportViewport(rfInstance: ReactFlowInstance): ExportViewport {
   const nodes = rfInstance.getNodes();
   if (nodes.length === 0) throw new Error("No nodes to export");
 
   const bounds = getNodesBounds(nodes);
   const width = bounds.width + EXPORT_PADDING * 2;
   const height = bounds.height + EXPORT_PADDING * 2;
-
   const viewport = getViewportForBounds(
     bounds,
     width,
@@ -104,19 +114,34 @@ export async function exportAsPng(
     2,
     EXPORT_PADDING,
   );
+  const element = getViewportElement();
+  if (!element) throw new Error("Canvas viewport element not found");
 
-  const el = getViewportElement();
-  if (!el) throw new Error("Canvas viewport element not found");
-
-  const dataUrl = await toPng(el, {
-    backgroundColor: EXPORT_BG,
-    width: width * IMAGE_QUALITY,
-    height: height * IMAGE_QUALITY,
+  return {
+    element,
+    width,
+    height,
     style: {
       width: String(width),
       height: String(height),
       transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom})`,
     },
+  };
+}
+
+// ─── Export as PNG ───────────────────────────────────────────────────
+
+export async function exportAsPng(
+  rfInstance: ReactFlowInstance,
+  title = "canvas",
+): Promise<void> {
+  const view = prepareExportViewport(rfInstance);
+
+  const dataUrl = await toPng(view.element, {
+    backgroundColor: EXPORT_BG,
+    width: view.width * IMAGE_QUALITY,
+    height: view.height * IMAGE_QUALITY,
+    style: view.style,
   });
 
   // Convert data URL to blob for download
@@ -131,34 +156,13 @@ export async function exportAsSvg(
   rfInstance: ReactFlowInstance,
   title = "canvas",
 ): Promise<void> {
-  const nodes = rfInstance.getNodes();
-  if (nodes.length === 0) throw new Error("No nodes to export");
+  const view = prepareExportViewport(rfInstance);
 
-  const bounds = getNodesBounds(nodes);
-  const width = bounds.width + EXPORT_PADDING * 2;
-  const height = bounds.height + EXPORT_PADDING * 2;
-
-  const viewport = getViewportForBounds(
-    bounds,
-    width,
-    height,
-    0.5,
-    2,
-    EXPORT_PADDING,
-  );
-
-  const el = getViewportElement();
-  if (!el) throw new Error("Canvas viewport element not found");
-
-  const svgData = await toSvg(el, {
+  const svgData = await toSvg(view.element, {
     backgroundColor: EXPORT_BG,
-    width: width * IMAGE_QUALITY,
-    height: height * IMAGE_QUALITY,
-    style: {
-      width: String(width),
-      height: String(height),
-      transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom})`,
-    },
+    width: view.width * IMAGE_QUALITY,
+    height: view.height * IMAGE_QUALITY,
+    style: view.style,
   });
 
   // SVG data URL → raw SVG
@@ -169,8 +173,8 @@ export async function exportAsSvg(
 // ─── Export as JSON ──────────────────────────────────────────────────
 
 export function exportAsJson(
-  nodes: any[],
-  edges: any[],
+  nodes: Node[],
+  edges: Edge[],
   title = "canvas",
 ): void {
   const payload: CanvasJson = {
@@ -187,9 +191,7 @@ export function exportAsJson(
 
 // ─── Import from JSON ────────────────────────────────────────────────
 
-export async function importFromJson(
-  file: File,
-): Promise<{ nodes: any[]; edges: any[] }> {
+export async function importFromJson(file: File): Promise<ImportedCanvas> {
   const text = await file.text();
 
   let parsed: unknown;
