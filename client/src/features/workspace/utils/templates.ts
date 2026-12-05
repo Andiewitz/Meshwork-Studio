@@ -10,8 +10,8 @@ export const generateTemplate = (
   templateType: string,
   base: { x: number; y: number },
 ): TemplateResult => {
-  let newNodes: any[] = [];
-  let newEdges: any[] = [];
+  let newNodes: Node[] = [];
+  let newEdges: Edge[] = [];
   const now = Date.now();
 
   if (templateType === "template:go") {
@@ -331,5 +331,5 @@ export const generateTemplate = (
     nodes: newNodes,
     edges: newEdges,
   });
-  return repaired || { nodes: newNodes as Node[], edges: newEdges as Edge[] };
+  return repaired || { nodes: newNodes, edges: newEdges };
 };

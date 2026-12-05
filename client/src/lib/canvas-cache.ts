@@ -1,10 +1,10 @@
-// Type imports removed to avoid Vitest Node environment plugin issues
+import type { Edge, Node } from "@xyflow/react";
 
 export const CANVAS_CACHE_PREFIX = "meshwork-canvas-cache-";
 
 export interface CanvasCache {
-  nodes: any[];
-  edges: any[];
+  nodes: Node[];
+  edges: Edge[];
   timestamp: number;
   /** Monotonic client save generation; absent on caches written by older builds. */
   generation?: number;
@@ -18,8 +18,8 @@ export interface CanvasCache {
 
 export function saveCanvasToLocalCache(
   workspaceId: string | number,
-  nodes: any[],
-  edges: any[],
+  nodes: Node[],
+  edges: Edge[],
   generation?: number,
   baseRevision?: number,
   requiresReview = false,

@@ -1,3 +1,5 @@
+import type { Edge, Node } from "@xyflow/react";
+
 export interface TemplateDefinition {
   id: string;
   slug?: string;
@@ -5,8 +7,8 @@ export interface TemplateDefinition {
   description: string;
   category: "Featured";
   stars?: string;
-  nodes: any[];
-  edges: any[];
+  nodes: Node[];
+  edges: Edge[];
 }
 
 export const PRELOADED_TEMPLATES: TemplateDefinition[] = [
