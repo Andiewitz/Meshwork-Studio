@@ -10,12 +10,15 @@ import { useCollaborators } from "@/hooks/use-collaborators";
 interface Props {
   workspaceId: string;
   isOwner: boolean;
-  user: {
-    id?: string;
-    firstName?: string;
-    email?: string;
-    profileImageUrl?: string | null;
-  } | null;
+  user:
+    | {
+        id?: string;
+        firstName?: string | null;
+        email?: string | null;
+        profileImageUrl?: string | null;
+      }
+    | null
+    | undefined;
   online: { userId: string; name: string; color: string }[];
   onShare: () => void;
 }

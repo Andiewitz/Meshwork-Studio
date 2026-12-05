@@ -922,7 +922,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
     const edgeDesc = selectedEdge.data?.description || "";
     const edgeAi = selectedEdge.data?.ai || { notes: "" };
 
-    const handleEdgeFieldChange = (key: string, value: any) => {
+    const handleEdgeFieldChange = (key: string, value: string) => {
       if (updateEdgeData) {
         updateEdgeData(selectedEdge.id, { [key]: value });
       }

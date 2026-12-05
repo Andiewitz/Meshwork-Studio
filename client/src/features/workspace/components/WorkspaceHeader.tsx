@@ -56,9 +56,19 @@ export interface WorkspaceHeaderProps {
   onReviewConnections: () => void;
   onArrangeNodes: () => void;
   arrangeDisabled: boolean;
-  workspace: any;
+  /** Only the title and owner check use workspace metadata here. */
+  workspace:
+    { title?: string | null; userId?: string | null } | null | undefined;
   workspaceId: string;
-  user: any;
+  user:
+    | {
+        id?: string;
+        firstName?: string | null;
+        email?: string | null;
+        profileImageUrl?: string | null;
+      }
+    | null
+    | undefined;
   userRole: string;
   canEdit: boolean;
   canManage: boolean;
@@ -187,10 +197,7 @@ export function WorkspaceHeader({
                 aria-label="Project menu"
                 title="Project menu"
               >
-                <Bars3Icon
-                  aria-hidden="true"
-                  className="h-[18px] w-[18px]"
-                />
+                <Bars3Icon aria-hidden="true" className="h-[18px] w-[18px]" />
               </button>
             </PopoverTrigger>
 

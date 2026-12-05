@@ -174,10 +174,18 @@ export async function generateArchitecturePlan(
     const body = await response.json().catch(() => ({}));
     throw new Error(body.message || `AI request failed (${response.status}).`);
   }
-  const data = await response.json();
+  interface ToolCall {
+    function?: { name?: string; arguments: string };
+  }
+  interface ChatResponse {
+    choices?: {
+      message?: { content?: string; tool_calls?: ToolCall[] };
+    }[];
+  }
+  const data = (await response.json()) as ChatResponse;
   const message = data.choices?.[0]?.message;
   const call = message?.tool_calls?.find(
-    (candidate: any) => candidate.function?.name === "propose_architecture",
+    (candidate) => candidate.function?.name === "propose_architecture",
   );
   if (!call)
     throw new Error(
@@ -186,7 +194,7 @@ export async function generateArchitecturePlan(
     );
   let raw: unknown;
   try {
-    raw = JSON.parse(call.function.arguments);
+    raw = JSON.parse(call.function?.arguments ?? "");
   } catch {
     throw new Error("The AI returned an unreadable plan. Please try again.");
   }
