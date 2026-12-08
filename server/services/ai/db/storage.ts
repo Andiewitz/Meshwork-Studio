@@ -1,6 +1,18 @@
-import { eq, and, desc } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
 import { db } from "./connection";
-import { userApiKeys, type UserApiKey } from "./schema";
+import {
+  conversations,
+  memories,
+  messages,
+  userApiKeys,
+  type Conversation,
+  type InsertConversation,
+  type InsertMemory,
+  type InsertMessage,
+  type Memory,
+  type Message,
+  type UserApiKey,
+} from "./schema";
 import { encryptApiKey, decryptApiKey, generateKeyHint } from "../encryption";
 import type { DrizzleTx } from "@server/lib/db-types";
 
@@ -168,19 +180,6 @@ export async function hasKeyForProvider(
 }
 
 // ─── Conversations ────────────────────────────────────────────────────────────
-
-import {
-  conversations,
-  messages,
-  memories,
-  type Conversation,
-  type InsertConversation,
-  type Message,
-  type InsertMessage,
-  type Memory,
-  type InsertMemory,
-} from "./schema";
-import { ilike, or, inArray, asc } from "drizzle-orm";
 
 export async function createConversation(
   input: InsertConversation,
@@ -384,7 +383,7 @@ export async function deleteAllUserAiData(
   userId: string,
   tx?: DrizzleTx,
 ): Promise<void> {
-  const execute = async (client: any) => {
+  const execute = async (client: DrizzleTx) => {
     await client.delete(userApiKeys).where(eq(userApiKeys.userId, userId));
     await client.delete(conversations).where(eq(conversations.userId, userId));
     await client.delete(memories).where(eq(memories.userId, userId));
