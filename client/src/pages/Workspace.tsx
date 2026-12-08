@@ -251,6 +251,7 @@ import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
 import { useWorkspaceRename } from "@/hooks/use-workspace-rename";
+import { useWorkspaceSettingsForm } from "@/hooks/use-workspace-settings-form";
 
 import {
   EDGE_TYPES,
@@ -414,14 +415,31 @@ function WorkspaceView() {
     collapsedChatRef,
   } = useWorkspacePanels(workspaceId);
 
-  // Workspace Settings States
-  const [wsDescription, setWsDescription] = useState("");
-  const [wsAuthor, setWsAuthor] = useState("");
-  const [wsAiContext, setWsAiContext] = useState("");
-  const [wsTags, setWsTags] = useState<string[]>([]);
-  const [newWsTag, setNewWsTag] = useState("");
-  const [wsGroups, setWsGroups] = useState<string[]>([]);
-  const [newWsGroup, setNewWsGroup] = useState("");
+  // Workspace settings dialog
+  const {
+    wsDescription,
+    setWsDescription,
+    wsAuthor,
+    setWsAuthor,
+    wsAiContext,
+    setWsAiContext,
+    wsTags,
+    setWsTags,
+    newWsTag,
+    setNewWsTag,
+    wsGroups,
+    setWsGroups,
+    newWsGroup,
+    setNewWsGroup,
+    handleSaveWorkspaceSettings,
+  } = useWorkspaceSettingsForm({
+    workspaceId,
+    workspace,
+    isSettingsOpen,
+    setIsSettingsOpen,
+    updateWorkspace,
+  });
+
   const [edgeType, setEdgeType] = useState<EdgeType>("step");
   const [edgeStyle, setEdgeStyle] = useState<EdgeStyle>("solid");
   const [hasArrow, setHasArrow] = useState(true);
@@ -1637,42 +1655,6 @@ function WorkspaceView() {
             cacheGeneration,
             cached,
           );
-        },
-      },
-    );
-  };
-
-  useEffect(() => {
-    if (workspace && isSettingsOpen) {
-      setWsDescription(workspace.description || "");
-      setWsAuthor(workspace.author || "");
-      setWsAiContext(workspace.aiContext || "");
-      setWsTags(workspace.tags || []);
-      setWsGroups(workspace.groups || []);
-    }
-  }, [workspace, isSettingsOpen]);
-
-  const handleSaveWorkspaceSettings = () => {
-    updateWorkspace.mutate(
-      {
-        id: workspaceId,
-        description: wsDescription,
-        author: wsAuthor,
-        aiContext: wsAiContext,
-        tags: wsTags,
-        groups: wsGroups,
-      },
-      {
-        onSuccess: () => {
-          toast({ title: "Project settings updated successfully" });
-          setIsSettingsOpen(false);
-        },
-        onError: (err: any) => {
-          toast({
-            title: "Failed to update project settings",
-            description: err.message,
-            variant: "destructive",
-          });
         },
       },
     );
