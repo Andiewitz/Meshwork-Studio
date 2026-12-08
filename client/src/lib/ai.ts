@@ -24,7 +24,7 @@ async function readJson<T>(res: Response): Promise<T> {
 
 /**
  * AI Service - Frontend client for BYOK AI API
- * Handles API key management and chat requests
+ * Handles API key management and key testing
  */
 export const aiService = {
   /**

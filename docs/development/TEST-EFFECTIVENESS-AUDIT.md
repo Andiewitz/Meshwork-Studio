@@ -43,11 +43,12 @@ of every test or proof that the deployed application works.
    inspect actual CI outcomes and run infrastructure-backed tests after changes.
    The Redis replay test and DynamoDB tests have not been run on this machine.
    Real cross-service deletion with DynamoDB and S3 remains unverified.
-8. **Client streaming (open).** `aiService.streamChat` parses each network
-   chunk separately and ignores malformed JSON. There is no behavioral test for
-   events split across chunks, provider errors or interrupted streams. Test
-   those cases before relying on that streaming path; the editor agent currently
-   uses non-streaming chat.
+8. **Client streaming (resolved by removal).** `aiService.streamChat` parsed
+   each network chunk separately and ignored malformed JSON. It had no call
+   sites (the editor agent calls the non-streaming `/api/v1/ai/chat` through
+   `secureFetch`), so it was deleted instead of tested. Any future streaming
+   client needs behavioral tests for events split across chunks, provider
+   errors and interrupted streams before it is relied on.
 9. **User-visible model selection (open).** The editor sends Gemini model
    names, but the resolver only accepts its allowlist and may use OpenRouter
    as a fallback. A selection can therefore differ from the model actually
