@@ -249,6 +249,7 @@ import {
 } from "@/components/canvas/CollaboratorCursors";
 import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
+import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
 
 import {
   EDGE_TYPES,
@@ -376,10 +377,7 @@ function WorkspaceView() {
     }
   };
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [isLayoutOpen, setIsLayoutOpen] = useState(false);
-  useEffect(() => setIsLayoutOpen(false), [workspaceId]);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"layers" | "properties">("layers");
   const [isSimulating, setIsSimulating] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [snapToGrid, setSnapToGrid] = useState(true);
@@ -391,10 +389,31 @@ function WorkspaceView() {
     isFullscreen,
     handleToggleFullscreen,
   } = useWorkspaceShortcuts();
+  const {
+    isLayoutOpen,
+    setIsLayoutOpen,
+    isSettingsOpen,
+    setIsSettingsOpen,
+    isConnectionReviewOpen,
+    setIsConnectionReviewOpen,
+    activeTab,
+    setActiveTab,
+    isSidebarOpen,
+    setIsSidebarOpen,
+    isChatExpanded,
+    setIsChatExpanded,
+    isChatCollapsed,
+    setIsChatCollapsed,
+    sidebarTab,
+    setSidebarTab,
+    sidebarCollapsed,
+    setSidebarCollapsed,
+    activeView,
+    setActiveView,
+    collapsedChatRef,
+  } = useWorkspacePanels(workspaceId);
 
   // Workspace Settings States
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isConnectionReviewOpen, setIsConnectionReviewOpen] = useState(false);
   const [wsDescription, setWsDescription] = useState("");
   const [wsAuthor, setWsAuthor] = useState("");
   const [wsAiContext, setWsAiContext] = useState("");
@@ -410,23 +429,9 @@ function WorkspaceView() {
   const [drawingMode, setDrawingMode] = useState<
     "select" | "pan" | "annotation" | "infrastructure"
   >("select");
-  const [isSidebarOpen, setIsSidebarOpen] = useState(
-    () => window.innerWidth >= 768,
-  );
-  const [isChatExpanded, setIsChatExpanded] = useState(false);
-  const [isChatCollapsed, setIsChatCollapsed] = useState(false);
-  const collapsedChatRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (isChatCollapsed && isSidebarOpen) collapsedChatRef.current?.focus();
-  }, [isChatCollapsed, isSidebarOpen]);
-  const [sidebarTab, setSidebarTab] = useState<"ai" | "nodes">("ai");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [gridSize, setGridSize] = useState(20);
   const [bgVariant, setBgVariant] = useState<BgVariant>("dots");
   const { theme: workspaceTheme, toggleTheme } = useTheme();
-  const [activeView, setActiveView] = useState<"ai" | "canvas" | "properties">(
-    "canvas",
-  );
 
   // ── Role-based access control ──
   const {
