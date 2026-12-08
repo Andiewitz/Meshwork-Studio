@@ -251,6 +251,7 @@ import {
   useCanvasHistory,
   type CanvasSnapshot,
 } from "@/hooks/use-canvas-history";
+import { useCanvasDraftState } from "@/hooks/use-canvas-draft-state";
 import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
@@ -530,11 +531,13 @@ function WorkspaceView() {
     [pushHistorySnapshot, nodes, edges],
   );
   const isRemoteUpdate = useRef(false);
-  const draftConflictRef = useRef(false);
-  const pendingConnectionGapRef = useRef(false);
-  useEffect(() => {
-    pendingConnectionGapRef.current = false;
-  }, [workspaceId]);
+  const {
+    draftConflict,
+    setDraftConflict,
+    draftConflictRef,
+    pendingConnectionGapRef,
+    draftBaseRevisionRef,
+  } = useCanvasDraftState(workspaceId);
 
   const handleRemoteNodeMove = useCallback(
     (nodeId: string, x: number, y: number, parentId?: string | null) => {
@@ -892,8 +895,6 @@ function WorkspaceView() {
   const pendingSinceRef = useRef<number | null>(null);
   const saveGenerationRef = useRef(0);
   const canvasRevisionRef = useRef(0);
-  const draftBaseRevisionRef = useRef<number | undefined>(undefined);
-  const [draftConflict, setDraftConflict] = useState(false);
   const lastSyncedCanvasRef = useRef<{
     nodes: Node[];
     edges: Edge[];
