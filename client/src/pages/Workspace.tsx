@@ -247,6 +247,10 @@ import {
   CollaboratorCursors,
   PresenceIndicator,
 } from "@/components/canvas/CollaboratorCursors";
+import {
+  useCanvasHistory,
+  type CanvasSnapshot,
+} from "@/hooks/use-canvas-history";
 import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
@@ -510,19 +514,21 @@ function WorkspaceView() {
   }, [workspaceId, workspace?.title, duplicateWorkspace, toast]);
 
   // ── Real-time collaboration (cursors & presence) ──
-  const history = useRef<{ nodes: Node[]; edges: Edge[] }[]>([]);
-  const redoStack = useRef<{ nodes: Node[]; edges: Edge[] }[]>([]);
-  const clearHistoryForRemoteChange = useCallback(() => {
-    if (history.current.length || redoStack.current.length) {
-      history.current = [];
-      redoStack.current = [];
-      toast({
-        title: "Undo history cleared",
-        description:
-          "A collaborator changed the canvas, so older undo steps are no longer safe to apply.",
-      });
-    }
-  }, [toast]);
+  const {
+    clearHistoryForRemoteChange,
+    resetHistory,
+    takeSnapshot: pushHistorySnapshot,
+    undoFrom,
+    redoFrom,
+  } = useCanvasHistory();
+  const takeSnapshot = useCallback(
+    (snapshot?: CanvasSnapshot) =>
+      pushHistorySnapshot({
+        nodes: snapshot?.nodes ?? nodes,
+        edges: snapshot?.edges ?? edges,
+      }),
+    [pushHistorySnapshot, nodes, edges],
+  );
   const isRemoteUpdate = useRef(false);
   const draftConflictRef = useRef(false);
   const pendingConnectionGapRef = useRef(false);
@@ -722,10 +728,7 @@ function WorkspaceView() {
   }
   const [canvasStack, setCanvasStack] = useState<CanvasLevel[]>([]);
   const isNested = canvasStack.length > 0;
-  useEffect(() => {
-    history.current = [];
-    redoStack.current = [];
-  }, [workspaceId, canvasStack]);
+  useEffect(resetHistory, [workspaceId, canvasStack, resetHistory]);
   const [canvasTransition, setCanvasTransition] = useState<
     "idle" | "entering" | "exiting"
   >("idle");
@@ -943,18 +946,6 @@ function WorkspaceView() {
     [workspaceId, toast, cacheOwner],
   );
 
-  const takeSnapshot = useCallback(
-    (snapshot?: { nodes: Node[]; edges: Edge[] }) => {
-      history.current.push({
-        nodes: JSON.parse(JSON.stringify(snapshot?.nodes ?? nodes)),
-        edges: JSON.parse(JSON.stringify(snapshot?.edges ?? edges)),
-      });
-      if (history.current.length > 50) history.current.shift();
-      redoStack.current = [];
-    },
-    [nodes, edges],
-  );
-
   const broadcastSnapshotChange = useCallback(
     (
       before: { nodes: Node[]; edges: Edge[] },
@@ -997,13 +988,8 @@ function WorkspaceView() {
   const undo = useCallback(() => {
     if (!canEdit || draftConflictRef.current || canvasTransition !== "idle")
       return;
-    if (history.current.length === 0) return;
-    const prevState = history.current.pop();
+    const prevState = undoFrom({ nodes, edges });
     if (prevState) {
-      redoStack.current.push({
-        nodes: JSON.parse(JSON.stringify(nodes)),
-        edges: JSON.parse(JSON.stringify(edges)),
-      });
       setNodes(prevState.nodes);
       setEdges(prevState.edges);
       broadcastSnapshotChange({ nodes, edges }, prevState);
@@ -1016,18 +1002,14 @@ function WorkspaceView() {
     canEdit,
     canvasTransition,
     broadcastSnapshotChange,
+    undoFrom,
   ]);
 
   const redo = useCallback(() => {
     if (!canEdit || draftConflictRef.current || canvasTransition !== "idle")
       return;
-    if (redoStack.current.length === 0) return;
-    const nextState = redoStack.current.pop();
+    const nextState = redoFrom({ nodes, edges });
     if (nextState) {
-      history.current.push({
-        nodes: JSON.parse(JSON.stringify(nodes)),
-        edges: JSON.parse(JSON.stringify(edges)),
-      });
       setNodes(nextState.nodes);
       setEdges(nextState.edges);
       broadcastSnapshotChange({ nodes, edges }, nextState);
@@ -1040,6 +1022,7 @@ function WorkspaceView() {
     canEdit,
     canvasTransition,
     broadcastSnapshotChange,
+    redoFrom,
   ]);
 
   useEffect(() => {
