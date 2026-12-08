@@ -37,6 +37,27 @@ type WorkspaceSummary = NonNullable<
   Awaited<ReturnType<typeof getWorkspaceSummary>>
 >;
 
+/** Reads an array field from an untrusted JSON body without trusting its shape. */
+function bodyArray(body: unknown, key: string): unknown[] | undefined {
+  if (typeof body !== "object" || body === null) return undefined;
+  const value = (body as Record<string, unknown>)[key];
+  return Array.isArray(value) ? value : undefined;
+}
+
+/** Reads a string field from an untrusted JSON body. */
+function bodyString(body: unknown, key: string): string | undefined {
+  if (typeof body !== "object" || body === null) return undefined;
+  const value = (body as Record<string, unknown>)[key];
+  return typeof value === "string" ? value : undefined;
+}
+
+/** Best-effort id for an import warning; the item may not be an object. */
+function warningId(item: unknown): unknown {
+  return typeof item === "object" && item !== null
+    ? (item as { id?: unknown }).id
+    : undefined;
+}
+
 /** Copy states block every canvas read and write until they resolve. */
 function rejectPendingCanvasCopy(
   req: Request,
@@ -254,19 +275,8 @@ export function registerCanvasRoutes(
         );
       }
 
-      const body = req.body as unknown;
-      const rawNodes =
-        typeof body === "object" &&
-        body !== null &&
-        Array.isArray((body as { nodes?: unknown }).nodes)
-          ? (body as { nodes: unknown[] }).nodes
-          : undefined;
-      const rawEdges =
-        typeof body === "object" &&
-        body !== null &&
-        Array.isArray((body as { edges?: unknown }).edges)
-          ? (body as { edges: unknown[] }).edges
-          : undefined;
+      const rawNodes = bodyArray(req.body, "nodes");
+      const rawEdges = bodyArray(req.body, "edges");
       if (!rawNodes || !rawEdges) {
         return fail(
           req,
@@ -308,10 +318,7 @@ export function registerCanvasRoutes(
         pushWarning({
           kind: "node",
           index,
-          id:
-            typeof item === "object" && item !== null
-              ? (item as { id?: unknown }).id
-              : undefined,
+          id: warningId(item),
           reasons: parsed.error.issues.map(
             (issue) => `${issue.path.join(".") || "(item)"}: ${issue.message}`,
           ),
@@ -330,10 +337,7 @@ export function registerCanvasRoutes(
         pushWarning({
           kind: "edge",
           index,
-          id:
-            typeof item === "object" && item !== null
-              ? (item as { id?: unknown }).id
-              : undefined,
+          id: warningId(item),
           reasons: parsed.error.issues.map(
             (issue) => `${issue.path.join(".") || "(item)"}: ${issue.message}`,
           ),
@@ -402,7 +406,10 @@ export function registerCanvasRoutes(
     isAuthenticated,
     async (req, res) => {
       const id = getRouteParamId(req);
-      const { toWorkspaceId } = req.body;
+      const toWorkspaceId = bodyString(req.body, "toWorkspaceId");
+      if (!toWorkspaceId) {
+        return fail(req, res, "VALIDATION_FAILED", "toWorkspaceId is required");
+      }
 
       const workspace = await getWorkspace(id);
       if (!workspace)
@@ -420,7 +427,7 @@ export function registerCanvasRoutes(
       }
 
       const destWorkspace = await getWorkspace(toWorkspaceId);
-      if (!destWorkspace || destWorkspace.userId !== userId) {
+      if (destWorkspace?.userId !== userId) {
         return fail(
           req,
           res,
