@@ -250,6 +250,7 @@ import {
 import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
+import { useWorkspaceRename } from "@/hooks/use-workspace-rename";
 
 import {
   EDGE_TYPES,
@@ -463,38 +464,18 @@ function WorkspaceView() {
   });
 
   // ── Rename state ──
-  const [isRenaming, setIsRenaming] = useState(false);
-  const [renameValue, setRenameValue] = useState("");
-
-  const handleStartRename = useCallback(() => {
-    setRenameValue(workspace?.title || "");
-    setIsRenaming(true);
-  }, [workspace?.title]);
-
-  const handleRename = useCallback(() => {
-    const trimmed = renameValue.trim();
-    const finalTitle = trimmed === "" ? "Untitled" : trimmed;
-    if (finalTitle === workspace?.title) {
-      setIsRenaming(false);
-      return;
-    }
-    updateWorkspace.mutate(
-      { id: workspaceId, title: finalTitle },
-      {
-        onSuccess: () => {
-          toast({ title: "Renamed" });
-          setIsRenaming(false);
-        },
-        onError: (e: Error) => {
-          toast({
-            title: "Rename failed",
-            description: e.message,
-            variant: "destructive",
-          });
-        },
-      },
-    );
-  }, [renameValue, workspace?.title, workspaceId, updateWorkspace, toast]);
+  const {
+    isRenaming,
+    setIsRenaming,
+    renameValue,
+    setRenameValue,
+    handleStartRename,
+    handleRename,
+  } = useWorkspaceRename({
+    workspaceId,
+    title: workspace?.title,
+    updateWorkspace,
+  });
 
   const handleDuplicate = useCallback(() => {
     duplicateWorkspace.mutate(
