@@ -247,12 +247,7 @@ import {
   CollaboratorCursors,
   PresenceIndicator,
 } from "@/components/canvas/CollaboratorCursors";
-import {
-  exportAsPng,
-  exportAsSvg,
-  exportAsJson,
-  importFromJson,
-} from "@/features/workspace/utils/exportCanvas";
+import { useCanvasExport } from "@/hooks/use-canvas-export";
 
 import {
   EDGE_TYPES,
@@ -454,65 +449,22 @@ function WorkspaceView() {
   const canDelete = canDeleteWorkspace(userRole);
 
   // ── Export / Import handlers ──
-  const importFileRef = useRef<HTMLInputElement>(null);
   const rfInstance = useReactFlow();
-
-  const handleExportPng = useCallback(async () => {
-    try {
-      await exportAsPng(rfInstance, workspace?.title);
-      toast({ title: "Exported as PNG", variant: "success" });
-    } catch (e: unknown) {
-      toast({
-        title: "Export failed",
-        description: e instanceof Error ? e.message : String(e),
-        variant: "destructive",
-      });
-    }
-  }, [rfInstance, workspace?.title, toast]);
-
-  const handleExportSvg = useCallback(async () => {
-    try {
-      await exportAsSvg(rfInstance, workspace?.title);
-      toast({ title: "Exported as SVG", variant: "success" });
-    } catch (e: unknown) {
-      toast({
-        title: "Export failed",
-        description: e instanceof Error ? e.message : String(e),
-        variant: "destructive",
-      });
-    }
-  }, [rfInstance, workspace?.title, toast]);
-
-  const handleExportJson = useCallback(() => {
-    exportAsJson(nodes, edges, workspace?.title || "canvas");
-    toast({ title: "Exported as JSON", variant: "success" });
-  }, [nodes, edges, workspace?.title, toast]);
-
-  const handleImportJson = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const { nodes: importedNodes, edges: importedEdges } =
-          await importFromJson(file);
-        setNodes(
-          orderNodesByHierarchy(
-            normalizeNodeDimensions(importedNodes as Node[]),
-          ),
-        );
-        setEdges(importedEdges as Edge[]);
-        toast({ title: `Imported ${importedNodes.length} nodes` });
-      } catch (err: unknown) {
-        toast({
-          title: "Import failed",
-          description: err instanceof Error ? err.message : String(err),
-          variant: "destructive",
-        });
-      }
-      e.target.value = ""; // Reset file input
-    },
-    [setNodes, setEdges, toast],
-  );
+  const {
+    importFileRef,
+    handleExportPng,
+    handleExportSvg,
+    handleExportJson,
+    handleExportJsonDraft,
+    handleImportJson,
+  } = useCanvasExport({
+    rfInstance,
+    title: workspace?.title,
+    nodes,
+    edges,
+    setNodes,
+    setEdges,
+  });
 
   // ── Rename state ──
   const [isRenaming, setIsRenaming] = useState(false);
@@ -2383,10 +2335,10 @@ function WorkspaceView() {
                     nodes,
                     edges,
                   });
-                  exportAsJson(
+                  handleExportJsonDraft(
                     draft.nodes,
                     draft.edges,
-                    `${workspace?.title || "canvas"}-local-draft`,
+                    "local-draft",
                   );
                 }}
                 onLoadSaved={async () => {
@@ -2531,7 +2483,12 @@ function WorkspaceView() {
               <Controls
                 position="bottom-left"
                 className={`workspace-flow-controls !bg-[#161616]/90 !backdrop-blur-2xl !border-white/[0.06] !text-white/50 !shadow-[0_8px_40px_rgba(0,0,0,0.7)] !rounded-2xl overflow-hidden !m-6 [&_button]:!bg-transparent [&_button]:!border-white/[0.05] [&_button]:hover:!bg-white/10 [&_button_svg]:!fill-white/70 ${isSidebarOpen && canEdit && !isChatCollapsed ? "workspace-controls-chat-open" : ""}`}
-                style={{ left: isSidebarOpen && canEdit && !isChatCollapsed ? `min(${isChatExpanded ? 720 : 395}px, calc(100% - 72px))` : undefined }}
+                style={{
+                  left:
+                    isSidebarOpen && canEdit && !isChatCollapsed
+                      ? `min(${isChatExpanded ? 720 : 395}px, calc(100% - 72px))`
+                      : undefined,
+                }}
               />
               <MiniMap
                 position="bottom-right"
@@ -2934,7 +2891,13 @@ function WorkspaceView() {
 
               {/* ── Bottom-center horizontal toolbar ── */}
               <WorkspaceToolbar
-                chatOffset={isSidebarOpen && canEdit && !isChatCollapsed ? (isChatExpanded ? 720 : 395) : 0}
+                chatOffset={
+                  isSidebarOpen && canEdit && !isChatCollapsed
+                    ? isChatExpanded
+                      ? 720
+                      : 395
+                    : 0
+                }
                 chatExpanded={isChatExpanded}
                 drawingMode={drawingMode}
                 setDrawingMode={setDrawingMode}
