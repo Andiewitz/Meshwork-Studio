@@ -248,6 +248,7 @@ import {
   PresenceIndicator,
 } from "@/components/canvas/CollaboratorCursors";
 import { useCanvasExport } from "@/hooks/use-canvas-export";
+import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 
 import {
   EDGE_TYPES,
@@ -381,25 +382,15 @@ function WorkspaceView() {
   const [activeTab, setActiveTab] = useState<"layers" | "properties">("layers");
   const [isSimulating, setIsSimulating] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [snapToGrid, setSnapToGrid] = useState(true);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setSearchOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
-  useEffect(() => {
-    const handleOpen = () => setSearchOpen(true);
-    window.addEventListener("meshwork:open-search", handleOpen);
-    return () => window.removeEventListener("meshwork:open-search", handleOpen);
-  }, []);
+  const {
+    searchOpen,
+    setSearchOpen,
+    menuOpen,
+    setMenuOpen,
+    isFullscreen,
+    handleToggleFullscreen,
+  } = useWorkspaceShortcuts();
 
   // Workspace Settings States
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -513,48 +504,6 @@ function WorkspaceView() {
       },
     );
   }, [workspaceId, workspace?.title, duplicateWorkspace, toast]);
-
-  // ── Keyboard shortcuts modal + fullscreen ──
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  const handleToggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-      setIsFullscreen(true);
-    } else {
-      document.exitFullscreen().catch(() => {});
-      setIsFullscreen(false);
-    }
-  }, []);
-
-  // Listen for ? and F11 keys
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      // Ignore if typing in an input
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
-
-      if (e.key === "?") {
-        e.preventDefault();
-        setMenuOpen((prev) => !prev);
-      }
-      if (e.key === "F11") {
-        e.preventDefault();
-        handleToggleFullscreen();
-      }
-    };
-    window.addEventListener("keydown", handler);
-
-    // Sync fullscreen state on external changes (e.g. Esc)
-    const fsHandler = () => setIsFullscreen(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", fsHandler);
-
-    return () => {
-      window.removeEventListener("keydown", handler);
-      document.removeEventListener("fullscreenchange", fsHandler);
-    };
-  }, [handleToggleFullscreen]);
 
   // ── Real-time collaboration (cursors & presence) ──
   const history = useRef<{ nodes: Node[]; edges: Edge[] }[]>([]);
