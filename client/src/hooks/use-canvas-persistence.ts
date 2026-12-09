@@ -26,23 +26,42 @@ import { orderNodesByHierarchy } from "@/features/workspace/utils/containment";
 import { useToast } from "./use-toast";
 import type { CanvasSaveState } from "./use-canvas-save-state";
 
+type CanvasTransition = "idle" | "entering" | "exiting";
+
+/**
+ * What the persistence hook needs from the page, grouped by what it is.
+ * Five groups read better than seventeen loose values, and each group has one
+ * owner in the page.
+ */
 interface CanvasPersistenceOptions<Level extends NestedCanvasLevel> {
+  /** Save bookkeeping: status, revisions, draft guard. */
   state: CanvasSaveState;
-  workspaceId: string;
-  canvasData: ReturnType<typeof useCanvas>["data"];
-  nodes: Node[];
-  edges: Edge[];
-  setNodes: Dispatch<SetStateAction<Node[]>>;
-  setEdges: Dispatch<SetStateAction<Edge[]>>;
-  canvasStack: Level[];
-  setCanvasStack: Dispatch<SetStateAction<Level[]>>;
-  canvasTransition: "idle" | "entering" | "exiting";
-  setCanvasTransition: (value: "idle" | "entering" | "exiting") => void;
+  /** The server canvas and the call that writes it. */
+  server: Pick<ReturnType<typeof useCanvas>, "data" | "sync">;
+  /** The graph on screen, and the setters that load it. */
+  graph: {
+    nodes: Node[];
+    edges: Edge[];
+    setNodes: Dispatch<SetStateAction<Node[]>>;
+    setEdges: Dispatch<SetStateAction<Edge[]>>;
+  };
+  /** The open nested canvases. A load closes them all. */
+  nested: {
+    stack: Level[];
+    transition: CanvasTransition;
+    setStack: Dispatch<SetStateAction<Level[]>>;
+    setTransition: (value: CanvasTransition) => void;
+  };
+  /** Which canvas to load and where to keep its local draft. */
+  workspace: {
+    id: string;
+    cacheOwner: string;
+    activeIdRef: MutableRefObject<string>;
+    /** Called after a load settles, so the page can show the starter. */
+    onHydrated: (id: string) => void;
+  };
+  /** True while a live update writes the graph. The save effect must skip. */
   isRemoteUpdate: MutableRefObject<boolean>;
-  sync: ReturnType<typeof useCanvas>["sync"];
-  cacheOwner: string;
-  activeWorkspaceIdRef: MutableRefObject<string>;
-  setStarterReadyWorkspaceId: (id: string) => void;
 }
 
 /**
@@ -52,23 +71,27 @@ interface CanvasPersistenceOptions<Level extends NestedCanvasLevel> {
  */
 export function useCanvasPersistence<Level extends NestedCanvasLevel>({
   state,
-  workspaceId,
-  canvasData,
-  nodes,
-  edges,
-  setNodes,
-  setEdges,
-  canvasStack,
-  setCanvasStack,
-  canvasTransition,
-  setCanvasTransition,
+  server,
+  graph,
+  nested,
+  workspace,
   isRemoteUpdate,
-  sync,
-  cacheOwner,
-  activeWorkspaceIdRef,
-  setStarterReadyWorkspaceId,
 }: CanvasPersistenceOptions<Level>) {
   const { toast } = useToast();
+  const { data: canvasData, sync } = server;
+  const { nodes, edges, setNodes, setEdges } = graph;
+  const {
+    stack: canvasStack,
+    transition: canvasTransition,
+    setStack: setCanvasStack,
+    setTransition: setCanvasTransition,
+  } = nested;
+  const {
+    id: workspaceId,
+    cacheOwner,
+    activeIdRef: activeWorkspaceIdRef,
+    onHydrated: setStarterReadyWorkspaceId,
+  } = workspace;
   const {
     setSaveStatus,
     draftConflictRef,

@@ -181,10 +181,7 @@ import {
   prepareLegacyNodeForEdit,
   legacyFallbackBrand,
 } from "@/components/canvas/nodes/legacyNodeAppearance";
-import {
-  createConnections,
-  type ConnectionPreset,
-} from "@/features/workspace/utils/connectionStyles";
+import { createConnections } from "@/features/workspace/utils/connectionStyles";
 import { nodeAccessibleLabel } from "@/components/canvas/nodes/nodePresentation";
 
 import {
@@ -251,6 +248,7 @@ import {
   type CanvasSaveState,
 } from "@/hooks/use-canvas-save-state";
 import { useCanvasPersistence } from "@/hooks/use-canvas-persistence";
+import { useCanvasToolSettings } from "@/hooks/use-canvas-tool-settings";
 import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
@@ -264,8 +262,6 @@ import {
   BG_VARIANT_LABELS,
   GRID_SIZE_MIN,
   GRID_SIZE_MAX,
-  type EdgeType,
-  type EdgeStyle,
   type BgVariant,
   toBackgroundVariant,
 } from "@/features/workspace/utils/canvasSettings";
@@ -436,14 +432,18 @@ function WorkspaceView() {
     updateWorkspace,
   });
 
-  const [edgeType, setEdgeType] = useState<EdgeType>("step");
-  const [edgeStyle, setEdgeStyle] = useState<EdgeStyle>("solid");
-  const [hasArrow, setHasArrow] = useState(true);
-  const [connectionPreset, setConnectionPreset] =
-    useState<ConnectionPreset>("sync");
-  const [drawingMode, setDrawingMode] = useState<
-    "select" | "pan" | "annotation" | "infrastructure"
-  >("select");
+  const {
+    drawingMode,
+    setDrawingMode,
+    edgeType,
+    setEdgeType,
+    edgeStyle,
+    setEdgeStyle,
+    hasArrow,
+    setHasArrow,
+    connectionPreset,
+    setConnectionPreset,
+  } = useCanvasToolSettings();
   const [gridSize, setGridSize] = useState(20);
   const [bgVariant, setBgVariant] = useState<BgVariant>("dots");
   const { theme: workspaceTheme, toggleTheme } = useTheme();
@@ -1020,21 +1020,21 @@ function WorkspaceView() {
 
   useCanvasPersistence({
     state: canvasSaveState,
-    workspaceId,
-    canvasData,
-    nodes,
-    edges,
-    setNodes,
-    setEdges,
-    canvasStack,
-    setCanvasStack,
-    canvasTransition,
-    setCanvasTransition,
+    server: { data: canvasData, sync },
+    graph: { nodes, edges, setNodes, setEdges },
+    nested: {
+      stack: canvasStack,
+      transition: canvasTransition,
+      setStack: setCanvasStack,
+      setTransition: setCanvasTransition,
+    },
+    workspace: {
+      id: workspaceId,
+      cacheOwner,
+      activeIdRef: activeWorkspaceIdRef,
+      onHydrated: setStarterReadyWorkspaceId,
+    },
     isRemoteUpdate,
-    sync,
-    cacheOwner,
-    activeWorkspaceIdRef,
-    setStarterReadyWorkspaceId,
   });
 
   useEffect(() => {
