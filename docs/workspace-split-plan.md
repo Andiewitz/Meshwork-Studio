@@ -57,7 +57,6 @@ client/src/hooks/
   use-canvas-persistence.ts               load + debounced save (done)
   use-canvas-history.ts                   undo / redo (done)
   use-canvas-export.ts                    PNG / SVG / JSON (done)
-  use-canvas-tool-settings.ts             toolbar settings (done)
   use-canvas-graph-edits.ts               node and edge changes (todo)
   use-nested-canvas.ts                    enter / leave nested canvases (todo)
   use-workspace-actions.ts                duplicate, delete, rename (todo)
