@@ -19,7 +19,6 @@
     "paths": {
       "@/*": ["./client/src/*"],
       "@shared/*": ["./server/shared/*"],
-      "@shared": ["./server/shared/index.ts"],
       "@services/*": ["./server/services/*"],
       "@server/*": ["./server/*"]
     }
