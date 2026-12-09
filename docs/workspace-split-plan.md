@@ -7,14 +7,13 @@
 
 ## Where we are
 
-| Fact                                     | Value                               |
-| ---------------------------------------- | ----------------------------------- |
-| Page length                              | 2,970 lines                         |
-| `WorkspaceView` body                     | lines 276–2897 (about 2,600 lines)  |
-| JSX inside it                            | lines 1815–2897 (about 1,080 lines) |
-| Logic above the JSX                      | lines 276–1815 (about 1,540 lines)  |
-| `useCallback` / `useState` / `useEffect` | 44 / 19 / 9                         |
-| Hooks already lifted                     | 9 files in `client/src/hooks/`      |
+| Fact                                     | Value                           |
+| ---------------------------------------- | ------------------------------- |
+| Page length (was 2,970)                  | 2,304 lines                     |
+| `WorkspaceView` starts at                | line 278                        |
+| `useCallback` / `useState` / `useEffect` | 28 / 20 / 7 (was 44 / 19 / 9)   |
+| Hooks lifted                             | 13 files in `client/src/hooks/` |
+| Client tests                             | 41, in `npm run test:client`    |
 
 The `useCallback` count is the real problem. The page is not too long because
 of its markup. It is too long because 44 named behaviours sit in one function
@@ -74,7 +73,7 @@ Each step is one commit. Each step ends with `npx tsc --noEmit`,
 `npx eslint <changed files> --quiet`, `npx prettier --check <changed files>`.
 Run `npm run build` at the root after any step that touches the page's JSX.
 
-### 1. Starter choice → `use-diagram-starter.ts` (~60 lines out)
+### 1. Starter choice → `use-diagram-starter.ts` (done)
 
 Moves: `starterKey`, `starterPreference`, the `sessionStorage` load effect,
 `saveStarterPreference`, `starterReadyWorkspaceId`. It returns the same names,
@@ -85,7 +84,7 @@ workspace?" — stored in one place, for one dialog.
 
 Risk: low. Nothing else reads it.
 
-### 2. Workspace actions → `use-workspace-actions.ts` (~60 lines out)
+### 2. Workspace actions → `use-workspace-actions.ts` (done)
 
 Moves: `handleDuplicate`, the delete handler with its `confirm()`, and the
 mutations they call. The hook takes `{ workspaceId, title, onDeleted }`.
@@ -95,7 +94,7 @@ not its canvas.
 
 Risk: low. `confirm()` stays as it is; this step does not add a dialog.
 
-### 3. Nested canvas → `use-nested-canvas.ts` (~200 lines out)
+### 3. Nested canvas → `use-nested-canvas.ts` (done)
 
 Moves: `canvasStack`, `canvasTransition`, `enterNode`, `exitNode`, the
 transition timers, and the materialise step that flattens the stack.
@@ -108,7 +107,7 @@ Risk: medium. The save effect reads `canvasStack` and `canvasTransition`, so
 the hook must return values with the same names and the same identity per
 render. Check by entering and leaving a node, then reloading the page.
 
-### 4. Node and edge edits → `use-canvas-graph-edits.ts` (the biggest win)
+### 4. Node and edge edits → `use-canvas-node-edits.ts` + `use-canvas-edge-edits.ts` (done, in two commits)
 
 Moves: `addNode`, `updateNodeData`, `updateNodeStyle`, `updateNodeType`,
 `updateNodePin`, the delete helpers, `onConnect`, `updateSelectedConnections`,
@@ -121,7 +120,7 @@ the contract of the hook; the page stops holding fourteen callbacks.
 Risk: medium-high. Split it if the move does not fit in one reading: nodes
 first, then edges, in two commits.
 
-### 5. Settings dialog JSX → `WorkspaceSettingsDialog.tsx` (~190 lines out)
+### 5. Settings dialog JSX → `WorkspaceSettingsDialog.tsx` (done)
 
 Moves: the `Dialog` block at the bottom of the page and its fields. The page
 keeps one line: `<WorkspaceSettingsDialog open={...} onOpenChange={...} />`.
@@ -130,7 +129,7 @@ Why: the dialog is a screen of its own. The page should not lay out its tags.
 
 Risk: low. No behaviour changes.
 
-### 6. Right pane frame → `WorkspacePropertiesPane.tsx` (~120 lines out)
+### 6. Right pane frame → `WorkspacePropertiesPane.tsx` (done)
 
 Moves: the animated `motion.div` wrapper, the scroll container and the
 `PropertiesSidebar` call. The page keeps the selection and passes it down.
@@ -139,6 +138,33 @@ Why: the pane's width, animation and scroll rules are visual detail, not page
 logic.
 
 Risk: low, but check the narrow screen: the wrapper sets `max-md:absolute`.
+
+## Progress — 2026-12-09
+
+Steps 1–6 are done, one commit each, with `tsc`, `eslint`, `prettier`,
+`npm run build` and the 41 client tests green after every step. Two commits
+carry a reason worth keeping:
+
+- Step 3 also removed `setStack`/`setTransition` from the persistence options,
+  then put them back: the load effect really does close every open level. They
+  are not dead, so they stay, with a comment that says why.
+- Step 5 needed `WorkspaceSettingsForm` exported from the settings hook, so the
+  dialog can take the form as one prop instead of fifteen.
+
+**The page is 2,304 lines, not the 600 in "Done means".** The plan assumed the
+markup was about 1,080 lines. It is about 1,450: the canvas element, the
+right-click menu with its catalog, the header wiring and the dialogs. Cutting
+that needs its own seams, and none of them is free:
+
+1. The pane context menu (catalog search, quick add, suggestions) is a screen.
+   It should be `WorkspaceContextMenu.tsx` with `menu`, `onClose` and callbacks.
+2. The header call site passes 30 props. `WorkspaceHeader` should read the
+   panels hook and the save state itself, or take three grouped objects.
+3. The canvas area wiring (`onNodesChange`, `onEdgesChange`, `onDrop`,
+   `onNodeDragStop`, the presence handlers) is the last logic block. It is
+   riskier than the others because live collaboration reads it.
+
+Those three are the next steps, in that order, each still one commit.
 
 ## What we will not do
 
