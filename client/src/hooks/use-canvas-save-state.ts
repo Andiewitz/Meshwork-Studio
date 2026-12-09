@@ -1,0 +1,123 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
+import type { Edge, Node } from "@xyflow/react";
+import { saveCanvasToLocalCache } from "./use-canvas";
+import { useToast } from "./use-toast";
+
+export type SaveStatus = "saved" | "saving" | "unsaved" | "offline_saved";
+
+interface CanvasSaveStateOptions {
+  workspaceId: string;
+  activeWorkspaceIdRef: MutableRefObject<string>;
+  cacheOwner: string;
+}
+
+/**
+ * Save bookkeeping for the canvas: save status, the revision and generation
+ * counters, the draft guard, and the failure report.
+ * Presence, saving and undo all read these, so they live in one place.
+ */
+export function useCanvasSaveState({
+  workspaceId,
+  activeWorkspaceIdRef,
+  cacheOwner,
+}: CanvasSaveStateOptions) {
+  const { toast } = useToast();
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
+  const [draftConflict, setDraftConflict] = useState(false);
+  // Mirrors draftConflict for callbacks, which must not wait for a re-render.
+  const draftConflictRef = useRef(false);
+  // A reconnect can drop live changes, so the next load must treat them as lost.
+  const pendingConnectionGapRef = useRef(false);
+  // Revision the draft was based on; used when the draft is saved later.
+  const draftBaseRevisionRef = useRef<number | undefined>(undefined);
+  const lastLoadedId = useRef<string | null>(null);
+  const cancelPendingSaveRef = useRef<(() => void) | null>(null);
+  const pendingSinceRef = useRef<number | null>(null);
+  const saveGenerationRef = useRef(0);
+  const canvasRevisionRef = useRef(0);
+  const lastSyncedCanvasRef = useRef<{
+    nodes: Node[];
+    edges: Edge[];
+  } | null>(null);
+  const isInitialLoad = useRef(true);
+  const hydrationSerialRef = useRef(0);
+  // Bumped to replay the save effect after a local draft is restored.
+  const [hydrationEpoch, setHydrationEpoch] = useState(0);
+
+  useEffect(() => {
+    pendingConnectionGapRef.current = false;
+  }, [workspaceId]);
+
+  const reportCanvasSaveFailure = useCallback(
+    (
+      err: Error,
+      draft: { nodes: Node[]; edges: Edge[] },
+      generation: number,
+      cached: boolean,
+    ) => {
+      if (
+        activeWorkspaceIdRef.current !== workspaceId ||
+        lastLoadedId.current !== workspaceId ||
+        generation !== saveGenerationRef.current
+      )
+        return;
+      const isConflict = (err as Error & { status?: number }).status === 409;
+      if (isConflict) {
+        draftConflictRef.current = true;
+        draftBaseRevisionRef.current = canvasRevisionRef.current;
+        setDraftConflict(true);
+        cached = saveCanvasToLocalCache(
+          workspaceId,
+          draft.nodes,
+          draft.edges,
+          generation,
+          draftBaseRevisionRef.current,
+          true,
+          cacheOwner,
+        );
+      }
+      setSaveStatus(cached ? "offline_saved" : "unsaved");
+      toast({
+        title: isConflict
+          ? "Canvas changed elsewhere"
+          : "Could not save canvas",
+        description: cached
+          ? isConflict
+            ? "Your local draft is preserved for review."
+            : "Changes are saved locally and can be retried."
+          : "Local storage is unavailable. Export a copy before leaving this page.",
+        variant: "destructive",
+      });
+    },
+    [workspaceId, toast, cacheOwner, activeWorkspaceIdRef],
+  );
+
+  return {
+    saveStatus,
+    setSaveStatus,
+    draftConflict,
+    setDraftConflict,
+    draftConflictRef,
+    pendingConnectionGapRef,
+    draftBaseRevisionRef,
+    lastLoadedId,
+    cancelPendingSaveRef,
+    pendingSinceRef,
+    saveGenerationRef,
+    canvasRevisionRef,
+    lastSyncedCanvasRef,
+    isInitialLoad,
+    hydrationSerialRef,
+    hydrationEpoch,
+    setHydrationEpoch,
+    reportCanvasSaveFailure,
+  };
+}
+
+export type CanvasSaveState = ReturnType<typeof useCanvasSaveState>;
