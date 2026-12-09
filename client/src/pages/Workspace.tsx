@@ -248,6 +248,7 @@ import {
 import { useCanvasPersistence } from "@/hooks/use-canvas-persistence";
 import { useDiagramStarter } from "@/hooks/use-diagram-starter";
 import { useNestedCanvas } from "@/hooks/use-nested-canvas";
+import { useCanvasNodeEdits } from "@/hooks/use-canvas-node-edits";
 import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
@@ -833,25 +834,28 @@ function WorkspaceView() {
   const [catalogBrowse, setCatalogBrowse] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const focusNode = useCallback(
-    (nodeId: string) => {
-      const node = nodes.find((n) => n.id === nodeId);
-      if (node) {
-        fitView({
-          nodes: [node],
-          duration: 800,
-          padding: 1.2,
-        });
-        setNodes((current) =>
-          current.map((item) => ({ ...item, selected: item.id === nodeId })),
-        );
-        setSelectedNodeId(nodeId);
-        setSelectedEdgeId(null);
-        setActiveTab("properties");
-      }
+  const {
+    focusNode,
+    addNode,
+    deleteNodes,
+    deleteNode,
+    updateNodeData,
+    updateNodeType,
+    updateNodeStyle,
+    duplicateNode,
+    duplicateSelection,
+  } = useCanvasNodeEdits({
+    graph: { nodes, edges, setNodes, setEdges },
+    guards: { canEdit, draftConflictRef },
+    selection: {
+      selectedNodeId,
+      setSelectedNodeId,
+      setSelectedEdgeId,
+      setActiveTab,
     },
-    [nodes, fitView, setNodes],
-  );
+    takeSnapshot,
+    broadcastSnapshotChange,
+  });
 
   useCanvasPersistence({
     state: canvasSaveState,
@@ -879,149 +883,6 @@ function WorkspaceView() {
     document.addEventListener("click", handleClickOutside);
     return () => document.removeEventListener("click", handleClickOutside);
   }, []);
-
-  const addNode = useCallback(
-    (type: string, label: string, position = { x: 100, y: 100 }) => {
-      takeSnapshot();
-      const nodeTypeInfo = nodeTypesList.find((n) => n.type === type);
-      const dim = NODE_SIZES[type] || { w: 168, h: 96 };
-      const newNode: Node = {
-        id: `${type}-${Date.now()}`,
-        type,
-        position,
-        width: dim.w,
-        height: dim.h,
-        style: {},
-        data: {
-          label: label,
-          category: nodeTypeInfo?.category || "Core",
-          description: NODE_DESCRIPTIONS[type] || "",
-          tags: [],
-          icon: null,
-          theme: "default",
-          ai: {
-            summary: "",
-            notes: "",
-            lastAnalyzed: null,
-          },
-        },
-      };
-      setNodes((nds) => nds.concat(newNode));
-      trackNodeUsage(type);
-      return newNode;
-    },
-    [takeSnapshot, setNodes],
-  );
-
-  const deleteNodes = useCallback(
-    (ids: string[]) => {
-      takeSnapshot();
-      const idsToDelete = expandNodeSubtreeIds(nodes, ids);
-      setNodes((nds) => nds.filter((node) => !idsToDelete.has(node.id)));
-      setEdges((eds) =>
-        eds.filter(
-          (edge) =>
-            !idsToDelete.has(edge.source) && !idsToDelete.has(edge.target),
-        ),
-      );
-      if (selectedNodeId && idsToDelete.has(selectedNodeId))
-        setSelectedNodeId(null);
-    },
-    [takeSnapshot, nodes, setNodes, setEdges, selectedNodeId],
-  );
-
-  const deleteNode = useCallback(
-    (id: string) => deleteNodes([id]),
-    [deleteNodes],
-  );
-
-  const updateNodeData = useCallback(
-    (id: string, newData: Partial<Record<string, unknown>>) => {
-      takeSnapshot();
-      setNodes((nds) =>
-        nds.map((node) => {
-          if (node.id === id) {
-            const editable = prepareLegacyNodeForEdit(
-              node,
-              nodeBrands[node.type || ""] || legacyFallbackBrand,
-            );
-            return { ...editable, data: { ...editable.data, ...newData } };
-          }
-          return node;
-        }),
-      );
-    },
-    [takeSnapshot, setNodes],
-  );
-
-  const updateNodeType = useCallback(
-    (id: string, type: string) => {
-      if (!canEdit || draftConflictRef.current || !VALID_TYPES.has(type))
-        return;
-      const node = nodes.find((item) => item.id === id);
-      if (!node) return;
-      if (
-        !CONTAINER_TYPES.has(type) &&
-        nodes.some((item) => item.parentId === id)
-      ) {
-        toast({
-          title: "Choose a container type",
-          description:
-            "This node contains other nodes. Move them out before mapping it to a non-container type.",
-          variant: "destructive",
-        });
-        return;
-      }
-      const mapped = mapNodeType(node, type);
-      const nextNodes = nodes.map((item) => (item.id === id ? mapped : item));
-      takeSnapshot();
-      setNodes(nextNodes);
-      broadcastSnapshotChange({ nodes, edges }, { nodes: nextNodes, edges });
-    },
-    [
-      nodes,
-      edges,
-      canEdit,
-      toast,
-      takeSnapshot,
-      setNodes,
-      broadcastSnapshotChange,
-    ],
-  );
-
-  const updateNodeStyle = useCallback(
-    (id: string, style: Partial<Record<string, unknown>>) => {
-      takeSnapshot();
-      const snappedStyle: Record<string, unknown> = { ...style };
-      const width =
-        typeof snappedStyle.width === "number"
-          ? Math.round(snappedStyle.width / 24) * 24
-          : undefined;
-      const height =
-        typeof snappedStyle.height === "number"
-          ? Math.round(snappedStyle.height / 24) * 24
-          : undefined;
-      delete snappedStyle.width;
-      delete snappedStyle.height;
-
-      setNodes((nds) =>
-        nds.map((node) => {
-          if (node.id === id) {
-            const editable = prepareLegacyNodeForEdit(
-              node,
-              nodeBrands[node.type || ""] || legacyFallbackBrand,
-            );
-            return withNodeDimensions(
-              { ...editable, style: { ...editable.style, ...snappedStyle } },
-              { width, height },
-            );
-          }
-          return node;
-        }),
-      );
-    },
-    [takeSnapshot, setNodes],
-  );
 
   const updateEdgeData = useCallback(
     (id: string, newData: Partial<Record<string, unknown>>) => {
@@ -1439,27 +1300,6 @@ function WorkspaceView() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedNodeId, deleteNode, isSyncing, nodes, edges]);
 
-  const duplicateNode = useCallback(
-    (id: string) => {
-      takeSnapshot();
-      const timestamp = Date.now();
-      const copies = duplicateCanvasSubtrees(
-        nodes,
-        edges,
-        [id],
-        (node, index) => `${node.id}-copy-${timestamp}-${index}`,
-        (edge, index) => `${edge.id}-copy-${timestamp}-${index}`,
-      );
-      setNodes((nds) =>
-        nds.concat(copies.nodes.map((node) => ({ ...node, selected: false }))),
-      );
-      setEdges((eds) =>
-        eds.concat(copies.edges.map((edge) => ({ ...edge, selected: false }))),
-      );
-    },
-    [nodes, edges, setNodes, setEdges, takeSnapshot],
-  );
-
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
     setSelectedNodeId(node.id);
     setSelectedEdgeId(null);
@@ -1523,27 +1363,6 @@ function WorkspaceView() {
       sendNodeMove(node.id, node.position.x, node.position.y, node.parentId);
     },
     [sendNodeMove],
-  );
-
-  const duplicateSelection = useCallback(
-    (ids: string[]) => {
-      if (ids.length === 0) return;
-      takeSnapshot();
-      const timestamp = Date.now();
-      const copies = duplicateCanvasSubtrees(
-        nodes,
-        edges,
-        ids,
-        (node, index) => `${node.id}-copy-${timestamp}-${index}`,
-        (edge, index) => `${edge.id}-copy-${timestamp}-${index}`,
-      );
-      setNodes((nds) => [
-        ...nds.map((n) => ({ ...n, selected: false })),
-        ...copies.nodes,
-      ]);
-      setEdges((eds) => [...eds, ...copies.edges]);
-    },
-    [nodes, edges, setNodes, setEdges, takeSnapshot],
   );
 
   const onNodeDragStop = useCallback(
