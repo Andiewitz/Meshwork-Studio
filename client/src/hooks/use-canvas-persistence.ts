@@ -45,7 +45,10 @@ interface CanvasPersistenceOptions<Level extends NestedCanvasLevel> {
     setNodes: Dispatch<SetStateAction<Node[]>>;
     setEdges: Dispatch<SetStateAction<Edge[]>>;
   };
-  /** The open nested canvases. A load closes them all. */
+  /**
+   * The open nested canvases. A save flattens the stack, and a load closes it:
+   * the saved document is always the root canvas.
+   */
   nested: {
     stack: Level[];
     transition: CanvasTransition;

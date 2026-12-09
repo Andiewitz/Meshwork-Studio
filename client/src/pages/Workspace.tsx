@@ -54,13 +54,7 @@ import {
   mapNodeType,
   nodeForRendering,
 } from "@/features/workspace/utils/unknownNode";
-import {
-  useWorkspace,
-  useDeleteWorkspace,
-  useWorkspaceRole,
-  useUpdateWorkspace,
-  useDuplicateWorkspace,
-} from "@/hooks/use-workspaces";
+import { useWorkspace, useWorkspaceRole } from "@/hooks/use-workspaces";
 import {
   canDelete as canDeleteWorkspace,
   canEdit as canEditWorkspace,
@@ -253,6 +247,7 @@ import {
 } from "@/hooks/use-canvas-save-state";
 import { useCanvasPersistence } from "@/hooks/use-canvas-persistence";
 import { useDiagramStarter } from "@/hooks/use-diagram-starter";
+import { useNestedCanvas } from "@/hooks/use-nested-canvas";
 import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
@@ -274,7 +269,6 @@ import {
 import {
   materializeRootCanvas,
   recoveryCanvasSnapshot,
-  type NestedCanvasLevel,
 } from "@/features/workspace/utils/nestedCanvas";
 
 function WorkspaceView() {
@@ -677,143 +671,26 @@ function WorkspaceView() {
   );
 
   // ── Nested canvas navigation stack ──
-  interface CanvasLevel extends NestedCanvasLevel {
-    label: string;
-    viewport: { x: number; y: number; zoom: number };
-  }
-  const [canvasStack, setCanvasStack] = useState<CanvasLevel[]>([]);
-  const isNested = canvasStack.length > 0;
-  useEffect(resetHistory, [workspaceId, canvasStack, resetHistory]);
-  const [canvasTransition, setCanvasTransition] = useState<
-    "idle" | "entering" | "exiting"
-  >("idle");
-
-  // Smooth enter: zoom into node → fade → swap → fade back
-  const enterNode = useCallback(
-    (node: Node) => {
-      if (canvasTransition !== "idle") return;
-      setCanvasTransition("entering");
-
-      const viewport = getViewport();
-      // Save current state
-      setCanvasStack((prev) => [
-        ...prev,
-        {
-          nodeId: node.id,
-          label: (node.data?.label as string) || "Untitled",
-          nodes: JSON.parse(JSON.stringify(nodes)),
-          edges: JSON.parse(JSON.stringify(edges)),
-          viewport,
-        },
-      ]);
-
-      // Phase 1: zoom into the node (200ms)
-      const { width: nodeW, height: nodeH } = getNodeDimensions(node);
-      const targetZoom =
-        Math.min(4, window.innerWidth / nodeW, window.innerHeight / nodeH) *
-        0.6;
-      setViewport(
-        {
-          x:
-            -(node.position.x + nodeW / 2) * targetZoom + window.innerWidth / 2,
-          y:
-            -(node.position.y + nodeH / 2) * targetZoom +
-            window.innerHeight / 2,
-          zoom: targetZoom,
-        },
-        { duration: 250 },
-      );
-
-      // Phase 2: after zoom, swap content and fade in
-      setTimeout(() => {
-        const subCanvas = (node.data?.subCanvas as
-          { nodes?: Node[]; edges?: Edge[] } | undefined) ?? {
-          nodes: [],
-          edges: [],
-        };
-        setNodes(subCanvas.nodes || []);
-        setEdges(subCanvas.edges || []);
-        setSelectedNodeId(null);
-        setTimeout(() => {
-          fitView({ duration: 300, padding: 0.2 });
-          setCanvasTransition("idle");
-        }, 50);
-      }, 250);
-    },
-    [
-      canvasTransition,
-      nodes,
-      edges,
-      setNodes,
-      setEdges,
-      getViewport,
-      setViewport,
-      fitView,
-    ],
-  );
-
-  // Smooth exit: fade → swap → restore viewport
-  const exitToLevel = useCallback(
-    (targetIndex: number) => {
-      if (canvasStack.length === 0 || canvasTransition !== "idle") return;
-      setCanvasTransition("exiting");
-
-      // Save current sub-canvas into the parent node's data
-      const currentLevel = canvasStack[canvasStack.length - 1];
-      const parentNodes = currentLevel.nodes.map((n) => {
-        if (n.id === currentLevel.nodeId) {
-          return { ...n, data: { ...n.data, subCanvas: { nodes, edges } } };
-        }
-        return n;
-      });
-
-      // Cascade save if jumping multiple levels
-      let restoredNodes = parentNodes;
-      let restoredEdges = currentLevel.edges;
-      let restoredViewport = currentLevel.viewport;
-
-      if (targetIndex < canvasStack.length - 1) {
-        for (let i = canvasStack.length - 2; i >= targetIndex; i--) {
-          const level = canvasStack[i];
-          restoredNodes = level.nodes.map((n) => {
-            if (n.id === level.nodeId) {
-              return {
-                ...n,
-                data: {
-                  ...n.data,
-                  subCanvas: { nodes: restoredNodes, edges: restoredEdges },
-                },
-              };
-            }
-            return n;
-          });
-          restoredEdges = level.edges;
-          restoredViewport = level.viewport;
-        }
-      }
-
-      // Phase 1: fade out (200ms via CSS), then swap
-      setTimeout(() => {
-        setNodes(restoredNodes);
-        setEdges(restoredEdges);
-        setCanvasStack((prev) => prev.slice(0, targetIndex));
-        setSelectedNodeId(null);
-        setTimeout(() => {
-          setViewport(restoredViewport, { duration: 300 });
-          setCanvasTransition("idle");
-        }, 50);
-      }, 200);
-    },
-    [
-      canvasStack,
-      canvasTransition,
-      nodes,
-      edges,
-      setNodes,
-      setEdges,
-      setViewport,
-    ],
-  );
+  const {
+    canvasStack,
+    setCanvasStack,
+    canvasTransition,
+    setCanvasTransition,
+    isNested,
+    enterNode,
+    exitToLevel,
+  } = useNestedCanvas({
+    workspaceId,
+    nodes,
+    edges,
+    setNodes,
+    setEdges,
+    setSelectedNodeId,
+    resetHistory,
+    getViewport,
+    setViewport,
+    fitView,
+  });
 
   useEffect(() => {
     const updateMousePosition = (ev: PointerEvent) => {
