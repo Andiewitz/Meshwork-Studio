@@ -251,6 +251,7 @@ import { useNestedCanvas } from "@/hooks/use-nested-canvas";
 import { useCanvasNodeEdits } from "@/hooks/use-canvas-node-edits";
 import { useCanvasEdgeEdits } from "@/hooks/use-canvas-edge-edits";
 import { WorkspaceSettingsDialog } from "@/features/workspace/components/WorkspaceSettingsDialog";
+import { WorkspacePropertiesPane } from "@/features/workspace/components/WorkspacePropertiesPane";
 import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
@@ -2122,45 +2123,28 @@ function WorkspaceView() {
           </motion.main>
 
           {/* ── Right properties panel ── */}
-          <AnimatePresence>
-            {(selectedNode || selectedEdge) && (
-              <motion.div
-                initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: 320 }}
-                exit={{ opacity: 0, width: 0 }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="workspace-properties-frame max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:max-w-[85vw] h-full min-h-0 overflow-hidden border-l border-t ws-border bg-[#111114] shrink-0"
-              >
-                <div
-                  className="h-full overflow-y-auto"
-                  style={{ scrollbarWidth: "none" }}
-                >
-                  <PropertiesSidebar
-                    workspaceTheme={workspaceTheme}
-                    selectedNode={selectedNode}
-                    selectedEdge={selectedEdge}
-                    updateNodeData={updateNodeData}
-                    updateNodeStyle={updateNodeStyle}
-                    updateNodeType={updateNodeType}
-                    updateNodePin={updateNodePin}
-                    layoutPinDisabled={
-                      !canEdit ||
-                      draftConflict ||
-                      canvasTransition !== "idle" ||
-                      starterReadyWorkspaceId !== workspaceId
-                    }
-                    updateEdgeData={updateEdgeData}
-                    deleteNode={onDelete}
-                    deleteEdge={deleteEdge}
-                    onClose={() => {
-                      setSelectedNodeId(null);
-                      setSelectedEdgeId(null);
-                    }}
-                  />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <WorkspacePropertiesPane
+            workspaceTheme={workspaceTheme}
+            selectedNode={selectedNode}
+            selectedEdge={selectedEdge}
+            updateNodeData={updateNodeData}
+            updateNodeStyle={updateNodeStyle}
+            updateNodeType={updateNodeType}
+            updateNodePin={updateNodePin}
+            layoutPinDisabled={
+              !canEdit ||
+              draftConflict ||
+              canvasTransition !== "idle" ||
+              starterReadyWorkspaceId !== workspaceId
+            }
+            updateEdgeData={updateEdgeData}
+            deleteNode={onDelete}
+            deleteEdge={deleteEdge}
+            onClose={() => {
+              setSelectedNodeId(null);
+              setSelectedEdgeId(null);
+            }}
+          />
         </div>
       </div>
 
