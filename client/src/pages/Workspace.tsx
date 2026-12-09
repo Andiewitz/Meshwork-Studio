@@ -251,6 +251,7 @@ import {
   type CanvasSaveState,
 } from "@/hooks/use-canvas-save-state";
 import { useCanvasPersistence } from "@/hooks/use-canvas-persistence";
+import { useDiagramStarter } from "@/hooks/use-diagram-starter";
 import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
@@ -341,46 +342,14 @@ function WorkspaceView() {
     [nodes],
   );
   const [edges, setEdges] = useState<Edge[]>([]);
-  const starterKey = `meshwork:diagram-starter:${user?.id ?? "anonymous"}:${workspaceId}`;
-  const [starterPreference, setStarterPreference] = useState<{
-    key: string;
-    dismissed: boolean;
-    context: DiagramContext;
-  }>({ key: "", dismissed: false, context: "all" });
-  const [starterReadyWorkspaceId, setStarterReadyWorkspaceId] = useState("");
-  useEffect(() => {
-    let dismissed = false;
-    let context: DiagramContext = "all";
-    try {
-      const value: unknown = JSON.parse(
-        sessionStorage.getItem(starterKey) || "null",
-      );
-      if (value && typeof value === "object") {
-        const stored = value as Record<string, unknown>;
-        dismissed = stored.dismissed === true;
-        context =
-          DIAGRAM_CONTEXTS.find((item) => item.id === stored.context)?.id ??
-          "all";
-      }
-    } catch {
-      /* Keep the default if session storage is unavailable. */
-    }
-    setStarterPreference({ key: starterKey, dismissed, context });
-  }, [starterKey]);
-  const saveStarterPreference = (
-    dismissed: boolean,
-    context: DiagramContext,
-  ) => {
-    setStarterPreference({ key: starterKey, dismissed, context });
-    try {
-      sessionStorage.setItem(
-        starterKey,
-        JSON.stringify({ dismissed, context }),
-      );
-    } catch {
-      /* Preference remains available for this session. */
-    }
-  };
+  const {
+    starterKey,
+    starterPreference,
+    starterReadyWorkspaceId,
+    setStarterReadyWorkspaceId,
+    saveStarterPreference,
+    activeDiagramContext,
+  } = useDiagramStarter(workspaceId, user?.id);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [isSimulating, setIsSimulating] = useState(false);
@@ -1770,8 +1739,6 @@ function WorkspaceView() {
   );
   const selectedNode = nodes.find((n) => n.id === selectedNodeId) || null;
   const selectedEdge = edges.find((e) => e.id === selectedEdgeId) || null;
-  const activeDiagramContext =
-    starterPreference.key === starterKey ? starterPreference.context : "all";
   const suggestedNodes = STARTER_RECOMMENDATIONS[activeDiagramContext].flatMap(
     (type) => {
       const entry = nodeTypesList.find((node) => node.type === type);
