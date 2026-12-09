@@ -249,6 +249,7 @@ import { useCanvasPersistence } from "@/hooks/use-canvas-persistence";
 import { useDiagramStarter } from "@/hooks/use-diagram-starter";
 import { useNestedCanvas } from "@/hooks/use-nested-canvas";
 import { useCanvasNodeEdits } from "@/hooks/use-canvas-node-edits";
+import { useCanvasEdgeEdits } from "@/hooks/use-canvas-edge-edits";
 import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
@@ -884,99 +885,21 @@ function WorkspaceView() {
     return () => document.removeEventListener("click", handleClickOutside);
   }, []);
 
-  const updateEdgeData = useCallback(
-    (id: string, newData: Partial<Record<string, unknown>>) => {
-      takeSnapshot();
-      setEdges((eds) =>
-        eds.map((edge): Edge => {
-          if (edge.id === id) {
-            const labelVal =
-              newData.label !== undefined
-                ? newData.label
-                : edge.data?.label || edge.label || "";
-            return {
-              ...edge,
-              label: labelVal as string | undefined,
-              data: { ...edge.data, ...newData },
-            };
-          }
-          return edge;
-        }),
-      );
-    },
-    [takeSnapshot, setEdges],
-  );
-
-  const deleteEdge = useCallback(
-    (id: string) => {
-      takeSnapshot();
-      setEdges((eds) => eds.filter((edge) => edge.id !== id));
-      if (selectedEdgeId === id) setSelectedEdgeId(null);
-    },
-    [takeSnapshot, setEdges, selectedEdgeId],
-  );
-
-  const updateSelectedConnections = useCallback(
-    (update: (edge: Edge) => Edge) => {
-      if (!canEdit) return;
-      const selected = edges.filter(
-        (edge) => edge.selected || edge.id === selectedEdgeId,
-      );
-      if (!selected.length) return;
-      takeSnapshot();
-      const changes: EdgeChange[] = selected.map((edge) => ({
-        type: "replace",
-        id: edge.id,
-        item: update(edge),
-      }));
-      setEdges((current) => applyEdgeChanges(changes, current));
-      sendEdgesChange(changes);
-    },
-    [canEdit, edges, selectedEdgeId, takeSnapshot, sendEdgesChange],
-  );
-
-  const onConnect = useCallback(
-    (params: Connection) => {
-      if (!canEdit) return;
-      const result = createConnections(
-        edges,
-        params,
-        connectionPreset,
+  const { updateEdgeData, deleteEdge, updateSelectedConnections, onConnect } =
+    useCanvasEdgeEdits({
+      graph: { nodes, edges, setEdges },
+      guards: { canEdit, draftConflictRef },
+      selection: { selectedEdgeId, setSelectedEdgeId },
+      connection: {
+        preset: connectionPreset,
         edgeType,
         edgeStyle,
         hasArrow,
-        workspaceTheme === "dark",
-        nodes,
-        () => nanoid(),
-      );
-      if (!result.added.length) {
-        toast({
-          title: "Connection already exists",
-          description:
-            "Choose different handles or remove the existing connection first.",
-        });
-        return;
-      }
-      takeSnapshot();
-      setEdges(result.edges);
-      sendEdgesChange(
-        result.added.map((item) => ({ type: "add" as const, item })),
-      );
-    },
-    [
-      canEdit,
-      edges,
-      nodes,
-      connectionPreset,
-      edgeType,
-      edgeStyle,
-      hasArrow,
-      workspaceTheme,
-      toast,
+        dark: workspaceTheme === "dark",
+      },
       takeSnapshot,
       sendEdgesChange,
-    ],
-  );
+    });
 
   const onPaneClick = useCallback(
     (event: React.MouseEvent) => {
