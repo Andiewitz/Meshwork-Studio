@@ -1,6 +1,5 @@
 import {
   useCallback,
-  useRef,
   type ChangeEvent,
   type Dispatch,
   type SetStateAction,
@@ -38,7 +37,6 @@ export function useCanvasExport({
   setEdges,
 }: CanvasExportOptions) {
   const { toast } = useToast();
-  const importFileRef = useRef<HTMLInputElement>(null);
 
   const handleExportPng = useCallback(async () => {
     try {
@@ -102,7 +100,6 @@ export function useCanvasExport({
   );
 
   return {
-    importFileRef,
     handleExportPng,
     handleExportSvg,
     handleExportJson,

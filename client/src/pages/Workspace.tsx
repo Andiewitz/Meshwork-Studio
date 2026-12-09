@@ -254,7 +254,6 @@ import { useCanvasPersistence } from "@/hooks/use-canvas-persistence";
 import { useCanvasExport } from "@/hooks/use-canvas-export";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
-import { useWorkspaceRename } from "@/hooks/use-workspace-rename";
 import { useWorkspaceSettingsForm } from "@/hooks/use-workspace-settings-form";
 
 import {
@@ -387,14 +386,7 @@ function WorkspaceView() {
   const [isSimulating, setIsSimulating] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [snapToGrid, setSnapToGrid] = useState(true);
-  const {
-    searchOpen,
-    setSearchOpen,
-    menuOpen,
-    setMenuOpen,
-    isFullscreen,
-    handleToggleFullscreen,
-  } = useWorkspaceShortcuts();
+  const { searchOpen, setSearchOpen } = useWorkspaceShortcuts();
   const {
     isLayoutOpen,
     setIsLayoutOpen,
@@ -470,7 +462,6 @@ function WorkspaceView() {
   // ── Export / Import handlers ──
   const rfInstance = useReactFlow();
   const {
-    importFileRef,
     handleExportPng,
     handleExportSvg,
     handleExportJson,
@@ -483,20 +474,6 @@ function WorkspaceView() {
     edges,
     setNodes,
     setEdges,
-  });
-
-  // ── Rename state ──
-  const {
-    isRenaming,
-    setIsRenaming,
-    renameValue,
-    setRenameValue,
-    handleStartRename,
-    handleRename,
-  } = useWorkspaceRename({
-    workspaceId,
-    title: workspace?.title,
-    updateWorkspace,
   });
 
   const handleDuplicate = useCallback(() => {
