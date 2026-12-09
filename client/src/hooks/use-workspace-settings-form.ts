@@ -19,6 +19,9 @@ interface WorkspaceSettingsFormOptions {
   updateWorkspace: ReturnType<typeof useUpdateWorkspace>;
 }
 
+/** Everything the settings dialog reads and writes. */
+export type WorkspaceSettingsForm = ReturnType<typeof useWorkspaceSettingsForm>;
+
 /**
  * Form state for the workspace settings dialog.
  * Loads the workspace fields when the dialog opens and saves them back on submit.
