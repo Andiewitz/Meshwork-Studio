@@ -53,6 +53,7 @@
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
     "test:system": "vitest run --config vitest.system.config.ts",
+    "test:client": "vitest run --config vitest.client.config.ts",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:auth": "vitest run tests/unit/auth tests/integration/auth",
