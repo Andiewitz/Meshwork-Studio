@@ -41,6 +41,7 @@ import {
 } from "@xyflow/react";
 
 import "@xyflow/react/dist/style.css";
+import { useWorkspaceActions } from "@/hooks/use-workspace-actions";
 import {
   useCanvas,
   saveCanvasToLocalCache,
@@ -317,10 +318,12 @@ function WorkspaceView() {
     getNodes,
     getEdges,
   } = useReactFlow();
-  const [, setLocation] = useLocation();
-  const deleteWorkspace = useDeleteWorkspace();
-  const updateWorkspace = useUpdateWorkspace();
-  const duplicateWorkspace = useDuplicateWorkspace();
+  const {
+    handleDuplicate,
+    handleDeleteWorkspace,
+    handleRename,
+    updateWorkspace,
+  } = useWorkspaceActions({ workspaceId, title: workspace?.title });
 
   const [nodes, setNodes] = useState<Node[]>([]);
   const accessibleNodeCache = useRef(new WeakMap<Node, Node>());
@@ -444,20 +447,6 @@ function WorkspaceView() {
     setNodes,
     setEdges,
   });
-
-  const handleDuplicate = useCallback(() => {
-    duplicateWorkspace.mutate(
-      { id: workspaceId, title: `Copy of ${workspace?.title || "Untitled"}` },
-      {
-        onSuccess: (ws: { title?: string }) => {
-          toast({ title: `Duplicated as "${ws.title}"` });
-        },
-        onError: () => {
-          toast({ title: "Duplicate failed", variant: "destructive" });
-        },
-      },
-    );
-  }, [workspaceId, workspace?.title, duplicateWorkspace, toast]);
 
   // ── Real-time collaboration (cursors & presence) ──
   const {
@@ -1820,30 +1809,8 @@ function WorkspaceView() {
         handleExportJson={handleExportJson}
         handleImportJson={handleImportJson}
         handleDuplicate={handleDuplicate}
-        handleDeleteWorkspace={() => {
-          if (confirm("Delete this project?")) {
-            deleteWorkspace.mutate(workspaceId, {
-              onSuccess: () => {
-                toast({ title: "Deleted" });
-                setLocation("/home");
-              },
-            });
-          }
-        }}
-        handleRename={(newTitle) => {
-          updateWorkspace.mutate(
-            { id: workspaceId, title: newTitle },
-            {
-              onSuccess: () => toast({ title: "Renamed project" }),
-              onError: (e: Error) =>
-                toast({
-                  title: "Rename failed",
-                  description: e.message,
-                  variant: "destructive",
-                }),
-            },
-          );
-        }}
+        handleDeleteWorkspace={handleDeleteWorkspace}
+        handleRename={handleRename}
         openSettings={() => setIsSettingsOpen(true)}
         snapToGrid={snapToGrid}
         setSnapToGrid={setSnapToGrid}
