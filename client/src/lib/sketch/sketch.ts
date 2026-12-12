@@ -312,8 +312,22 @@ const _Sketch = (() => {
     draw();
     el.classList.add("is-drawn");
     el._redraw = draw;
-    if (typeof ResizeObserver !== "undefined")
-      new ResizeObserver(draw).observe(el);
+    // The hook needs a clean unmount (R-14): the App-side wrapper owns
+    // removal of the observer and the SVG. Generator geometry is unchanged;
+    // `destroy` is only the missing inverse of `hand`.
+    let observer: ResizeObserver | null = null;
+    const destroy = () => {
+      observer?.disconnect();
+      observer = null;
+      svg.remove();
+      el.classList.remove("is-drawn");
+      if (el._redraw === draw) delete el._redraw;
+    };
+    draw.destroy = destroy;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(draw);
+      observer.observe(el);
+    }
     return draw;
   }
   const handAll = (root = document) =>
@@ -340,6 +354,11 @@ const _Sketch = (() => {
     },
   };
 })();
+
+export interface SketchDrawFunction {
+  (): void;
+  destroy?: () => void;
+}
 
 export interface SketchApi {
   hash: (s: string) => number;
@@ -390,7 +409,7 @@ export interface SketchApi {
   hand: (
     el: HTMLElement,
     o?: Record<string, unknown>,
-  ) => (() => void) | undefined;
+  ) => SketchDrawFunction | undefined;
   handAll: (root?: Document) => void;
   redrawAll: (root?: Document) => void;
   setK: (v: number) => void;

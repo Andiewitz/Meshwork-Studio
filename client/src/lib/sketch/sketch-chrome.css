@@ -1,0 +1,65 @@
+/* Sketch chrome adapters (commit 4, R-15). Loaded after sketch.css and
+   before index.css in main.tsx so old HSL tokens still win while the
+   shell migration (commit 5) removes them. These rules only add the
+   hand-drawn look on top of the kept Tailwind classes; they never restyle
+   a bare input or a ghost button. */
+
+.sketch-hand-host {
+  position: relative;
+}
+
+[data-hand].is-drawn {
+  border-color: transparent !important;
+}
+
+/* Bare native input inside .field: the wrapper carries border + ring. */
+.field > .sketch-input-bare {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 12px;
+  font: 600 13px/18px var(--font-ui);
+  color: var(--ink);
+}
+
+/* Textarea well skin (keeps old sizing classes; adds material only). */
+.sketch-textarea {
+  background: var(--well);
+  box-shadow: var(--e-well);
+  border-radius: var(--r-xs);
+}
+.sketch-textarea:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--e-well),
+    0 0 0 2px var(--ring),
+    0 0 0 6px var(--ring-halo);
+}
+
+/* Button press: the Sketch geometry (translateY + pressed shadow) sits
+   over the old scale-[0.98] while both class sets coexist. */
+.btn:active {
+  transform: translateY(1px);
+  box-shadow: var(--e-pressed);
+}
+
+/* Segmented pressed button keeps its hand outline (sketch.css hides it on
+   unpressed buttons only). */
+.seg button:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--ring),
+    0 0 0 6px var(--ring-halo);
+}
+
+/* Avatar initials use the hand font at Sketch size. */
+.avatar {
+  font: 700 12px/1 var(--font-hand);
+}
+
+/* Tooltip: inked chip material (commit 4 adapter; commit 5 finishes the
+   shell surfaces that use it). */
+.tip {
+  border-radius: var(--r-sm);
+}

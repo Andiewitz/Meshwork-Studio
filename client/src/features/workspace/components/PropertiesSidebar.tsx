@@ -38,7 +38,11 @@ import {
   getNodeMinimumDimensions,
 } from "@/features/workspace/utils/nodeGeometry";
 import type { NodeData, EdgeData, NodeStyle } from "@/types/canvas";
-import { setSketchiness, useSketchiness } from "@/lib/sketch/sketchSettings";
+import { useSketchiness } from "@/lib/sketch/sketchSettings";
+import {
+  SketchinessSlider as SketchSliderControl,
+  SwatchGroup,
+} from "@/components/ui/sketch-controls";
 
 /** Live K readout for the inspector slider (R-13). */
 function SketchinessValue() {
@@ -49,25 +53,12 @@ function SketchinessValue() {
 }
 
 /**
- * Sketchiness slider (R-13/R-18). Native range input: keyboard arrows,
- * Home/End and pointer all work without custom code. The Sketch slider
- * recipe (commit 4 primitives) restyles it; commit 3 binds behaviour only.
+ * Sketchiness slider (R-13/R-18, task 4.3). Shared `SketchSlider` bound to
+ * the persisted K store: sketch.css `.slider` recipe, arrows/Home/End/
+ * PageUp/PageDown keyboard model, fill fraction exact.
  */
 function SketchinessSlider() {
-  const k = useSketchiness();
-  return (
-    <input
-      type="range"
-      min={0}
-      max={3}
-      step={0.1}
-      aria-labelledby="sketchiness-label"
-      aria-valuetext={`${k.toFixed(1)} of 3`}
-      value={k}
-      onChange={(e) => setSketchiness(Number(e.target.value))}
-      className="w-full accent-[var(--ring)]"
-    />
-  );
+  return <SketchSliderControl aria-labelledby="sketchiness-label" />;
 }
 
 interface PropertiesSidebarProps {
@@ -808,30 +799,17 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
               </button>
             )}
           </div>
-          <div className="grid grid-cols-5 gap-2">
-            {ACCENT_COLORS.map((color) => (
-              <button
-                key={color}
-                onClick={() =>
-                  updateNodeData(selectedNode.id, { accentColor: color })
-                }
-                className="w-full aspect-square rounded-lg border relative transition-all hover:scale-110"
-                style={{
-                  backgroundColor: color,
-                  borderColor:
-                    currentAccent === color ? "white" : "transparent",
-                  boxShadow:
-                    currentAccent === color ? `0 0 12px ${color}60` : "none",
-                }}
-              >
-                {currentAccent === color && (
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-1.5 h-1.5 rounded-full ws-primary shadow-sm" />
-                  </div>
-                )}
-              </button>
-            ))}
-          </div>
+          <SwatchGroup
+            aria-label="Brand color accent"
+            value={currentAccent}
+            options={ACCENT_COLORS.map((color) => ({
+              value: color,
+              label: color,
+            }))}
+            onChange={(color) =>
+              updateNodeData(selectedNode.id, { accentColor: color })
+            }
+          />
         </section>
 
         {/* ── Database Collections (the one useful technical field) ── */}

@@ -40,6 +40,11 @@ import {
 } from "@heroicons/react/24/outline";
 import { LuPanelLeft } from "react-icons/lu";
 import {
+  SegmentedControl,
+  SketchSlider,
+  SketchToggle,
+} from "@/components/ui/sketch-controls";
+import {
   BG_VARIANTS,
   BG_VARIANT_LABELS,
   GRID_SIZE_MIN,
@@ -378,19 +383,14 @@ export function WorkspaceHeader({
                   <div className="text-[10px] font-bold uppercase tracking-wider ws-muted">
                     Grid & Snapping
                   </div>
-                  <button
-                    onClick={() => setSnapToGrid(!snapToGrid)}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] transition-all ${snapToGrid ? "text-emerald-400 bg-emerald-500/10" : "ws-muted ws-hover-surface"}`}
-                  >
-                    Snap to Grid
-                    <div
-                      className={`w-6 h-3.5 rounded-full transition-all ${snapToGrid ? "bg-emerald-500" : "ws-surface-soft"}`}
-                    >
-                      <div
-                        className={`w-2.5 h-2.5 rounded-full ws-toggle-knob mt-0.5 transition-all ${snapToGrid ? "ml-3" : "ml-0.5"}`}
-                      />
-                    </div>
-                  </button>
+                  <div className="flex items-center justify-between gap-2 px-1 py-1">
+                    <span className="text-[11px] ws-muted">Snap to Grid</span>
+                    <SketchToggle
+                      aria-label="Snap to grid"
+                      checked={snapToGrid}
+                      onCheckedChange={setSnapToGrid}
+                    />
+                  </div>
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px] ws-muted">
@@ -399,14 +399,13 @@ export function WorkspaceHeader({
                         {gridSize}px
                       </span>
                     </div>
-                    <input
-                      type="range"
+                    <SketchSlider
+                      aria-label="Grid size"
                       min={GRID_SIZE_MIN}
                       max={GRID_SIZE_MAX}
                       step={5}
                       value={gridSize}
-                      onChange={(e) => setGridSize(Number(e.target.value))}
-                      className="w-full h-1 rounded-full appearance-none ws-surface-soft accent-[#00E5A0]"
+                      onChange={setGridSize}
                     />
                   </div>
 
@@ -414,17 +413,15 @@ export function WorkspaceHeader({
                     <span className="text-[10px] uppercase font-bold ws-muted">
                       Pattern
                     </span>
-                    <div className="grid grid-cols-4 gap-1">
-                      {BG_VARIANTS.map((v) => (
-                        <button
-                          key={v}
-                          onClick={() => setBgVariant(v)}
-                          className={`py-1 px-1.5 rounded-md text-[10px] font-medium transition-all ${bgVariant === v ? "ws-surface-soft ws-ink font-semibold" : "ws-muted ws-hover-ink ws-hover-surface"}`}
-                        >
-                          {BG_VARIANT_LABELS[v]}
-                        </button>
-                      ))}
-                    </div>
+                    <SegmentedControl
+                      aria-label="Background pattern"
+                      value={bgVariant}
+                      onChange={setBgVariant}
+                      options={BG_VARIANTS.map((v) => ({
+                        value: v,
+                        label: BG_VARIANT_LABELS[v],
+                      }))}
+                    />
                   </div>
                 </PopoverContent>
               </Popover>
