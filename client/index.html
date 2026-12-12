@@ -27,12 +27,27 @@
   <meta name="twitter:image:alt" content="Meshwork Studio — Visual Cloud Architecture Platform" />
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <!-- Sketch theme, set before first paint. Storage keys must match
+       client/src/lib/sketch/theme.ts (THEME_STORAGE_KEY). -->
+  <script>
+    try {
+      var saved = localStorage.getItem("meshwork-theme") || localStorage.getItem("meshwork-workspace-theme");
+      var theme = saved === "light" || saved === "dark" ? saved : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.classList.toggle("dark", theme === "dark");
+      document.documentElement.style.colorScheme = theme;
+    } catch (e) { document.documentElement.dataset.theme = "dark"; document.documentElement.classList.add("dark"); }
+  </script>
   <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
   <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Geist+Mono:wght@100..900&family=Geomini:wght@100..800&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <!-- Sketch fonts: Plus Jakarta Sans (UI) and Shantell Sans (hand lettering on the board). -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Shantell+Sans:wght@500;600;700&display=swap"
     rel="stylesheet">
   <title>Meshwork Studio | Design your architecture with AI</title>
 </head>

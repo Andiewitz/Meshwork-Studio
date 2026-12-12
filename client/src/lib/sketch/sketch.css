@@ -1,0 +1,1262 @@
+/* ==========================================================================
+   MESHWORK STUDIO — sketch design system v2.1
+   Light = graphite on paper. Dark = chalk on charcoal paper.
+   The canvas is a sheet of paper: smooth tonal variation, no grain overlay. Objects and
+   app chrome are paper too: brighter sheets with a pencil (or chalk) outline.
+   One key light, top-left: sheets cast a layered, tinted shadow.
+   ========================================================================== */
+
+:root {
+  /* ---------- Fonts ---------- */
+  --font-ui:
+    "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
+  --font-hand:
+    "Shantell Sans", "Segoe Print", "Chalkboard SE", "Bradley Hand", ui-rounded,
+    system-ui, sans-serif;
+
+  /* ---------- Shape, motion ---------- */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-xl: 24px;
+  --dur-press: 90ms;
+  --dur-state: 180ms;
+  --dur-lift: 260ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+
+  /* ---------- Textures (each rasterised once, as a tile) ----------
+     --mottle   : large soft tonal clouds, grey-centred, for soft-light blending.
+                  It is the only texture: smooth shades of grey, no speckle, no grain film. */
+  --mottle: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='1000'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.0030' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='2.4 0 0 0 -.7  2.4 0 0 0 -.7  2.4 0 0 0 -.7  0 0 0 0 1'/></filter><rect width='1000' height='1000' filter='url(%23n)'/></svg>");
+}
+
+/* ==========================================================================
+   THEME: LIGHT — "Graphite on paper". Cool grey-white drawing paper with
+   tonal variation, never cream and never flat. Sheets (cards, chrome) are
+   one step brighter than the paper they sit on.
+   ========================================================================== */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* graphite (text and strokes) */
+  --ink: oklch(0.25 0.006 260); /* soft-B graphite: text */
+  --graphite: oklch(0.34 0.006 260); /* pencil line, secondary text */
+  --graphite-soft: oklch(0.43 0.008 260); /* tertiary text, meta, labels */
+  --ink-off: oklch(0.66 0.006 258);
+  --ink-inverse: oklch(0.97 0.003 250);
+  --paper-line: oklch(0.32 0.006 260); /* the pencil outline itself */
+
+  --ring: oklch(
+    0.45 0.17 262
+  ); /* blue pencil: selection, focus, hot connector */
+  --ring-halo: oklch(0.78 0.09 258 / 0.38);
+  --hilite: oklch(
+    0.93 0.19 118
+  ); /* highlighter lime: selection wash, active tool */
+  --hilite-blend: multiply;
+  --wash-blend: multiply;
+  --ink-blend: multiply;
+
+  /* colour: coloured-pencil washes behind icons, pens for swatches */
+  --wash-compute: oklch(0.91 0.075 255);
+  --pen-compute: oklch(0.66 0.13 255);
+  --wash-data: oklch(0.92 0.06 200);
+  --pen-data: oklch(0.68 0.09 200);
+  --wash-network: oklch(0.92 0.08 150);
+  --pen-network: oklch(0.7 0.13 150);
+  --wash-stream: oklch(0.92 0.06 300);
+  --pen-stream: oklch(0.64 0.14 300);
+  --wash-security: oklch(0.92 0.06 25);
+  --pen-security: oklch(0.64 0.16 25);
+  --wash-external: oklch(0.93 0.008 262);
+  --pen-external: oklch(0.62 0.01 262);
+
+  /* shadows are tinted with the graphite, never pure black */
+  --sh: 0.3 0.012 260;
+
+  /* the sheet of paper (board): gradient + blotches + lamp + vignette + mottle */
+  --board-top: oklch(0.952 0.003 250);
+  --board-bot: oklch(0.914 0.005 252);
+  --blot-a: oklch(0.84 0.008 255 / 0.22);
+  --blot-b: oklch(1 0 0 / 0.45);
+  --blot-c: oklch(0.86 0.006 250 / 0.18);
+  --lamp: oklch(1 0 0 / 0.5);
+  --board-vignette: oklch(0.3 0.012 260 / 0.1);
+  --mottle-opacity: 0.8;
+  --dot: oklch(0.55 0.008 255 / 0.34);
+  --ghost: oklch(0.3 0.01 260 / 0.075);
+
+  /* sheets: cards, chrome, buttons, knobs */
+  --paper-top: oklch(0.985 0.002 250);
+  --paper-bot: oklch(0.962 0.003 250);
+  --paper-hover-top: oklch(0.995 0.001 250);
+  --paper-hover-bot: oklch(0.972 0.003 250);
+  --tape: oklch(0.92 0.09 118 / 0.7);
+
+  /* recessed fields and tracks */
+  --well: oklch(var(--sh) / 0.055);
+  --hairline: oklch(var(--sh) / 0.14);
+
+  /* inked fills (primary button, tooltip): dense graphite */
+  --fill-top: oklch(0.34 0.006 260);
+  --fill-bot: oklch(0.22 0.006 260);
+  --fill-hover-top: oklch(0.39 0.006 260);
+  --fill-hover-bot: oklch(0.26 0.006 260);
+
+  /* ---------- Elevation (light). Same law: y doubles, blur = y, x = y/2
+     (one light angle), alpha tapers outward. Cards are SVG, so their shadows
+     are drop-shadow() lists. ---------- */
+  --d-rest: drop-shadow(0.25px 0.5px 0.5px oklch(var(--sh) / 0.16))
+    drop-shadow(0.5px 1px 1px oklch(var(--sh) / 0.13))
+    drop-shadow(1px 2px 2px oklch(var(--sh) / 0.1))
+    drop-shadow(2px 4px 4px oklch(var(--sh) / 0.07));
+  --d-hover: drop-shadow(0.5px 1px 1px oklch(var(--sh) / 0.14))
+    drop-shadow(1px 2px 2px oklch(var(--sh) / 0.11))
+    drop-shadow(2px 4px 4px oklch(var(--sh) / 0.09))
+    drop-shadow(4px 8px 8px oklch(var(--sh) / 0.08));
+  --d-lift: drop-shadow(1px 2px 2px oklch(var(--sh) / 0.12))
+    drop-shadow(2px 4px 4px oklch(var(--sh) / 0.1))
+    drop-shadow(4px 8px 8px oklch(var(--sh) / 0.1))
+    drop-shadow(8px 16px 16px oklch(var(--sh) / 0.09))
+    drop-shadow(16px 32px 32px oklch(var(--sh) / 0.08));
+  --d-lite: drop-shadow(0.5px 1px 1px oklch(var(--sh) / 0.18))
+    drop-shadow(1px 2px 3px oklch(var(--sh) / 0.1));
+  --e-sheet:
+    0.5px 1px 1px oklch(var(--sh) / 0.12), 1px 2px 2px oklch(var(--sh) / 0.1),
+    2px 4px 4px oklch(var(--sh) / 0.09), 4px 8px 8px oklch(var(--sh) / 0.08),
+    8px 16px 16px oklch(var(--sh) / 0.07);
+  --e-btn:
+    inset 0 1px 0 oklch(1 0 0 / 0.9),
+    0.25px 0.5px 0.5px oklch(var(--sh) / 0.16),
+    0.5px 1px 1px oklch(var(--sh) / 0.13), 1px 2px 2px oklch(var(--sh) / 0.1),
+    2px 4px 4px oklch(var(--sh) / 0.07);
+  --e-btn-hover:
+    inset 0 1px 0 oklch(1 0 0 / 0.9), 0.5px 1px 1px oklch(var(--sh) / 0.14),
+    1px 2px 2px oklch(var(--sh) / 0.11), 2px 4px 4px oklch(var(--sh) / 0.09),
+    4px 8px 8px oklch(var(--sh) / 0.08);
+  --e-pressed:
+    inset 0 2px 3px oklch(var(--sh) / 0.24),
+    inset 0 0 0 1px oklch(var(--sh) / 0.1);
+  --e-well: inset 0 1px 2px oklch(var(--sh) / 0.2), 0 1px 0 oklch(1 0 0 / 0.8);
+}
+
+/* ==========================================================================
+   THEME: DARK — "Chalk on charcoal". Charcoal drawing paper: neutral grey with
+   mottled tonal variation (smooth, no grain). Chalk is the pencil: clean,
+   slightly glowing. Nearer = lighter.
+   ========================================================================== */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ink: oklch(0.94 0.004 260); /* chalk */
+  --graphite: oklch(0.86 0.005 260); /* soft chalk */
+  --graphite-soft: oklch(0.82 0.006 260);
+  --ink-off: oklch(0.52 0.006 260);
+  --ink-inverse: oklch(0.2 0.006 260);
+  --paper-line: oklch(0.9 0.005 260);
+
+  --ring: oklch(0.8 0.114 238); /* blue chalk */
+  --ring-halo: oklch(0.8 0.114 238 / 0.22);
+  --hilite: oklch(0.88 0.15 100 / 0.15); /* yellow chalk smear */
+  --hilite-blend: normal;
+  --wash-blend: normal;
+  --ink-blend: normal;
+
+  --wash-compute: oklch(0.55 0.09 250 / 0.38);
+  --pen-compute: oklch(0.76 0.11 245);
+  --wash-data: oklch(0.55 0.08 195 / 0.36);
+  --pen-data: oklch(0.78 0.09 195);
+  --wash-network: oklch(0.55 0.1 150 / 0.36);
+  --pen-network: oklch(0.78 0.12 150);
+  --wash-stream: oklch(0.55 0.11 305 / 0.38);
+  --pen-stream: oklch(0.77 0.12 305);
+  --wash-security: oklch(0.56 0.13 22 / 0.38);
+  --pen-security: oklch(0.75 0.135 22);
+  --wash-external: oklch(0.7 0.006 260 / 0.22);
+  --pen-external: oklch(0.78 0.006 260);
+
+  --sh: 0.05 0.008 260;
+
+  --board-top: oklch(0.228 0.004 262);
+  --board-bot: oklch(0.176 0.004 262);
+  --blot-a: oklch(0.36 0.005 262 / 0.24);
+  --blot-b: oklch(0.09 0.003 262 / 0.2);
+  --blot-c: oklch(0.32 0.005 262 / 0.18);
+  --lamp: oklch(0.46 0.004 262 / 0.14);
+  --board-vignette: oklch(0 0 0 / 0.34);
+  --mottle-opacity: 0.55;
+  --dot: oklch(0.1 0.004 262 / 0.6);
+  --ghost: oklch(1 0 0 / 0.05);
+
+  --paper-top: oklch(0.312 0.005 262);
+  --paper-bot: oklch(0.276 0.005 262);
+  --paper-hover-top: oklch(0.338 0.006 262);
+  --paper-hover-bot: oklch(0.3 0.005 262);
+  --tape: oklch(0.8 0.1 100 / 0.38);
+
+  --well: oklch(0 0 0 / 0.22);
+  --hairline: oklch(1 0 0 / 0.14);
+
+  --fill-top: oklch(0.96 0.004 260);
+  --fill-bot: oklch(0.88 0.005 260);
+  --fill-hover-top: oklch(1 0 0);
+  --fill-hover-bot: oklch(0.92 0.005 260);
+
+  --d-rest: drop-shadow(0.25px 0.5px 0.5px oklch(var(--sh) / 0.45))
+    drop-shadow(0.5px 1px 1px oklch(var(--sh) / 0.38))
+    drop-shadow(1px 2px 2px oklch(var(--sh) / 0.3))
+    drop-shadow(2px 4px 4px oklch(var(--sh) / 0.24));
+  --d-hover: drop-shadow(0.5px 1px 1px oklch(var(--sh) / 0.4))
+    drop-shadow(1px 2px 2px oklch(var(--sh) / 0.34))
+    drop-shadow(2px 4px 4px oklch(var(--sh) / 0.28))
+    drop-shadow(4px 8px 8px oklch(var(--sh) / 0.26));
+  --d-lift: drop-shadow(1px 2px 2px oklch(var(--sh) / 0.36))
+    drop-shadow(2px 4px 4px oklch(var(--sh) / 0.32))
+    drop-shadow(4px 8px 8px oklch(var(--sh) / 0.3))
+    drop-shadow(8px 16px 16px oklch(var(--sh) / 0.28))
+    drop-shadow(16px 32px 32px oklch(var(--sh) / 0.26));
+  --d-lite: drop-shadow(0.5px 1px 1px oklch(var(--sh) / 0.5))
+    drop-shadow(1px 2px 3px oklch(var(--sh) / 0.35));
+  --e-sheet:
+    0.5px 1px 1px oklch(var(--sh) / 0.4), 1px 2px 2px oklch(var(--sh) / 0.34),
+    2px 4px 4px oklch(var(--sh) / 0.3), 4px 8px 8px oklch(var(--sh) / 0.28),
+    8px 16px 16px oklch(var(--sh) / 0.26);
+  --e-btn:
+    inset 0 1px 0 oklch(1 0 0 / 0.14),
+    0.25px 0.5px 0.5px oklch(var(--sh) / 0.45),
+    0.5px 1px 1px oklch(var(--sh) / 0.38), 1px 2px 2px oklch(var(--sh) / 0.3),
+    2px 4px 4px oklch(var(--sh) / 0.24);
+  --e-btn-hover:
+    inset 0 1px 0 oklch(1 0 0 / 0.16), 0.5px 1px 1px oklch(var(--sh) / 0.4),
+    1px 2px 2px oklch(var(--sh) / 0.34), 2px 4px 4px oklch(var(--sh) / 0.28),
+    4px 8px 8px oklch(var(--sh) / 0.26);
+  --e-pressed:
+    inset 0 2px 4px oklch(0 0 0 / 0.5), inset 0 0 0 1px oklch(0 0 0 / 0.3);
+  --e-well: inset 0 2px 4px oklch(0 0 0 / 0.5), 0 1px 0 oklch(1 0 0 / 0.07);
+}
+
+/* ==========================================================================
+   BASE
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--board-bot);
+  -webkit-font-smoothing: antialiased;
+}
+.hand {
+  font-family: var(--font-hand);
+}
+.label {
+  font: 700 10.5px/14px var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--graphite-soft);
+}
+
+/* ==========================================================================
+   RECIPE 1 — THE PAPER (the board). Tonal gradient, three soft blotches, a
+   lamp falloff, a vignette, a faint pencil dot grid; then one texture layer:
+   ::before mottling (large soft clouds, soft-light). No grain overlay.
+   ========================================================================== */
+.board {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 12px 12px, var(--dot) 0 1px, transparent 1.5px) 0
+      0 / 24px 24px,
+    radial-gradient(
+      150% 130% at 50% 45%,
+      transparent 55%,
+      var(--board-vignette) 100%
+    ),
+    radial-gradient(46% 40% at 80% 18%, var(--blot-a), transparent 72%),
+    radial-gradient(40% 46% at 14% 78%, var(--blot-b), transparent 72%),
+    radial-gradient(34% 30% at 52% 62%, var(--blot-c), transparent 72%),
+    radial-gradient(90% 60% at 28% 0%, var(--lamp), transparent 70%),
+    linear-gradient(in oklab 180deg, var(--board-top), var(--board-bot));
+}
+.board::before {
+  /* mottling */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--mottle) 0 0 / 1000px 1000px;
+  mix-blend-mode: soft-light;
+  opacity: var(--mottle-opacity);
+}
+.ghosts {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  filter: blur(1.1px);
+  color: var(--ghost);
+}
+
+/* ==========================================================================
+   RECIPE 2 — SHEETS (cards, chrome): brighter than the paper, with a tinted
+   layered shadow. Nodes draw their sheet as SVG so the edge can wobble;
+   rectangular chrome uses .paper.
+   ========================================================================== */
+.paper {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  box-shadow: var(--e-sheet);
+}
+
+/* ==========================================================================
+   RECIPE 3 — PENCIL (the marks). Graphite, two passes with a lighter second
+   pass, overshooting where the stroke closes. In dark the same recipe is chalk:
+   wider strokes, a soft glow. hand() applies it to chrome.
+   ========================================================================== */
+.pencil {
+  fill: none;
+  stroke: var(--paper-line);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pencil2 {
+  fill: none;
+  stroke: var(--paper-line);
+  stroke-width: 1.05;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+[data-theme="dark"] .pencil {
+  stroke-width: 1.9;
+}
+[data-theme="dark"] .pencil2 {
+  stroke-width: 1.3;
+}
+.line {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.94;
+}
+.line2 {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.5;
+  transform: translate(0.6px, -0.7px);
+}
+[data-theme="dark"] .line {
+  stroke-width: 2.5;
+}
+[data-theme="dark"] .line2 {
+  stroke-width: 1.3;
+}
+
+/* hand(): the pencil outline drawn around chrome */
+[data-hand] {
+  position: relative;
+}
+[data-hand].is-drawn {
+  border-color: transparent !important;
+}
+.hand__svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 3;
+}
+.hand__svg .pencil {
+  stroke-width: 1.4;
+}
+.hand__svg .pencil2 {
+  stroke-width: 0.9;
+  opacity: 0.5;
+}
+[data-theme="dark"] .hand__svg .pencil {
+  stroke-width: 1.6;
+}
+[data-theme="dark"] .hand__svg .pencil2 {
+  stroke-width: 1.1;
+}
+[data-theme="dark"] .hand__svg {
+  filter: drop-shadow(0 0 1.2px oklch(1 0 0 / 0.26));
+}
+
+/* ==========================================================================
+   NODES — a sheet of paper with a pencil outline, a coloured-pencil wash
+   behind a graphite icon, hand lettering.
+   ========================================================================== */
+.node {
+  position: absolute;
+  width: 216px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 9px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transform-origin: 50% 50%;
+  transition: transform var(--dur-lift) var(--ease-spring);
+  --wash: var(--wash-compute);
+}
+.node[data-cat="compute"] {
+  --wash: var(--wash-compute);
+}
+.node[data-cat="data"] {
+  --wash: var(--wash-data);
+}
+.node[data-cat="network"] {
+  --wash: var(--wash-network);
+}
+.node[data-cat="stream"] {
+  --wash: var(--wash-stream);
+}
+.node[data-cat="security"] {
+  --wash: var(--wash-security);
+}
+.node[data-cat="external"] {
+  --wash: var(--wash-external);
+}
+.node svg.layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.node__paper {
+  filter: var(--d-rest);
+  transition: filter var(--dur-state) var(--ease-out);
+}
+.node__paper .sheet-fill {
+  fill: url(#g-paper);
+}
+.node:hover .node__paper {
+  filter: var(--d-hover);
+}
+.node:hover .node__paper .sheet-fill {
+  fill: url(#g-paper-hover);
+}
+[data-theme="dark"] .node__ink {
+  filter: drop-shadow(0 0 1.6px oklch(1 0 0 / 0.3));
+}
+.node.is-lifted {
+  transform: scale(1.025) rotate(-0.8deg);
+  z-index: 20;
+  cursor: grabbing;
+}
+.node.is-lifted .node__paper {
+  filter: var(--d-lift);
+}
+.node:active {
+  cursor: grabbing;
+}
+
+.node__icon {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+.node__icon .wash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: translate(-2px, 2.5px) rotate(-3deg);
+  mix-blend-mode: var(--wash-blend);
+}
+.node__icon .wash path {
+  fill: var(--wash);
+}
+.node__icon .glyph {
+  position: relative;
+  width: 26px;
+  height: 26px;
+}
+.node__icon .glyph svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 2;
+}
+.node__text {
+  min-width: 0;
+  display: grid;
+  gap: 0;
+  position: relative;
+}
+.node__title {
+  font: 700 15px/20px var(--font-hand);
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.node__meta {
+  font: 500 12.5px/16px var(--font-hand);
+  color: var(--graphite-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Selection: a loose highlighter wash, a blue-pencil loop drawn around the
+   sheet, four handles. The loop is the contrast-bearing part. */
+.node__sel {
+  display: none;
+}
+.node.is-selected .node__sel {
+  display: block;
+}
+.node__sel .halo {
+  fill: var(--hilite);
+  mix-blend-mode: var(--hilite-blend);
+  opacity: 0.9;
+}
+.node__sel .loop {
+  fill: none;
+  stroke: var(--ring);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.node__sel .hnd {
+  fill: var(--paper-top);
+  stroke: var(--ring);
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.node:focus-visible {
+  outline: none;
+}
+.node:focus-visible .node__sel {
+  display: block;
+}
+.node:focus-visible:not(.is-selected) .node__sel .halo {
+  display: none;
+} /* focus = loop + handles; selected adds the highlighter */
+
+/* Group (tray): a dashed pencil loop, shaded in coloured pencil */
+.tray {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+.tray svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.tray .wash {
+  fill: var(--wash-compute);
+  mix-blend-mode: var(--wash-blend);
+  opacity: 0.55;
+}
+.tray .edge {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-dasharray: 9 8;
+}
+.tray__label {
+  position: absolute;
+  left: 22px;
+  top: 14px;
+  font: 600 14px/18px var(--font-hand);
+  color: var(--graphite);
+}
+
+/* Connectors: pencil lines, one layer under the sheets. Multiply, so lines
+   that cross darken like real graphite. */
+.ink-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  overflow: visible;
+  mix-blend-mode: var(--ink-blend);
+}
+.edge.is-dashed .line,
+.edge.is-dashed .line2 {
+  stroke-dasharray: 11 9;
+}
+.edge.no-arrow .head {
+  display: none;
+}
+.is-hot .line {
+  stroke: var(--ring);
+  stroke-width: 3.1;
+}
+[data-theme="dark"] .is-hot .line {
+  stroke-width: 3.3;
+}
+.is-hot .line2 {
+  stroke: var(--ring);
+}
+.dot-start {
+  fill: var(--graphite);
+  opacity: 0.94;
+}
+.is-hot .dot-start {
+  fill: var(--ring);
+}
+
+/* ==========================================================================
+   CONTROLS. UI font, paper material: every control is a small sheet with a
+   hand-drawn outline (data-hand). Without JS the real border shows instead.
+   ========================================================================== */
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.btn {
+  position: relative;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font: 700 13px/18px var(--font-ui);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px solid var(--paper-line);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  box-shadow: var(--e-btn);
+  transition:
+    box-shadow var(--dur-state) var(--ease-out),
+    transform var(--dur-lift) var(--ease-spring);
+}
+.btn svg:not(.hand__svg) {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.1;
+}
+.btn:hover {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-hover-top),
+    var(--paper-hover-bot)
+  );
+  box-shadow: var(--e-btn-hover);
+}
+.btn:active {
+  transform: translateY(1px);
+  box-shadow: var(--e-pressed);
+  transition-duration: var(--dur-press);
+}
+/* Primary: dense graphite fill (chalk in dark). */
+.btn--primary {
+  color: var(--ink-inverse);
+  border-color: var(--ink);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--fill-top),
+    var(--fill-bot)
+  );
+}
+.btn--primary:hover {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--fill-hover-top),
+    var(--fill-hover-bot)
+  );
+}
+.btn--primary .hand__svg .pencil,
+.btn--primary .hand__svg .pencil2 {
+  stroke: var(--ink);
+}
+
+.dock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--r-xl);
+}
+.tool {
+  position: relative;
+  isolation: isolate;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: var(--graphite);
+  transition:
+    color var(--dur-state),
+    background var(--dur-state);
+}
+.tool svg:not(.hand__svg) {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
+}
+.tool:hover {
+  color: var(--ink);
+  background: var(--well);
+}
+.tool[aria-pressed="true"] {
+  color: var(--ink);
+}
+.tool[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 7px 5px 8px 6px;
+  border-radius: 42% 58% 46% 54% / 62% 48% 52% 38%;
+  transform: rotate(-4deg);
+  background: var(--hilite);
+  mix-blend-mode: var(--hilite-blend);
+}
+.dock__sep {
+  width: 1.5px;
+  height: 24px;
+  margin: 0 6px;
+  background: var(--hairline);
+  border-radius: 1px;
+  transform: rotate(2deg);
+}
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font: 700 12px/16px var(--font-ui);
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+.zoom span {
+  min-width: 44px;
+  text-align: center;
+}
+
+/* Field: a wrapper (inputs can't hold the pencil outline) around a bare input */
+.field {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 36px;
+  border-radius: var(--r-xs);
+  border: 1.5px solid var(--paper-line);
+  background: var(--well);
+  box-shadow: var(--e-well);
+  transition: box-shadow var(--dur-state) var(--ease-out);
+}
+.field input {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 12px;
+  font: 600 13px/18px var(--font-ui);
+  color: var(--ink);
+}
+.field input::placeholder {
+  color: var(--graphite-soft);
+}
+.field:focus-within {
+  box-shadow:
+    var(--e-well),
+    0 0 0 2px var(--ring),
+    0 0 0 6px var(--ring-halo);
+}
+
+.seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-sm);
+  background: var(--well);
+  box-shadow: var(--e-well);
+  border: 1.5px solid var(--paper-line);
+}
+.seg button {
+  position: relative;
+  height: 28px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  font: 700 12px/16px var(--font-ui);
+  color: var(--graphite);
+  transition: color var(--dur-state);
+}
+.seg button[aria-pressed="true"] {
+  color: var(--ink);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  box-shadow: var(--e-btn);
+}
+.seg button[aria-pressed="false"] .hand__svg {
+  display: none;
+}
+.seg button.is-drawn {
+  border-color: transparent;
+}
+
+.toggle {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 13px;
+  padding: 0;
+  cursor: pointer;
+  flex: none;
+  border: 1.5px solid var(--paper-line);
+  background: var(--well);
+  box-shadow: var(--e-well);
+  transition:
+    background var(--dur-state),
+    box-shadow var(--dur-state);
+}
+.toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  box-shadow:
+    0 0 0 1px oklch(var(--sh) / 0.25),
+    1px 2px 3px oklch(var(--sh) / 0.35);
+  transition: transform var(--dur-lift) var(--ease-spring);
+}
+.toggle[aria-checked="true"] {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--fill-bot),
+    var(--fill-top)
+  );
+}
+.toggle[aria-checked="true"]::after {
+  transform: translateX(20px);
+}
+
+.slider {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+.slider:focus-visible {
+  outline: none;
+}
+.slider:focus-visible .slider__knob {
+  box-shadow:
+    0 0 0 2px var(--ring),
+    0 0 0 6px var(--ring-halo),
+    1px 2px 3px oklch(var(--sh) / 0.35);
+}
+.slider__groove {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--graphite-soft);
+  opacity: 0.8;
+}
+.slider__fill {
+  position: absolute;
+  left: 0;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ring);
+}
+.slider__knob {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--paper-line);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  box-shadow: var(--e-btn);
+}
+
+/* Swatches: coloured-pencil dots, outlined in pencil; the chosen one is circled in blue pencil */
+.swatches {
+  display: flex;
+  gap: 8px;
+}
+.swatch {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1.5px solid var(--paper-line);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.swatch::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 52% 48% 54% 46% / 48% 54% 46% 52%;
+  background: var(--c);
+  transform: rotate(-8deg);
+}
+.swatch[aria-checked="true"] {
+  border-color: transparent;
+}
+/* the chosen swatch also gets a tick, so the state is not carried by colour alone (WCAG 1.4.1) */
+.swatch[aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 10px;
+  border: solid var(--ink);
+  border-width: 0 2.4px 2.4px 0;
+  transform: translate(-50%, -62%) rotate(42deg);
+}
+[data-theme="dark"] .swatch[aria-checked="true"]::after {
+  border-color: var(--ink-inverse);
+}
+.swatch[aria-checked="true"] .hand__svg .pencil,
+.swatch[aria-checked="true"] .hand__svg .pencil2 {
+  stroke: var(--ring);
+}
+.swatch[aria-checked="true"] .hand__svg .pencil {
+  stroke-width: 2.2;
+}
+.swatch[aria-checked="false"].is-drawn .hand__svg .pencil2 {
+  display: none;
+}
+
+.avatar {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-left: -3px;
+  font: 700 11.5px/1 var(--font-hand);
+  color: var(--ink);
+  border: 1.5px solid var(--paper-line);
+  background:
+    linear-gradient(var(--wash), var(--wash)),
+    linear-gradient(in oklab 180deg, var(--paper-top), var(--paper-bot));
+  box-shadow: 1px 2px 3px oklch(var(--sh) / 0.3);
+  --wash: var(--wash-compute);
+}
+.avatar:first-child {
+  margin-left: 0;
+}
+
+.tip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px 7px 12px;
+  border-radius: 10px;
+  font: 700 12px/16px var(--font-ui);
+  color: var(--ink-inverse);
+  white-space: nowrap;
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--fill-top),
+    var(--fill-bot)
+  );
+  box-shadow:
+    0 0 0 1px oklch(var(--sh) / 0.35),
+    0 2px 4px oklch(var(--sh) / 0.25),
+    0 8px 18px oklch(var(--sh) / 0.25);
+}
+.kbd {
+  font: 700 10.5px/14px var(--font-ui);
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: oklch(1 0 0 / 0.16);
+  box-shadow: inset 0 -1px 0 oklch(0 0 0 / 0.25);
+}
+[data-theme="dark"] .kbd {
+  background: oklch(0 0 0 / 0.1);
+}
+
+/* Sheet: the inspector. A page of paper taped to the board. */
+.sheet {
+  position: relative;
+  border-radius: var(--r-md);
+}
+.sheet::before,
+.sheet::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  width: 58px;
+  height: 20px;
+  background: var(--tape);
+  z-index: 4;
+  clip-path: polygon(
+    0 8%,
+    5% 0,
+    10% 10%,
+    15% 0,
+    20% 8%,
+    100% 8%,
+    95% 100%,
+    90% 92%,
+    85% 100%,
+    80% 90%,
+    0 92%
+  );
+}
+.sheet::before {
+  left: 22px;
+  transform: rotate(-4deg);
+}
+.sheet::after {
+  right: 22px;
+  transform: rotate(3deg);
+}
+[data-theme="dark"] .sheet::before,
+[data-theme="dark"] .sheet::after {
+  mix-blend-mode: screen;
+}
+
+/* ==========================================================================
+   TEXTURE BUDGET — "flat handles density, depth handles emphasis"
+   LOD is set on the board from zoom: 0 full · 1 lite · 2 flat
+   ========================================================================== */
+[data-lod="1"] .node__paper,
+[data-lod="1"] .node:hover .node__paper {
+  filter: var(--d-lite);
+}
+[data-lod="1"] .ghosts,
+[data-lod="1"] .board::before {
+  display: none;
+}
+[data-lod="2"] .node__paper {
+  filter: none;
+}
+[data-lod="2"] .node__paper .sheet-fill {
+  fill: var(--paper-bot);
+}
+[data-lod="2"] .node__ink .pencil2,
+[data-lod="2"] .node__icon .wash,
+[data-lod="2"] .line2 {
+  display: none;
+}
+[data-lod="2"] .node__meta {
+  display: none;
+}
+[data-lod="2"] .ghosts,
+[data-lod="2"] .board::before {
+  display: none;
+}
+
+/* ==========================================================================
+   ACCESSIBILITY FALLBACKS
+   ========================================================================== */
+@media (prefers-contrast: more) {
+  .pencil,
+  .pencil2,
+  .hand__svg .pencil,
+  .hand__svg .pencil2 {
+    stroke-width: 2.2;
+    opacity: 1;
+  }
+  .line {
+    stroke-width: 2.8;
+  }
+  .board::before {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+  .node.is-lifted {
+    transform: none;
+  }
+}
+/* Focus: every focusable thing gets the ring. Shape-aware on controls, outline fallback for the rest. */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.tool:focus-visible,
+.btn:focus-visible,
+.seg button:focus-visible,
+.toggle:focus-visible,
+.swatch:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--ring),
+    0 0 0 6px var(--ring-halo);
+}
+.field input:focus-visible {
+  outline: none;
+}
+.tool:focus-visible {
+  background: var(--well);
+}
+.node:focus-visible {
+  outline: none;
+}
+
+/* Windows High Contrast / forced colors: strip decoration, keep borders and outlines. */
+@media (forced-colors: active) {
+  .paper,
+  .sheet,
+  .btn,
+  .field,
+  .toggle,
+  .slider__knob,
+  .seg,
+  .seg button[aria-pressed="true"],
+  .avatar,
+  .swatch {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .board::before,
+  .ghosts,
+  .sheet::before,
+  .sheet::after {
+    display: none;
+  }
+  [data-hand].is-drawn {
+    border-color: CanvasText !important;
+  }
+  .hand__svg {
+    display: none;
+  }
+  .pencil,
+  .pencil2,
+  .line,
+  .line2,
+  .tray .edge {
+    stroke: CanvasText;
+  }
+  .is-hot .line,
+  .node__sel .loop {
+    stroke: Highlight;
+  }
+  .tool[aria-pressed="true"]::before {
+    background: Highlight;
+    opacity: 0.35;
+  }
+  .tip,
+  .minimap i {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .slider__groove {
+    height: 0;
+    border-top: 2px solid CanvasText;
+    background: none;
+    opacity: 1;
+  }
+  .slider__fill {
+    height: 0;
+    border-top: 4px solid Highlight;
+    background: none;
+  }
+  .toggle::after {
+    background: CanvasText;
+    box-shadow: none;
+  }
+  .toggle[aria-checked="true"] {
+    border-color: Highlight;
+    border-width: 2px;
+  }
+  .toggle[aria-checked="true"]::after {
+    background: Highlight;
+  }
+  .swatch::before {
+    background: var(--c);
+    forced-color-adjust: none;
+  }
+  .swatch[aria-checked="true"] {
+    border-color: Highlight;
+    border-width: 2px;
+  }
+  .tray .wash,
+  .node__sel .halo,
+  .node__icon .wash {
+    mix-blend-mode: normal;
+  }
+  .node__sel .halo {
+    fill: Mark;
+    opacity: 0.5;
+  }
+}

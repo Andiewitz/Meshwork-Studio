@@ -19,6 +19,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { HelmetProvider } from "react-helmet-async";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { SketchDefs } from "@/lib/sketch/SketchDefs";
 
 // Route-level code splitting via React.lazy
 const lazyMap = {
@@ -242,6 +243,7 @@ function App() {
         <AuthProvider>
           <WouterRouter>
             <ThemeProvider>
+              <SketchDefs />
               <TooltipProvider>
                 <GlobalThemeToggle />
                 <Toaster />

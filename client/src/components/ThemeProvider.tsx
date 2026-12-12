@@ -8,38 +8,31 @@ import {
 } from "react";
 import { MoonIcon, SunIcon } from "@heroicons/react/24/outline";
 import { useLocation } from "wouter";
+import {
+  THEME_STORAGE_KEY,
+  applyTheme,
+  readInitialTheme,
+  type Theme,
+} from "@/lib/sketch/theme";
 
-type Theme = "light" | "dark";
 const ThemeContext = createContext<{
   theme: Theme;
   toggleTheme: () => void;
 } | null>(null);
 
 function readTheme(): Theme {
-  try {
-    const saved =
-      localStorage.getItem("meshwork-theme") ??
-      localStorage.getItem("meshwork-workspace-theme");
-    return saved === "light" ? "light" : "dark";
-  } catch {
-    return "dark";
-  }
+  return readInitialTheme();
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(readTheme);
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem("meshwork-theme", theme);
-    } catch {
-      /* Storage is optional. */
-    }
+    applyTheme(theme);
   }, [theme]);
   useEffect(() => {
     const syncTheme = (event: StorageEvent) => {
       if (
-        event.key === "meshwork-theme" &&
+        event.key === THEME_STORAGE_KEY &&
         (event.newValue === "light" || event.newValue === "dark")
       ) {
         setTheme(event.newValue);
