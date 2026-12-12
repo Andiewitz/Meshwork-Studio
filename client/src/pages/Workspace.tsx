@@ -22,7 +22,6 @@ import {
   ReactFlow,
   MiniMap,
   Controls,
-  Background,
   useNodesState,
   useEdgesState,
   type Node,
@@ -401,6 +400,38 @@ function WorkspaceView() {
   const [gridSize, setGridSize] = useState(20);
   const [bgVariant, setBgVariant] = useState<BgVariant>("dots");
   const { theme: workspaceTheme, toggleTheme } = useTheme();
+
+  // Sketch LOD (R-6, D7 placeholder rule). Zoom comes from the viewport
+  // subscription below via a ref so the attribute updates without
+  // re-rendering the whole board on every pan frame; the render-cycle value
+  // is recomputed from the live instance for first paint.
+  const lodZoomRef = useRef(1);
+  const [boardDetail, setBoardDetail] = useState(() =>
+    boardLod(1, nodes.length),
+  );
+  const syncBoardLod = useCallback(
+    (zoom: number) => {
+      lodZoomRef.current = zoom;
+      setBoardDetail(boardLod(zoom, nodes.length));
+    },
+    [nodes.length],
+  );
+  useEffect(() => {
+    setBoardDetail(boardLod(lodZoomRef.current, nodes.length));
+  }, [nodes.length]);
+  const { zoom: viewportZoom } = useViewport();
+  useEffect(() => {
+    if (Math.abs(viewportZoom - lodZoomRef.current) > 0.02)
+      syncBoardLod(viewportZoom);
+  }, [viewportZoom, syncBoardLod]);
+
+  // Sketchiness changes must redraw seeded paths with the same seeds (R-13).
+  useSketchiness();
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => handleSketchinessStorage(event);
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   // ── Role-based access control ──
   const {
@@ -1447,8 +1478,9 @@ function WorkspaceView() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="workspace-canvas flex-1 h-full relative bg-[#0A0A0A] overflow-hidden"
+            className="workspace-canvas board flex-1 h-full relative overflow-hidden"
             data-cursor={drawingMode}
+            data-lod={boardDetail}
             style={{ cursor: drawingMode === "pan" ? "grab" : undefined }}
           >
             <div
@@ -1690,38 +1722,10 @@ function WorkspaceView() {
                 zoomable
                 className="workspace-minimap !bg-[#161616]/90 !backdrop-blur-2xl !border-white/[0.06] !shadow-[0_8px_40px_rgba(0,0,0,0.7)] !rounded-2xl !mr-6 !mb-6 overflow-hidden [&_.react-flow__minimap-mask]:!fill-white/80"
               />
-              {bgVariant !== "none" && (
-                <Background
-                  variant={toBackgroundVariant(bgVariant)}
-                  gap={gridSize}
-                  size={1.2}
-                  color={workspaceTheme === "light" ? "#8d929c55" : "#ffffff22"}
-                />
-              )}
+              {/* Sketch board dot grid (R-5) replaces the RF Background layer. */}
 
               {/* Collaborator cursors */}
               <CollaboratorCursors collaborators={collaborators} />
-
-              {/* Mouse glow mask */}
-              <div
-                className="absolute inset-0 pointer-events-none z-[0]"
-                style={{
-                  WebkitMaskImage:
-                    "radial-gradient(circle at var(--mouse-x, -1000px) var(--mouse-y, -1000px), black 0px, transparent 350px)",
-                  maskImage:
-                    "radial-gradient(circle at var(--mouse-x, -1000px) var(--mouse-y, -1000px), black 0px, transparent 350px)",
-                }}
-              >
-                {bgVariant !== "none" && (
-                  <Background
-                    variant={toBackgroundVariant(bgVariant)}
-                    gap={gridSize}
-                    size={1.5}
-                    color={workspaceTheme === "light" ? "#7b818b" : "#FFFFFF"}
-                    className="opacity-50"
-                  />
-                )}
-              </div>
 
               {menu && (
                 <motion.div

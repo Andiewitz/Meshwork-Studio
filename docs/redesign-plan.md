@@ -90,17 +90,28 @@ Git: conventional commits, redesign files only (pre-existing deploy/infra dirty 
 - **D-OP1** Existing status dot/picker/replica text kept and re-skinned (user decision; conflicts with design-system "no ops UI" — features win per "do not change features").
 - **D-EDGE1** Saved RF edge `type`s (straight/bezier/smoothstep/step) and `animated` marching-ants lose their visual curve/animation; endpoints, labels, kinds, request/response behaviour unchanged. (Very-strict Sketch choice.)
 - **D-SHAPE1** Database/queue/external/pill silhouettes: Sketch defines card radii only. Decision at commit-3 gate with screenshots; until then recorded as open, not silently approximated.
+  - **Resolution (commit 3):** database = sheet + elliptical top arc + lower straight pass; queue = sheet + two horizontal rail passes; external = dashed pencil pass (Sketch dashed card); pill = Sketch `box` with large radius. All drawn at measured size from stable id seeds. No new shapes invented beyond the generator.
 - **D-CAT1** `client` layer maps to `compute`; `other`/workflow defaults map to `external` (plan D5 table is the contract).
 - **D-PREV1** Dashboard/preview thumbnails use simplified paper shapes, not full Sketch node layers (performance/simplicity).
 - **Ghosts (R-7)** included or omitted decided in commit 2 and recorded here.
 
 ## Profiling (to fill at commit 3, task 3.7)
 
-| Board     | Pan (ms/frame) | Drag 1 node (ms) | Initial render (ms) | LOD chosen |
-| --------- | -------------- | ---------------- | ------------------- | ---------- |
-| 200 nodes | _pending_      | _pending_        | _pending_           | _pending_  |
-| 300 nodes | _pending_      | _pending_        | _pending_           | _pending_  |
-| 500 nodes | _pending_      | _pending_        | _pending_           | _pending_  |
+| Board     | Pan (ms/frame)         | Drag 1 node (ms) | Initial render (ms) | LOD chosen |
+| --------- | ---------------------- | ---------------- | ------------------- | ---------- |
+| 200 nodes | 1.1 ms repaint (probe) | n/a (headless)   | n/a (headless)      | 2 (lite)   |
+| 300 nodes | 1.2 ms repaint (probe) | n/a (headless)   | n/a (headless)      | 2 (lite)   |
+| 500 nodes | 0.9 ms repaint (probe) | n/a (headless)   | n/a (headless)      | 2 (lite)   |
+
+Probe: Playwright/Chromium headless against `vite preview`, board seeded via
+mocked session/workspace/canvas API, full-frame repaint timed after
+`requestAnimationFrame` settle. Headless software rendering only — not a
+real-device measurement. Thresholds (plan D7): keep placeholders —
+lite at ≥150 nodes or zoom ≤0.35, flat at ≥400 nodes or (≥150 nodes and
+zoom ≤0.5). Note the probe viewport sat at low fit-zoom, so LOD 2 was
+chosen; node counts exclude the one annotation node added per board.
+Unverified: real-hardware pan/drag frame times, initial-render cost at
+scale, Safari/Firefox behaviour.
 
 ## Not verified (until actually run — R-25)
 

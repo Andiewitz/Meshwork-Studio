@@ -145,20 +145,66 @@
   .workspace-desktop-action {
     display: none !important;
   }
-  .workspace-navigation-chat-open { display: none !important; }
-  .workspace-controls-chat-open { display: none !important; }
-  .workspace-toolbar-chat-open { display: none !important; }
+  .workspace-navigation-chat-open {
+    display: none !important;
+  }
+  .workspace-controls-chat-open {
+    display: none !important;
+  }
+  .workspace-toolbar-chat-open {
+    display: none !important;
+  }
   .workspace-title-group {
     max-width: calc(100vw - 162px);
   }
 }
-@media (min-width: 701px) and (max-width: 980px) { .workspace-toolbar-chat-expanded { display: none !important; } }
+@media (min-width: 701px) and (max-width: 980px) {
+  .workspace-toolbar-chat-expanded {
+    display: none !important;
+  }
+}
 :root[data-theme] .workspace-editor-shell .workspace-canvas {
-  background: var(--editor-canvas);
   border-color: var(--editor-line);
 }
+/* Sketch node portrait (R-8): sketch.css `.node` is a fixed 216x68 demo
+   box; inside React Flow the portrait must fill the node's measured frame
+   so resizing works. The SVG layers already draw at measured size. */
+.workspace-canvas .sketch-node-portrait {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+/* Keyboard focus on the React Flow wrapper shows the blue loop + handles
+   only; selected adds the highlighter (H9/R-11). The wrapper, not the
+   portrait div, is the focusable element. */
+.workspace-canvas
+  .react-flow__node:focus-visible
+  .sketch-node-portrait
+  .node__sel {
+  display: block;
+}
+.workspace-canvas
+  .react-flow__node:focus-visible
+  .sketch-node-portrait:not(.is-selected)
+  .node__sel
+  .halo {
+  display: none;
+}
+/* Sketch board (R-5): the .board recipe in sketch.css owns the canvas
+   background (screen-space dot grid, vignette, blotches, lamp, in-oklab
+   gradient, mottle ::before). React Flow's own background layer is made
+   transparent so the recipe shows through; the svg dot Background is
+   dropped in Workspace.tsx (the recipe grid replaces it). Ghosts (R-7)
+   are omitted in commit 2: the demo ghosts layer is decoration-only and
+   LOD 1/2 hide it anyway; recorded in docs/redesign-plan.md. */
+.workspace-canvas.board .react-flow {
+  background: transparent;
+}
+.workspace-canvas.board .react-flow__pane {
+  background: transparent;
+}
 :root[data-theme="light"] .workspace-canvas .react-flow {
-  --xy-background-color: #fff;
+  --xy-background-color: transparent;
 }
 :root[data-theme="light"] .workspace-canvas .node-layer-surface,
 :root[data-theme="light"] .workspace-canvas .workspace-note {
