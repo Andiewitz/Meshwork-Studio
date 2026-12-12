@@ -700,23 +700,7 @@ html {
   background: #eef0f2;
 }
 
-/* Light mode keeps the product's surface hierarchy and colored actions. */
-:root[data-theme="light"] .dashboard-shell {
-  background: #edf0f3;
-}
-:root[data-theme="light"] .dashboard-content {
-  background: #fff;
-  border-color: #dce0e5;
-  box-shadow: none;
-}
-:root[data-theme="light"] .home-canvas {
-  background: #f7f8fa;
-}
-:root[data-theme="light"] .home-projects {
-  background: #fff;
-  border-color: #dfe3e8;
-  box-shadow: 0 8px 28px rgb(25 35 50 / 0.06);
-}
+/* Dashboard ground/surfaces moved to dashboard-theme.css (Sketch paper). */
 .auth-art-ground {
   background: #0d0f1a;
 }

@@ -12,7 +12,7 @@
   --dashboard-ink: var(--ink);
   --dashboard-secondary: color-mix(in oklab, var(--ink), var(--paper-top) 32%);
   --dashboard-muted: var(--ink-off);
-  --dashboard-line: var(--hairline);
+  --dashboard-line: var(--paper-line);
   --dashboard-tint: var(--well);
   --dashboard-hover: var(--paper-hover-bot);
   --dashboard-primary: var(--ink);
@@ -30,32 +30,64 @@
   --dashboard-ink: var(--ink);
   --dashboard-secondary: color-mix(in oklab, var(--ink), var(--paper-top) 32%);
   --dashboard-muted: var(--ink-off);
-  --dashboard-line: var(--hairline);
+  --dashboard-line: var(--paper-line);
   --dashboard-tint: var(--well);
   --dashboard-hover: var(--paper-hover-bot);
   --dashboard-primary: var(--ink);
   --dashboard-primary-ink: var(--ink-inverse);
   --dashboard-preview: var(--well);
 }
+/* Sketch dashboard material (task 5.2, continued). The shell sits on the
+   board paper; the rail and the content panel are brighter sheets with a
+   pencil outline. Gradients (not flat fills) so every surface reads as paper. */
 .dashboard-ground {
-  background: var(--dashboard-ground);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--board-top),
+    var(--board-bot)
+  );
 }
-.dashboard-content-surface {
-  background: var(--dashboard-content);
+.dashboard-content-surface,
+.dashboard-home-surface,
+.dashboard-projects-surface,
+.dashboard-dialog-surface,
+.create-workspace-dialog {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  border: 1.5px solid var(--paper-line);
+  box-shadow: var(--e-sheet);
 }
-.dashboard-home-surface {
-  background: var(--dashboard-home);
+.dashboard-rail {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  border: 1.5px solid var(--paper-line);
+  border-radius: var(--r-md);
+  box-shadow: var(--e-sheet);
 }
-.dashboard-projects-surface {
-  background: var(--dashboard-panel);
+/* Active nav row: a small sheet lifted off the rail (raised paper + pencil). */
+.dashboard-nav[data-active="true"] {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-hover-top),
+    var(--paper-hover-bot)
+  );
+  box-shadow: var(--e-btn);
 }
 .dashboard-popover,
 .dashboard-workspace-menu {
-  background: var(--dashboard-popover);
-  border: 1px solid var(--dashboard-line);
-}
-.dashboard-dialog-surface {
-  background: var(--dashboard-panel);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  border: 1.5px solid var(--paper-line);
+  box-shadow: var(--e-sheet);
 }
 .dashboard-dialog-footer {
   background: var(--dashboard-ground);
@@ -104,40 +136,102 @@
 .group:hover .dashboard-group-hover-tint {
   background: var(--dashboard-hover);
 }
+/* Primary action in the dashboard uses the Sketch dense fill. */
 .dashboard-primary {
-  background: var(--dashboard-primary);
-  color: var(--dashboard-primary-ink);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--fill-top),
+    var(--fill-bot)
+  );
+  color: var(--ink-inverse);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-sm);
+  box-shadow: var(--e-btn);
 }
-.dashboard-primary-hover:hover {
-  filter: brightness(0.93);
+.dashboard-primary:hover {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--fill-hover-top),
+    var(--fill-hover-bot)
+  );
 }
 .dashboard-workspace-card {
-  background: var(--dashboard-panel);
-  border: 1px solid var(--dashboard-line);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  border: 1.5px solid var(--paper-line);
+  box-shadow: var(--e-sheet);
 }
 .dashboard-workspace-card:hover {
-  border-color: var(--dashboard-secondary);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-hover-top),
+    var(--paper-hover-bot)
+  );
+  box-shadow: var(--e-btn-hover);
+}
+.dashboard-workspace-card--selected {
+  box-shadow:
+    0 0 0 2px var(--ring),
+    0 0 0 6px var(--ring-halo),
+    var(--e-sheet);
 }
 .dashboard-workspace-preview {
   background: var(--dashboard-preview);
+  border: 1.5px solid var(--hairline);
+  border-radius: var(--r-xs);
 }
-:root[data-theme="light"] .dashboard-ambience {
-  opacity: 1;
-  background:
-    radial-gradient(ellipse at 12% 0%, #cbece8 0%, transparent 48%),
-    radial-gradient(ellipse at 85% 5%, #d9eee6 0%, transparent 46%),
-    linear-gradient(180deg, #eef8f5 0%, #fff 72%);
+/* Thumbnail diagrams use the same pencil + wash language as the board. */
+.dashboard-preview-link {
+  stroke: var(--graphite-soft);
+  opacity: 0.8;
 }
-:root[data-theme="light"] .dashboard-ambience > * {
-  display: none;
+.dashboard-preview-node {
+  fill: var(--paper-top);
+  stroke: var(--paper-line);
+  stroke-linejoin: round;
 }
-.home-canvas .dashboard-templates-button {
-  color: var(--dashboard-ink);
-  background: var(--dashboard-tint);
-  border: 1px solid var(--dashboard-line);
+.dashboard-preview-detail {
+  fill: none;
+  stroke: var(--paper-line);
 }
-.home-canvas .dashboard-templates-button:hover {
-  background: var(--dashboard-hover);
+.dashboard-preview-group {
+  fill: transparent;
+  stroke: var(--graphite-soft);
+  stroke-dasharray: 10 6;
+}
+.dashboard-preview-edge {
+  fill: var(--wash-network);
+  stroke: var(--pen-network);
+}
+.dashboard-preview-compute {
+  fill: var(--wash-compute);
+  stroke: var(--pen-compute);
+}
+.dashboard-preview-data {
+  fill: var(--wash-data);
+  stroke: var(--pen-data);
+}
+.dashboard-preview-async {
+  fill: var(--wash-stream);
+  stroke: var(--pen-stream);
+}
+.dashboard-preview-client {
+  fill: var(--wash-security);
+  stroke: var(--pen-security);
+}
+.dashboard-preview-external {
+  fill: var(--wash-external);
+  stroke: var(--pen-external);
+  stroke-dasharray: 8 5;
+}
+.dashboard-preview-detail-data {
+  stroke: var(--pen-data);
+}
+.dashboard-preview-detail-async {
+  stroke: var(--pen-stream);
 }
 .home-canvas .dashboard-create-tile {
   color: var(--dashboard-secondary);
@@ -149,105 +243,9 @@
   background: var(--dashboard-hover);
   border-color: var(--dashboard-secondary);
 }
-.dashboard-preview-link {
-  stroke: #aab7c9;
-  opacity: 0.8;
-}
-.dashboard-preview-node {
-  fill: #252f3d;
-  stroke: #8295ac;
-  stroke-linejoin: round;
-}
-.dashboard-preview-detail {
-  fill: none;
-  stroke: #8295ac;
-}
-.dashboard-preview-group {
-  fill: transparent;
-  stroke: #8295ac;
-  stroke-dasharray: 10 6;
-}
-.dashboard-preview-edge {
-  fill: #1c2432;
-  stroke: #567fb8;
-}
-.dashboard-preview-compute {
-  fill: #252331;
-  stroke: #8275af;
-}
-.dashboard-preview-data {
-  fill: #1a2c25;
-  stroke: #4d9070;
-}
-.dashboard-preview-async {
-  fill: #30271c;
-  stroke: #ad8044;
-}
-.dashboard-preview-client {
-  fill: #29211f;
-  stroke: #a86d5a;
-}
-.dashboard-preview-external {
-  fill: #30202b;
-  stroke: #a8628c;
-  stroke-dasharray: 8 5;
-}
-.dashboard-preview-detail-data {
-  stroke: #4d9070;
-}
-.dashboard-preview-detail-async {
-  stroke: #ad8044;
-}
-:root[data-theme="light"] .dashboard-preview-link {
-  stroke: #73868d;
-}
-:root[data-theme="light"] .dashboard-preview-node {
-  fill: #e5e8f3;
-  stroke: #aab9ce;
-}
-:root[data-theme="light"] .dashboard-preview-group {
-  stroke: #9caebc;
-}
-:root[data-theme="light"] .dashboard-preview-detail-data {
-  stroke: #76b890;
-}
-:root[data-theme="light"] .dashboard-preview-detail-async {
-  stroke: #c69244;
-}
-:root[data-theme="light"] .dashboard-preview-edge {
-  fill: #d9e7ff;
-  stroke: #99b9ef;
-}
-:root[data-theme="light"] .dashboard-preview-data {
-  fill: #dff2e5;
-  stroke: #98cdaa;
-}
-:root[data-theme="light"] .dashboard-preview-async {
-  fill: #ffebcd;
-  stroke: #e8b563;
-}
-:root[data-theme="light"] .dashboard-preview-client {
-  fill: #fae9e1;
-  stroke: #d9a18b;
-}
-:root[data-theme="light"] .dashboard-preview-external {
-  fill: #f8e6f1;
-  stroke: #d6a1bd;
-  stroke-dasharray: 8 5;
-}
-:root[data-theme="light"] .dashboard-content {
-  box-shadow: none;
-}
-:root[data-theme="light"] .dashboard-projects-surface {
-  box-shadow: 0 8px 28px rgb(25 35 50 / 0.08);
-}
-:root[data-theme="light"] .create-workspace-dialog {
-  box-shadow: 0 24px 64px rgb(25 35 50 / 0.2);
-}
 :root[data-theme="light"] .workspace-shared-badge {
-  color: #235c9e;
-  background: #e6f1ff;
-  border-color: #adc9eb;
+  color: var(--ink);
+  border-color: var(--paper-line);
 }
 :root[data-theme="light"] .workspace-shared-badge svg,
 :root[data-theme="light"] .workspace-shared-badge span {

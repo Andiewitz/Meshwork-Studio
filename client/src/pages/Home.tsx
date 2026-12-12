@@ -141,57 +141,12 @@ export default function Home() {
 
       {/* Main Canvas view sitting inside DashboardLayout's rounded container */}
       <div className="home-canvas relative flex-1 flex flex-col justify-between overflow-hidden dashboard-home-surface min-h-full">
-        {/* ── Rich Gradient Blobs Background ── */}
-        <div className="dashboard-ambience absolute inset-0 pointer-events-none overflow-hidden -z-0">
-          {/* Top blue veil */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 2.2, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute -top-[25%] -left-[10%] w-[75%] h-[75%] rounded-full"
-            style={{
-              background:
-                "radial-gradient(ellipse at center, rgba(37,99,235,0.65) 0%, rgba(30,58,138,0.45) 50%, transparent 75%)",
-              filter: "blur(80px)",
-            }}
-          />
-          {/* Center purple glow */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 2.6, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-            className="absolute top-[0%] left-[20%] w-[70%] h-[70%] rounded-full"
-            style={{
-              background:
-                "radial-gradient(ellipse at center, rgba(124,58,237,0.5) 0%, rgba(139,92,246,0.3) 45%, transparent 70%)",
-              filter: "blur(90px)",
-            }}
-          />
-          {/* Magenta / Hot pink vibrant bloom */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.4 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 2.8, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-            className="absolute top-[15%] right-[-15%] w-[70%] h-[75%] rounded-full"
-            style={{
-              background:
-                "radial-gradient(ellipse at center, rgba(236,72,153,0.65) 0%, rgba(219,39,119,0.45) 40%, rgba(147,51,234,0.25) 65%, transparent 80%)",
-              filter: "blur(75px)",
-            }}
-          />
-          {/* Bottom cyan/blue accent */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 3.0, ease: "easeOut", delay: 0.3 }}
-            className="absolute bottom-[25%] left-[10%] w-[45%] h-[40%] rounded-full"
-            style={{
-              background:
-                "radial-gradient(ellipse at center, rgba(59,130,246,0.35) 0%, transparent 70%)",
-              filter: "blur(70px)",
-            }}
-          />
-        </div>
+        {/* Board paper: the same dot grid + tonal mottle as the canvas.
+            Replaces the old blurred colour blobs (no blur, no glass, H2). */}
+        <div
+          aria-hidden="true"
+          className="board absolute inset-0 -z-0 pointer-events-none"
+        />
 
         {/* ── Center Hero ── */}
         <div className="flex-1 flex flex-col items-center justify-center pt-10 pb-6 relative z-10 px-6">
@@ -211,15 +166,12 @@ export default function Home() {
             <div className="flex flex-wrap justify-center gap-3">
               <button
                 onClick={() => setIsCreateOpen(true)}
-                className="flex items-center gap-2 px-6 py-3 rounded-xl dashboard-primary font-semibold text-sm dashboard-primary-hover active:scale-95 transition-all shadow-[0_0_25px_rgba(255,255,255,0.15)] cursor-figma-pointer"
+                className="btn btn--primary px-6 text-sm cursor-figma-pointer"
               >
                 <Plus className="w-4 h-4" />
                 New project
               </button>
-              <Link
-                href="/templates"
-                className="dashboard-templates-button flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold transition-colors"
-              >
+              <Link href="/templates" className="btn px-6 text-sm">
                 <Package className="h-4 w-4" /> Browse templates
               </Link>
             </div>
@@ -232,7 +184,7 @@ export default function Home() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-            className="home-projects w-full dashboard-projects-surface border dashboard-border rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col min-h-[480px] max-h-[600px]"
+            className="home-projects w-full dashboard-projects-surface rounded-[14px] p-5 sm:p-6 flex flex-col min-h-[480px] max-h-[600px]"
           >
             {/* Header / Tabs */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b dashboard-border mb-3">
@@ -245,48 +197,46 @@ export default function Home() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                     type="text"
                     placeholder="Search..."
-                    className="dashboard-tint border dashboard-border rounded-xl pl-8 pr-3 py-1.5 text-xs dashboard-ink dashboard-placeholder outline-none dashboard-focus-border transition-colors w-36 sm:w-44"
+                    className="dashboard-tint border-[1.5px] dashboard-border rounded-[6px] pl-8 pr-3 py-1.5 text-xs dashboard-ink dashboard-placeholder outline-none dashboard-focus-border transition-colors w-36 sm:w-44"
                   />
                 </div>
 
-                {/* Tabs */}
-                {TABS.map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-xl transition-all cursor-figma-pointer ${
-                      activeTab === tab
-                        ? "dashboard-tint dashboard-ink"
-                        : "dashboard-muted dashboard-hover-ink dashboard-hover-tint"
-                    }`}
-                  >
-                    {tab}
-                  </button>
-                ))}
+                {/* Tabs: Sketch segmented control (pressed = raised paper). */}
+                <div className="seg" role="group" aria-label="Project list">
+                  {TABS.map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      aria-pressed={activeTab === tab}
+                      onClick={() => setActiveTab(tab)}
+                      className="px-3 cursor-figma-pointer"
+                    >
+                      {tab}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="flex items-center gap-2">
-                {/* View toggle */}
-                <div className="flex items-center rounded-xl border dashboard-border overflow-hidden p-0.5 dashboard-tint">
+                {/* View toggle: Sketch segmented control. */}
+                <div className="seg" role="group" aria-label="View mode">
                   <button
+                    type="button"
+                    aria-label="Grid view"
+                    aria-pressed={viewMode === "grid"}
                     onClick={() => setViewMode("grid")}
-                    className={`flex h-6 w-6 items-center justify-center rounded-lg transition-colors cursor-figma-pointer ${
-                      viewMode === "grid"
-                        ? "dashboard-tint dashboard-ink"
-                        : "dashboard-muted dashboard-hover-ink"
-                    }`}
+                    className="w-7 cursor-figma-pointer"
                   >
-                    <LayoutGrid className="h-3.5 w-3.5" />
+                    <LayoutGrid className="mx-auto h-3.5 w-3.5" />
                   </button>
                   <button
+                    type="button"
+                    aria-label="List view"
+                    aria-pressed={viewMode === "list"}
                     onClick={() => setViewMode("list")}
-                    className={`flex h-6 w-6 items-center justify-center rounded-lg transition-colors cursor-figma-pointer ${
-                      viewMode === "list"
-                        ? "dashboard-tint dashboard-ink"
-                        : "dashboard-muted dashboard-hover-ink"
-                    }`}
+                    className="w-7 cursor-figma-pointer"
                   >
-                    <List className="h-3.5 w-3.5" />
+                    <List className="mx-auto h-3.5 w-3.5" />
                   </button>
                 </div>
 
@@ -386,7 +336,7 @@ export default function Home() {
                       <button
                         type="button"
                         onClick={() => setIsCreateOpen(true)}
-                        className="dashboard-create-tile flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                        className="dashboard-create-tile flex min-h-40 flex-col items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-dashed p-6 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
                       >
                         <Plus className="h-7 w-7" /> New project
                       </button>

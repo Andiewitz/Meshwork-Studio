@@ -117,7 +117,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <div className="paper dashboard-shell dashboard-ground dashboard-ink font-body selection:bg-primary/20 selection:text-foreground min-h-screen antialiased flex flex-col lg:flex-row p-2.5 gap-2.5 cursor-figma">
       {/* ── Sidebar (240px / w-60) ── */}
-      <aside className="hidden lg:flex w-60 shrink-0 flex flex-col justify-between h-[calc(100vh-20px)] sticky top-2.5 z-50 select-none">
+      <aside className="paper dashboard-rail hidden lg:flex w-60 shrink-0 flex flex-col justify-between h-[calc(100vh-20px)] sticky top-2.5 z-50 select-none p-2.5">
         <div className="flex flex-col flex-1 overflow-y-auto space-y-4 pr-1 hide-scrollbar">
           {/* Logo & Workspace Dropdown Header */}
           <div className="space-y-2">
@@ -131,11 +131,9 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             </div>
 
             {/* Workspace Selector Pill */}
-            <div className="w-full flex items-center justify-between gap-2 p-2 rounded-xl dashboard-tint border dashboard-border dashboard-hover-border transition-all">
+            <div className="dashboard-nav w-full flex items-center justify-between gap-2 p-2 rounded-[10px] border-[1.5px] dashboard-border dashboard-hover-border transition-all">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-[10px] font-bold dashboard-brand-ink shrink-0">
-                  {userInitial}
-                </div>
+                <div className="avatar ml-0 shrink-0">{userInitial}</div>
                 <span className="text-[12.5px] font-semibold dashboard-secondary truncate">
                   {userName}&apos;s Studio
                 </span>
@@ -148,9 +146,10 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
           <div className="space-y-0.5">
             <Link href="/home">
               <button
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-figma-pointer ${
+                data-active={isOverview}
+                className={`dashboard-nav w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-figma-pointer ${
                   isOverview
-                    ? "dashboard-tint dashboard-ink"
+                    ? "dashboard-ink"
                     : "dashboard-secondary dashboard-hover-tint dashboard-hover-ink"
                 }`}
               >
@@ -169,16 +168,15 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                 <Search className="w-4 h-4" />
                 <span>Search</span>
               </div>
-              <kbd className="text-[9px] font-mono px-1.5 py-0.5 rounded dashboard-tint dashboard-muted border dashboard-border">
-                ⌘K
-              </kbd>
+              <kbd className="kbd dashboard-muted">⌘K</kbd>
             </button>
 
             <Link href="/templates">
               <button
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-figma-pointer ${
+                data-active={isTemplates}
+                className={`dashboard-nav w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-figma-pointer ${
                   isTemplates
-                    ? "dashboard-tint dashboard-ink"
+                    ? "dashboard-ink"
                     : "dashboard-secondary dashboard-hover-tint dashboard-hover-ink"
                 }`}
               >
@@ -191,9 +189,10 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
             <Link href="/connectors">
               <button
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-figma-pointer ${
+                data-active={isConnectors}
+                className={`dashboard-nav w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-figma-pointer ${
                   isConnectors
-                    ? "dashboard-tint dashboard-ink"
+                    ? "dashboard-ink"
                     : "dashboard-secondary dashboard-hover-tint dashboard-hover-ink"
                 }`}
               >
@@ -262,7 +261,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         {/* Bottom Section — Share Meshwork Card & Profile */}
         <div className="pt-2 space-y-2 shrink-0">
           {/* Share Referral Box */}
-          <div className="p-3 rounded-xl dashboard-tint border dashboard-border flex items-center justify-between group dashboard-hover-border transition-colors">
+          <div className="paper p-3 rounded-[10px] border-[1.5px] dashboard-border flex items-center justify-between group dashboard-hover-border transition-colors">
             <div className="space-y-0.5">
               <p className="text-[11.5px] font-semibold dashboard-secondary">
                 Share Meshwork
@@ -283,7 +282,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
               className="w-full flex items-center justify-between p-2 rounded-xl dashboard-hover-tint transition-colors cursor-figma-pointer"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-6 h-6 rounded-full overflow-hidden dashboard-tint border dashboard-border flex items-center justify-center text-[10px] font-bold dashboard-ink shrink-0">
+                <div className="avatar ml-0 overflow-hidden shrink-0">
                   {user?.profileImageUrl ? (
                     <img
                       alt=""
@@ -308,7 +307,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95, y: -4 }}
                   transition={{ duration: 0.12 }}
-                  className="absolute bottom-full left-0 right-0 mb-2 dashboard-popover border dashboard-border rounded-xl overflow-hidden shadow-2xl z-50 p-1"
+                  className="absolute bottom-full left-0 right-0 mb-2 dashboard-popover rounded-[14px] overflow-hidden z-50 p-1"
                 >
                   <div className="px-3 py-2 border-b dashboard-border">
                     <p className="text-[12px] font-semibold dashboard-ink truncate">
@@ -346,7 +345,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Main navigation"
-        className="flex items-center gap-1 overflow-x-auto rounded-xl border dashboard-border dashboard-content-surface p-2 lg:hidden"
+        className="paper flex items-center gap-1 overflow-x-auto rounded-[14px] border-[1.5px] dashboard-border dashboard-content-surface p-2 lg:hidden"
       >
         <Link
           href="/home"
@@ -394,7 +393,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         </button>
       </nav>
       {/* ── Main Canvas View Container — Curved rounded-[24px] box ── */}
-      <main className="dashboard-content flex-1 rounded-[24px] overflow-hidden border dashboard-border dashboard-content-surface relative min-w-0 min-h-[calc(100vh-84px)] lg:min-h-[calc(100vh-20px)] shadow-2xl flex flex-col">
+      <main className="paper dashboard-content flex-1 rounded-[24px] overflow-hidden border-[1.5px] dashboard-border relative min-w-0 min-h-[calc(100vh-84px)] lg:min-h-[calc(100vh-20px)] flex flex-col">
         <PageErrorBoundary resetKey={location}>{children}</PageErrorBoundary>
       </main>
 

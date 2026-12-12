@@ -36,6 +36,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useHandOutline } from "@/lib/sketch/Hand";
 import { WorkspacePreview } from "./WorkspacePreview";
 
 interface WorkspaceCardProps {
@@ -71,6 +72,11 @@ export function WorkspaceCard({
   const [isRenaming, setIsRenaming] = useState(false);
   const [title, setTitle] = useState(workspace.title);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Card = a small paper sheet with a pencil outline (R-16). Seed per
+  // workspace so a re-render or resize keeps the same drawn shape.
+  const cardHandRef = useHandOutline<HTMLDivElement>({
+    seed: `workspace-card-${workspace.id}`,
+  });
 
   useEffect(() => {
     if (isRenaming) {
@@ -230,14 +236,16 @@ export function WorkspaceCard({
     <ContextMenu>
       <ContextMenuTrigger>
         <motion.div
+          ref={cardHandRef}
+          data-hand=""
           layout
           whileHover={viewMode === "grid" ? { y: -4 } : { x: 4 }}
           className={cn(
-            "group transition-all duration-300 cursor-figma-pointer relative dashboard-workspace-card",
+            "sketch-hand-host group transition-all duration-300 cursor-figma-pointer relative dashboard-workspace-card",
             viewMode === "grid"
-              ? "p-1 rounded-xl flex flex-col"
-              : "p-3 rounded-xl flex flex-row items-center gap-6",
-            isSelected && "border-primary/50 shadow-md",
+              ? "p-1 rounded-[14px] flex flex-col"
+              : "p-3 rounded-[14px] flex flex-row items-center gap-6",
+            isSelected && "dashboard-workspace-card--selected",
             isDeleting && "opacity-50 pointer-events-none grayscale",
           )}
           onClick={() =>
@@ -257,14 +265,13 @@ export function WorkspaceCard({
                 : "w-32 aspect-video",
             )}
           >
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,var(--color-outline-variant)_1px,transparent_0)] [background-size:20px_20px] opacity-20" />
             <WorkspacePreview workspaceId={workspace.id} />
 
             {/* Shared badge */}
             {isShared && (
-              <div className="paper workspace-shared-badge absolute top-3 left-3 z-20 flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30">
-                <UserGroupIcon className="w-3 h-3 text-blue-400" />
-                <span className="text-[9px] font-bold text-blue-400 uppercase tracking-widest">
+              <div className="paper workspace-shared-badge absolute top-3 left-3 z-20 flex items-center gap-1 px-2 py-0.5 rounded-full border-[1.5px] dashboard-border">
+                <UserGroupIcon className="w-3 h-3" />
+                <span className="text-[9px] font-bold uppercase tracking-widest">
                   Shared
                 </span>
               </div>
@@ -302,7 +309,7 @@ export function WorkspaceCard({
                 className={cn(
                   "absolute top-3 right-3 w-7 h-7 flex items-center justify-center rounded-full transition-all duration-200 z-20",
                   workspace.isFavorite
-                    ? "text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.4)]"
+                    ? "dashboard-ink"
                     : "dashboard-muted opacity-0 group-hover:opacity-100 dashboard-hover-ink",
                 )}
               >
@@ -338,7 +345,7 @@ export function WorkspaceCard({
                     }
                   }}
                   onClick={(e) => e.stopPropagation()}
-                  className="bg-transparent font-sans font-semibold dashboard-ink border-b border-primary outline-none py-0 w-full mb-2"
+                  className="bg-transparent font-sans font-semibold dashboard-ink border-b-[1.5px] border-[var(--ring)] outline-none py-0 w-full mb-2"
                 />
               ) : (
                 <h4

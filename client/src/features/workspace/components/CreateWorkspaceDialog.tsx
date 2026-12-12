@@ -121,7 +121,7 @@ export function CreateWorkspaceDialog({
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
-        className="create-workspace-dialog p-0 gap-0 max-w-[420px] w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto dashboard-dialog-surface border dashboard-border shadow-[0_32px_64px_rgba(0,0,0,0.7)] rounded-2xl tracking-tight dashboard-ink font-body"
+        className="create-workspace-dialog paper p-0 gap-0 max-w-[420px] w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto dashboard-dialog-surface border-[1.5px] dashboard-border rounded-[14px] tracking-tight dashboard-ink font-body"
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
       >
@@ -149,14 +149,11 @@ export function CreateWorkspaceDialog({
               </p>
             </div>
             <div className="flex items-center gap-3 mt-2">
-              <button
-                onClick={handleClose}
-                className="px-4 py-2 text-[12px] font-medium dashboard-muted dashboard-hover-ink rounded-lg dashboard-hover-tint transition-all"
-              >
+              <button onClick={handleClose} className="btn text-[12px]">
                 Go back
               </button>
               <button
-                className="px-5 py-2 text-[12px] font-semibold dashboard-primary rounded-lg opacity-50 cursor-not-allowed"
+                className="btn btn--primary text-[12px] opacity-50 cursor-not-allowed"
                 disabled
               >
                 Upgrade — Coming soon
@@ -171,8 +168,8 @@ export function CreateWorkspaceDialog({
                 {/* Live icon preview */}
                 <div
                   className={cn(
-                    "w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-all duration-300",
-                    "dashboard-tint border dashboard-border",
+                    "paper w-12 h-12 rounded-[10px] flex items-center justify-center shrink-0 transition-all duration-300",
+                    "border-[1.5px] dashboard-border",
                   )}
                 >
                   <SelectedIconComp className="w-5 h-5 dashboard-secondary" />
@@ -235,9 +232,9 @@ export function CreateWorkspaceDialog({
                     aria-pressed={selectedIcon === id}
                     onClick={() => setSelectedIcon(id)}
                     className={cn(
-                      "w-9 h-9 flex items-center justify-center rounded-lg transition-colors duration-200 cursor-figma-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500",
+                      "tool w-9 h-9 transition-colors duration-200 cursor-figma-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
                       selectedIcon === id
-                        ? "dashboard-tint dashboard-ink ring-1 dashboard-ring"
+                        ? "dashboard-ink"
                         : "dashboard-muted dashboard-hover-ink dashboard-hover-tint",
                     )}
                   >
@@ -269,7 +266,7 @@ export function CreateWorkspaceDialog({
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="px-4 py-2 text-[12px] font-medium dashboard-muted dashboard-hover-ink rounded-lg dashboard-hover-tint transition-all cursor-figma-pointer"
+                  className="btn text-[12px] cursor-figma-pointer"
                 >
                   Cancel
                 </button>
@@ -279,7 +276,7 @@ export function CreateWorkspaceDialog({
                   onClick={form.handleSubmit(onSubmit)}
                   disabled={createWorkspace.isPending}
                   className={cn(
-                    "dashboard-primary dashboard-primary-hover text-[12px] font-semibold px-5 py-2 rounded-lg transition-colors duration-200 flex items-center gap-2 cursor-figma-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500",
+                    "btn btn--primary text-[12px] px-5 flex items-center gap-2 cursor-figma-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
                     "disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:hover:brightness-100",
                   )}
                 >

@@ -40,9 +40,12 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { AuthProvider } from "@/auth/auth-provider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
 import { WorkspaceCard } from "@/features/workspace/components/WorkspaceCard";
 import { PresenceIndicator } from "@/components/canvas/CollaboratorCursors";
 import NotFound from "@/pages/not-found";
+import Home from "@/pages/Home";
+import { HelmetProvider } from "react-helmet-async";
 
 function sync(fn: () => void) {
   flushSync(fn);
@@ -342,6 +345,101 @@ describe("task 5.2 — dashboard (R-16)", () => {
     expect(host.textContent).toContain("Dashboard");
     expect(host.textContent).toContain("Templates");
     expect(host.textContent).toContain("Connectors");
+  });
+
+  it("dashboard rail and content are paper sheets with a pencil outline", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 401,
+        json: async () => ({}),
+      })),
+    );
+    const host = mount(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthProvider>
+          <Router hook={memoryLocation({ path: "/home" }).hook}>
+            <DashboardLayout>
+              <p>Board list</p>
+            </DashboardLayout>
+          </Router>
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+    const rail = host.querySelector(".dashboard-rail");
+    expect(rail, "sidebar rail").not.toBeNull();
+    expect(rail!.classList.contains("paper")).toBe(true);
+    const content = host.querySelector("main");
+    expect(content, "main content panel").not.toBeNull();
+    expect(content!.classList.contains("paper")).toBe(true);
+    // Whiteboard look: content gradient, no black drop shadow utility.
+    expect(content!.classList.contains("shadow-2xl")).toBe(false);
+    const homeRow = Array.from(host.querySelectorAll(".dashboard-nav")).find(
+      (el) => (el.textContent ?? "").includes("Dashboard"),
+    );
+    expect(homeRow, "active Dashboard row").toBeDefined();
+    expect(homeRow!.getAttribute("data-active")).toBe("true");
+  });
+
+  it("home sits on the board paper with no blurred ambience", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) })),
+    );
+    const host = mount(
+      <HelmetProvider>
+        <QueryClientProvider client={new QueryClient()}>
+          <AuthProvider>
+            <Router>
+              <Home />
+            </Router>
+          </AuthProvider>
+        </QueryClientProvider>
+      </HelmetProvider>,
+    );
+    expect(host.querySelector(".home-canvas .board")).not.toBeNull();
+    expect(host.querySelector(".dashboard-ambience")).toBeNull();
+    const blurred = Array.from(host.querySelectorAll("*")).filter((el) =>
+      (el.getAttribute("style") ?? "").includes("blur("),
+    );
+    expect(blurred.map((el) => el.getAttribute("class"))).toEqual([]);
+    // Tabs and view switch are Sketch segmented controls now.
+    expect(host.querySelectorAll(".seg button[aria-pressed]").length).toBe(4);
+    expectNoBlurOrGlass(host, "home");
+  });
+
+  it("workspace card draws its own pencil outline", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) })),
+    );
+    const host = mount(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthProvider>
+          <Router>
+            <WorkspaceCard
+              isSelected
+              workspace={
+                {
+                  id: "w1",
+                  title: "Probe",
+                  updatedAt: "2026-01-01T00:00:00.000Z",
+                  userId: "u1",
+                } as never
+              }
+            />
+          </Router>
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+    const card = host.querySelector(".dashboard-workspace-card");
+    expect(card, "workspace card").not.toBeNull();
+    expect(card!.getAttribute("data-hand")).toBe("");
+    expect(card!.classList.contains("sketch-hand-host")).toBe(true);
+    expect(card!.classList.contains("dashboard-workspace-card--selected")).toBe(
+      true,
+    );
   });
 });
 
