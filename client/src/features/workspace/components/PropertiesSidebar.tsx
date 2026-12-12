@@ -38,6 +38,37 @@ import {
   getNodeMinimumDimensions,
 } from "@/features/workspace/utils/nodeGeometry";
 import type { NodeData, EdgeData, NodeStyle } from "@/types/canvas";
+import { setSketchiness, useSketchiness } from "@/lib/sketch/sketchSettings";
+
+/** Live K readout for the inspector slider (R-13). */
+function SketchinessValue() {
+  const k = useSketchiness();
+  return (
+    <span className="text-[11px] ws-dim tabular-nums">{k.toFixed(1)}</span>
+  );
+}
+
+/**
+ * Sketchiness slider (R-13/R-18). Native range input: keyboard arrows,
+ * Home/End and pointer all work without custom code. The Sketch slider
+ * recipe (commit 4 primitives) restyles it; commit 3 binds behaviour only.
+ */
+function SketchinessSlider() {
+  const k = useSketchiness();
+  return (
+    <input
+      type="range"
+      min={0}
+      max={3}
+      step={0.1}
+      aria-labelledby="sketchiness-label"
+      aria-valuetext={`${k.toFixed(1)} of 3`}
+      value={k}
+      onChange={(e) => setSketchiness(Number(e.target.value))}
+      className="w-full accent-[var(--ring)]"
+    />
+  );
+}
 
 interface PropertiesSidebarProps {
   workspaceTheme?: "dark" | "light";
@@ -494,6 +525,26 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
               />
             </div>
           </div>
+        </section>
+
+        <div className="h-px ws-surface-soft" />
+
+        {/* ── Sketchiness (R-13): one persisted K for the whole board ── */}
+        <section className="space-y-2" aria-labelledby="sketchiness-label">
+          <div className="flex items-baseline justify-between">
+            <Label
+              id="sketchiness-label"
+              className="text-[11px] uppercase tracking-widest font-bold ws-dim"
+            >
+              Sketchiness
+            </Label>
+            <SketchinessValue />
+          </div>
+          <SketchinessSlider />
+          <p className="text-[10px] ws-dim">
+            0 = ruler-straight · 1 = default · 3 = shaky. Applies to every node
+            and connector on this board.
+          </p>
         </section>
 
         <div className="h-px ws-surface-soft" />

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useLayoutEffect, useMemo, useRef } from "react";
 import {
   Handle,
   Position,
@@ -20,11 +20,13 @@ import {
 } from "./legacyNodeAppearance";
 import {
   nodePresentation,
-  nodeLayerColors,
-  darkNodeLayerColors,
   nodeSubtitle,
   nodeTextColor,
+  sketchCategory,
+  type SketchCategory,
 } from "./nodePresentation";
+import { Sketch } from "@/lib/sketch/sketch";
+import { getSketchiness, useSketchiness } from "@/lib/sketch/sketchSettings";
 import "./node-layer-colors.css";
 import * as HeroIcons from "@heroicons/react/24/outline";
 import {
@@ -78,7 +80,200 @@ import {
 import { K8sLogo } from "../icons/KubernetesIcons";
 
 // ─────────────────────────────────────────────────────────────
-// Per-node-type brand mapping — every node gets a unique logo & color
+// Sketch portrait layers (R-8, R-11, plan D4)
+//
+// The paper sheet, pencil passes, icon wash and selection loop are drawn by
+// `Sketch.box/blob` at the node's measured size with a stable seed
+// (`id` + layer suffix). Geometry is memoised by (id, w, h, r, cat, K,
+// custom colour) so a resize redraws at the new size with the SAME seed
+// (never reseeded, H8), and a K change redraws the same shapes at a new
+// amplitude (R-13). Sizes come from a ResizeObserver on the RF wrapper, not
+// from React Flow props (which lag a resize frame). No size yet → the real
+// CSS border below acts as the fallback, like hand() chrome without JS.
+// ─────────────────────────────────────────────────────────────
+
+function cornerRadiusFor(
+  shape: string,
+  customRadius: number | undefined,
+  w: number,
+  h: number,
+): number {
+  if (customRadius !== undefined && Number.isFinite(customRadius))
+    return Math.min(Math.max(customRadius, 0), Math.min(w, h) / 2);
+  if (shape === "pill") return Math.min(w, h) / 2;
+  if (shape === "database") return Math.min(30, Math.min(w, h) / 2);
+  return 16;
+}
+
+function useMeasuredSize() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [size, setSize] = React.useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (rect && rect.width > 0 && rect.height > 0)
+        setSize({ w: Math.round(rect.width), h: Math.round(rect.height) });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return { ref, size };
+}
+
+interface SketchPortraitProps {
+  id: string;
+  category: SketchCategory;
+  radius: number;
+  shape: string;
+  /** Fills the sheet with this colour instead of the paper gradient (user custom colour, R-9). */
+  customFill?: string;
+  /** Dashed pencil loop (external nodes / trays) instead of a solid sheet edge. */
+  dashed?: boolean;
+  selected: boolean;
+  lifted: boolean;
+  /** Group/tray label rendered like the demo hand lettering (R-12). */
+  label?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+function SketchPortrait({
+  id,
+  category,
+  radius,
+  shape,
+  customFill,
+  dashed,
+  selected,
+  lifted,
+  label,
+  children,
+}: SketchPortraitProps) {
+  const { ref, size } = useMeasuredSize();
+  useSketchiness();
+  const k = getSketchiness();
+  const w = size?.w ?? 0;
+  const h = size?.h ?? 0;
+
+  const layers = useMemo(() => {
+    if (!w || !h) return null;
+    const r = cornerRadiusFor(shape, radius, w, h);
+    const sheet = dashed ? Sketch.loop(w, h, r, id) : Sketch.box(w, h, r, id);
+    // (The icon wash blob is drawn by SketchWash inside .node__icon.)
+    // Selection: loop around a box enlarged by 6px each side (W+12/H+12),
+    // halo blob inset on the sheet, 4 handle squares at the corners.
+    const selBox = Sketch.box(w + 12, h + 12, r + 6, `${id}:sel`);
+    const halo = Sketch.blob(w, h, `${id}:halo`);
+    // Database silhouette: a shallow top ellipse arc (D-SHAPE1 keeps it).
+    const databaseArc =
+      shape === "database" ? Sketch.blob(w, h * 0.34, `${id}:dbtop`) : "";
+    const queueRails =
+      shape === "queue"
+        ? Sketch.box(w - 12, h, Math.min(12, r), `${id}:queue`, { amp: 0.6 })
+        : null;
+    return { sheet, selBox, halo, databaseArc, queueRails, r };
+    // k is a dep: K changes redraw the same seeds at a new amplitude (R-13).
+  }, [id, w, h, radius, shape, dashed, k]);
+
+  const className = [
+    "node",
+    `sketch-node-portrait`,
+    selected ? "is-selected" : "",
+    lifted ? "is-lifted" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div
+      ref={ref}
+      className={className}
+      data-cat={category}
+      data-sketch-id={id}
+    >
+      {layers && (
+        <>
+          <svg
+            className="layer node__paper"
+            aria-hidden="true"
+            viewBox={`0 0 ${w} ${h}`}
+          >
+            <path
+              d={layers.sheet.fill}
+              className="sheet-fill"
+              {...(customFill ? { style: { fill: customFill } } : {})}
+            />
+          </svg>
+          <svg
+            className="layer node__ink"
+            aria-hidden="true"
+            viewBox={`0 0 ${w} ${h}`}
+          >
+            {layers.databaseArc && (
+              <path d={layers.databaseArc} className="pencil" />
+            )}
+            {layers.queueRails && (
+              <g transform="translate(6,0)">
+                <path d={layers.queueRails.a} className="pencil2" />
+                <path d={layers.queueRails.b} className="pencil2" />
+              </g>
+            )}
+            <path
+              d={layers.sheet.a}
+              className="pencil"
+              {...(dashed ? { strokeDasharray: "9 8" } : {})}
+            />
+            <path
+              d={layers.sheet.b}
+              className="pencil2"
+              {...(dashed ? { strokeDasharray: "9 8" } : {})}
+            />
+          </svg>
+          <svg
+            className="layer node__sel"
+            aria-hidden="true"
+            viewBox={`-6 -6 ${w + 12} ${h + 12}`}
+          >
+            <path d={layers.halo} className="halo" />
+            <path d={layers.selBox.a} className="loop" />
+            <path d={layers.selBox.b} className="loop" />
+            {[
+              [0, 0],
+              [w, 0],
+              [w, h],
+              [0, h],
+            ].map(([x, y], i) => (
+              <rect
+                key={i}
+                x={x - 5}
+                y={y - 5}
+                width="10"
+                height="10"
+                className="hnd"
+              />
+            ))}
+          </svg>
+        </>
+      )}
+      {label}
+      {children}
+    </div>
+  );
+}
+
+function SketchWash({ id }: { id: string }) {
+  const wash = useMemo(() => Sketch.blob(46, 46, `${id}:wash`), [id]);
+  // K changes redraw the same blob at a new amplitude (Sketch.blob reads the
+  // global K); subscribing keeps the memo honest.
+  useSketchiness();
+  return (
+    <svg className="wash" aria-hidden="true" viewBox="0 0 46 46">
+      <path d={wash} />
+    </svg>
+  );
+}
+
 // Logos from https://cdn.simpleicons.org/:slug/white
 // ─────────────────────────────────────────────────────────────
 interface NodeBrand {
@@ -467,6 +662,7 @@ export function SystemNode({
   id,
   data,
   selected,
+  dragging,
   type,
   width,
 }: NodeProps<Node<NodeData>>) {
@@ -562,16 +758,27 @@ export function SystemNode({
     };
   }
 
-  // ── Junction Point ──
+  // ── Junction Point — Sketch pencil dot (R-10 source dot language) ──
   if (type === "junction") {
+    const dot = Sketch.box(14, 14, 7, `${id}:junction`);
     return (
-      <div className="relative w-6 h-6 group">
-        <div
-          className={`
-                    absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full transition-all border-2
-                    ${selected ? "bg-white border-white ring-4 ring-white/10" : "bg-white/60 border-white/40 group-hover:border-white"}
-                `}
-        />
+      <div className="relative w-6 h-6 group" data-sketch-junction={id}>
+        <svg
+          className="layer absolute inset-0 m-auto"
+          width="18"
+          height="18"
+          viewBox="-2 -2 18 18"
+          aria-hidden="true"
+        >
+          <path
+            d={dot.fill}
+            className="sheet-fill"
+            style={{ fill: "var(--paper-top)" }}
+          />
+          <path d={dot.a} className="pencil" />
+          <path d={dot.b} className="pencil2" />
+          <circle cx="7" cy="7" r="3" className="dot-start" />
+        </svg>
         <Handle
           type="source"
           position={Position.Top}
@@ -590,16 +797,28 @@ export function SystemNode({
     "!z-10 !w-2 !h-2 !rounded-full !border-2 !border-blue-400 !bg-white !opacity-0 group-hover:!opacity-100 !transition-opacity !shadow-sm";
   const minimumDimensions = getNodeMinimumDimensions(type);
   const { layer, shape } = nodePresentation(type);
-  const lightPalette = nodeLayerColors[layer];
-  const darkPalette = darkNodeLayerColors[layer];
-  const paletteVariables = {
-    "--node-light-background": lightPalette.background,
-    "--node-light-border": lightPalette.border,
-    "--node-light-icon": lightPalette.icon,
-    "--node-dark-background": darkPalette.background,
-    "--node-dark-border": darkPalette.border,
-    "--node-dark-icon": darkPalette.icon,
-  } as React.CSSProperties;
+  const category = sketchCategory(type);
+  const customRadiusValue =
+    customRadius !== undefined && Number.isFinite(customRadius)
+      ? customRadius
+      : undefined;
+  const isLifted = dragging ?? false;
+  // Node focus (keyboard) shows loop+handles only; selected adds the
+  // highlighter (H9). React Flow nodes are focusable wrappers; the portrait
+  // reacts to :focus-visible on the wrapper via CSS in sketch.css
+  // (`.node:focus-visible`). Here we only need the selected/lifted states.
+  const sketchProps = {
+    id,
+    category,
+    radius:
+      customRadiusValue ??
+      (shape === "pill" ? 999 : shape === "database" ? 30 : 16),
+    shape,
+    customFill: customBg,
+    selected: selected ?? false,
+    lifted: isLifted,
+  };
+  void layer;
   const subtitle = nodeSubtitle(
     type,
     data.label,
@@ -799,23 +1018,12 @@ export function SystemNode({
 
         {/* ── PLAIN TEXT ANNOTATION ── */}
         {type === "annotation" ? (
-          <div
-            className={`
-                            relative w-full h-full flex flex-col p-3 rounded-lg
-                            ${selected ? "ring-2 ring-blue-500/30 bg-blue-500/5" : "border border-transparent group-hover:border-white/10"}
-                            transition-all cursor-text
-                        `}
-            style={{
-              backgroundColor: customBg,
-              border: customBorder ? `1px solid ${customBorder}` : undefined,
-              borderRadius: finalRadius,
-              ...themeStyles,
-            }}
-          >
+          <SketchPortrait {...sketchProps} customFill={customBg}>
             <p
-              className="leading-tight font-medium whitespace-pre-wrap break-all w-full max-w-full font-sans"
+              className="leading-tight font-medium whitespace-pre-wrap break-all w-full max-w-full"
               style={{
-                color: customFontColor || "var(--workspace-node-text)",
+                fontFamily: "var(--font-hand)",
+                color: customFontColor || "var(--ink)",
                 fontSize:
                   finalFontSize ||
                   `${Math.max(14, Math.floor((width || 160) / 10))}px`,
@@ -823,33 +1031,17 @@ export function SystemNode({
             >
               {data.label! || "Annotation"}
             </p>
-          </div>
-        ) : /* ── STICKY NOTE ── */
+          </SketchPortrait>
+        ) : /* ── STICKY NOTE — Sketch paper sheet ── */
         isNote ? (
-          <div
-            className={`
-                            workspace-note relative p-4 overflow-hidden w-full h-full flex flex-col rounded-xl
-                            ${selected ? "ring-2 ring-blue-500/50" : ""}
-                            transition-shadow
-                        `}
-            style={{
-              background: customBg || "var(--workspace-node-bg)",
-              border: customBorder
-                ? `1px solid ${customBorder}`
-                : "1.5px solid var(--workspace-node-border)",
-              borderRadius: finalRadius,
-              ...themeStyles,
-            }}
-          >
+          <SketchPortrait {...sketchProps} customFill={customBg}>
             <p
-              className="leading-relaxed font-medium whitespace-pre-wrap break-words w-full max-w-full"
+              className="leading-relaxed font-medium whitespace-pre-wrap break-words w-full max-w-full p-1"
               style={{
-                fontFamily: "var(--font-body)",
+                fontFamily: "var(--font-hand)",
                 color:
                   customFontColor ||
-                  (customBg
-                    ? nodeTextColor(customBg, false)
-                    : "var(--workspace-node-text)"),
+                  (customBg ? nodeTextColor(customBg, false) : "var(--ink)"),
                 fontSize:
                   finalFontSize ||
                   `${Math.max(14, Math.floor((width || 192) / 12))}px`,
@@ -857,179 +1049,111 @@ export function SystemNode({
             >
               {data.label! || ""}
             </p>
-          </div>
-        ) : /* ── INFRASTRUCTURE CONTAINERS (VPC / Region) ── */
+          </SketchPortrait>
+        ) : /* ── INFRASTRUCTURE CONTAINERS (VPC / Region) — Sketch tray (R-12) ── */
         isInfrastructure ? (
-          <div
-            className={`
-                            relative w-full h-full flex flex-col rounded-xl overflow-hidden
-                            ${selected ? "ring-1 ring-blue-500/30" : ""}
-                            transition-all
-                        `}
-            style={{
-              border: customBorder
-                ? `1.5px dashed ${customBorder}`
-                : `1.5px dashed ${userAccent || "#8999b9"}`,
-              background: customBg || "rgba(229, 232, 243, 0.06)",
-              borderRadius: finalRadius,
-              ...themeStyles,
-            }}
+          <SketchPortrait
+            {...sketchProps}
+            dashed
+            customFill={customBg}
+            label={
+              <div className="tray__label flex items-center gap-1.5">
+                {brand.Icon &&
+                  (typeof brand.Icon === "string" ? (
+                    <img
+                      src={brand.Icon}
+                      style={{
+                        width: zoneLabelSize + 2,
+                        height: zoneLabelSize + 2,
+                      }}
+                      alt=""
+                      className="opacity-60"
+                    />
+                  ) : (
+                    <brand.Icon
+                      size={zoneLabelSize + 2}
+                      style={{
+                        color: customFontColor || finalColor,
+                        opacity: 0.7,
+                      }}
+                    />
+                  ))}
+                <span
+                  style={{
+                    fontSize: `${zoneLabelSize}px`,
+                    color: customFontColor || "var(--graphite)",
+                  }}
+                >
+                  {brand.label}
+                  {data.label ? ` / ${data.label}` : ""}
+                </span>
+              </div>
+            }
           >
-            {/* Top-left corner label — type + name */}
-            <div className="m-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 self-start rounded-full bg-[var(--workspace-node-bg)] px-3 py-1">
-              {brand.Icon &&
-                (typeof brand.Icon === "string" ? (
-                  <img
-                    src={brand.Icon}
-                    style={{
-                      width: zoneLabelSize + 2,
-                      height: zoneLabelSize + 2,
-                    }}
-                    alt=""
-                    className="opacity-60"
-                  />
-                ) : (
-                  <brand.Icon
-                    size={zoneLabelSize + 2}
-                    style={{
-                      color: customFontColor || finalColor,
-                      opacity: 0.7,
-                    }}
-                  />
-                ))}
-              <span
-                className="font-semibold"
-                style={{
-                  fontSize: `${zoneLabelSize}px`,
-                  color: customFontColor || "var(--workspace-node-text)",
-                }}
-              >
-                {brand.label}
-              </span>
-              <span
-                className="truncate font-medium"
-                style={{
-                  fontSize: `${zoneLabelSize}px`,
-                  color: customFontColor || "var(--workspace-node-text)",
-                }}
-              >
-                / {data.label!}
-              </span>
-            </div>
-
-            {/* Expand arrow — bottom left */}
             {EXPANDABLE_TYPES.has(type) && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   fireEnterNode(id);
                 }}
-                className="absolute bottom-1.5 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-white/[0.07] transition-colors group/enter"
+                className="nodrag absolute bottom-1.5 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-white/[0.07] transition-colors group/enter"
                 title="Open internal project"
+                aria-label="Open internal project"
               >
-                <svg
-                  width="7"
-                  height="7"
-                  viewBox="0 0 8 8"
-                  style={{ color: finalColor, opacity: 0.35 }}
-                  className="group-hover/enter:opacity-70 transition-opacity"
-                >
-                  <path d="M1 1L7 4L1 7V1Z" fill="currentColor" />
-                </svg>
-                {data.subCanvas?.nodes && data.subCanvas.nodes.length > 0 && (
+                <HeroIcons.ArrowTopRightOnSquareIcon
+                  className="h-3 w-3"
+                  style={{ color: finalColor }}
+                />
+                {(data.subCanvas?.nodes?.length ?? 0) > 0 && (
                   <span
-                    className="text-[7px] font-bold opacity-30 group-hover/enter:opacity-60 transition-opacity"
+                    className="text-[9px] font-semibold"
                     style={{ color: finalColor }}
                   >
-                    {data.subCanvas.nodes.length}
+                    {data.subCanvas?.nodes?.length}
                   </span>
                 )}
               </button>
             )}
-          </div>
-        ) : /* ── K8S NAMESPACE CONTAINER ── */
+          </SketchPortrait>
+        ) : /* ── K8S NAMESPACE CONTAINER — Sketch tray (R-12) ── */
         isK8sNamespace ? (
-          <div
-            className={`
-                            relative border border-dashed overflow-hidden w-full h-full flex flex-col rounded-2xl
-                            bg-[#e5e8f3]/[0.06] border-[#8999b9]
-                            ${selected ? "ring-2 ring-[#326CE5]/40 shadow-[0_0_30px_rgba(50,108,229,0.1)]" : "hover:bg-[#326CE5]/[0.05]"}
-                            transition-all
-                        `}
-            style={{
-              backgroundColor: customBg,
-              border: customBorder ? `1px solid ${customBorder}` : undefined,
-              borderRadius: finalRadius,
-              ...themeStyles,
-            }}
-          >
-            {/* Namespace label — pill badge */}
-            <div className="flex items-center gap-2 p-2 self-start">
-              <div
-                className="px-3 py-1 rounded-full bg-[var(--workspace-node-bg)] font-semibold flex items-center gap-1.5"
-                style={{
-                  fontSize: `${zoneLabelSize}px`,
-                  color: customFontColor || "var(--workspace-node-text)",
-                }}
-              >
-                <SiKubernetes
-                  style={{ width: zoneIconSize, height: zoneIconSize }}
-                  className="text-[var(--workspace-node-icon)]"
-                />
-                ns: {data.label!}
+          <SketchPortrait
+            {...sketchProps}
+            dashed
+            customFill={customBg}
+            label={
+              <div className="tray__label flex items-center gap-2 self-start">
+                <div
+                  className="px-3 py-1 rounded-full font-semibold flex items-center gap-1.5"
+                  style={{
+                    fontSize: `${zoneLabelSize}px`,
+                    color: customFontColor || "var(--graphite)",
+                    background: "var(--paper-top)",
+                  }}
+                >
+                  <SiKubernetes
+                    style={{ width: zoneIconSize, height: zoneIconSize }}
+                    className="text-[var(--workspace-node-icon)]"
+                  />
+                  ns: {data.label!}
+                </div>
               </div>
-            </div>
-          </div>
-        ) : (
-          /* Layer colors and role-specific shapes make the diagram scannable. */
-          <div
-            className={`node-layer-surface relative flex h-full w-full items-center gap-3 overflow-hidden px-3.5 py-2.5 font-sans transition-shadow ${selected ? "ring-2 ring-blue-500/70 ring-offset-2 ring-offset-[var(--workspace-canvas)]" : ""}`}
-            style={{
-              ...paletteVariables,
-              backgroundColor: customBg || "var(--node-layer-background)",
-              border: `1.5px ${shape === "external" ? "dashed" : "solid"} ${customBorder || userAccent || "var(--node-layer-border)"}`,
-              borderRadius:
-                finalRadius ||
-                (shape === "pill"
-                  ? "9999px"
-                  : shape === "database"
-                    ? "50% / 13%"
-                    : "16px"),
-              ...themeStyles,
-            }}
+            }
           >
-            {shape === "database" && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-[19%] rounded-[50%] border-b"
-                style={{
-                  borderColor:
-                    customBorder || userAccent || "var(--node-layer-border)",
-                }}
-              />
-            )}
-            {shape === "queue" && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-1 right-1 rounded-xl border-x"
-                style={{
-                  borderColor:
-                    customBorder || userAccent || "var(--node-layer-border)",
-                }}
-              />
-            )}
-            <div
-              className="relative flex h-7 w-7 shrink-0 items-center justify-center"
-              style={{
-                color:
-                  customFontColor ||
-                  userAccent ||
-                  (customBg || customTheme !== "default"
-                    ? textColor
-                    : "var(--node-layer-icon)"),
-              }}
-            >
-              <NodeIcon className="h-6 w-6" />
+            <span />
+          </SketchPortrait>
+        ) : (
+          /* Sketch portrait: paper sheet + pencil + category wash (R-8/R-9).
+             Brand glyph keeps its colour; wash/pen never recolour it. */
+          <SketchPortrait {...sketchProps} dashed={shape === "external"}>
+            <div className="node__icon">
+              <SketchWash id={id} />
+              <span
+                className="glyph relative"
+                style={{ color: customFontColor || userAccent || finalColor }}
+              >
+                <NodeIcon className="h-6 w-6" />
+              </span>
               {showStatus && (
                 <span
                   title={`Status: ${k8sStatus}`}
@@ -1038,30 +1162,21 @@ export function SystemNode({
                 />
               )}
             </div>
-            <div
-              className="relative min-w-0 flex-1 leading-tight"
-              style={{ color: textColor }}
-            >
+            <div className="node__text" style={{ color: textColor }}>
               <div
-                className="line-clamp-2 break-words text-[13px] font-semibold"
+                className="node__title"
                 title={data.label}
                 style={{ fontSize: finalFontSize }}
               >
                 {data.label || type}
               </div>
               {subtitle && (
-                <div
-                  title={subtitle}
-                  className="mt-0.5 truncate text-[11px] font-normal opacity-75"
-                >
+                <div className="node__meta" title={subtitle}>
                   {subtitle}
                 </div>
               )}
               {metadata && (
-                <div
-                  title={metadata}
-                  className="mt-0.5 truncate text-[10px] opacity-75"
-                >
+                <div className="node__meta" title={metadata}>
                   {metadata}
                 </div>
               )}
@@ -1072,7 +1187,8 @@ export function SystemNode({
                   e.stopPropagation();
                   fireEnterNode(id);
                 }}
-                className="nodrag absolute bottom-1 right-1.5 flex min-h-5 min-w-5 items-center justify-center rounded-md text-[var(--workspace-node-text)] opacity-60 hover:bg-white/10 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                className="nodrag absolute bottom-1 right-1.5 flex min-h-5 min-w-5 items-center justify-center rounded-md opacity-60 hover:opacity-100 focus-visible:outline focus-visible:outline-2"
+                style={{ color: textColor, outlineColor: "var(--ring)" }}
                 title="Open internal project"
                 aria-label="Open internal project"
               >
@@ -1084,7 +1200,7 @@ export function SystemNode({
                 )}
               </button>
             )}
-          </div>
+          </SketchPortrait>
         )}
 
         {data.description && (

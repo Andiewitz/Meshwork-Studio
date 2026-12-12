@@ -53,6 +53,12 @@ import {
   mapNodeType,
   nodeForRendering,
 } from "@/features/workspace/utils/unknownNode";
+import { edgeTypes } from "@/features/workspace/edges/SketchEdge";
+import { boardLod } from "@/lib/sketch/lod";
+import {
+  handleSketchinessStorage,
+  useSketchiness,
+} from "@/lib/sketch/sketchSettings";
 import { useWorkspace, useWorkspaceRole } from "@/hooks/use-workspaces";
 import {
   canDelete as canDeleteWorkspace,
@@ -1359,8 +1365,16 @@ function WorkspaceView() {
 
   const displayedEdges = useMemo(
     () =>
-      isSimulating ? edges.map((edge) => ({ ...edge, animated: true })) : edges,
-    [edges, isSimulating],
+      edges.map((edge) => ({
+        ...edge,
+        // D-EDGE1: every saved curve type renders through the Sketch edge;
+        // endpoints, labels and connectionKind data are unchanged.
+        type: "sketch",
+        // `animated` (simulation) has no Sketch equivalent; the data stays,
+        // only the marching-ants rendering goes away.
+        animated: false,
+      })),
+    [edges],
   );
   const selectedNode = nodes.find((n) => n.id === selectedNodeId) || null;
   const selectedEdge = edges.find((e) => e.id === selectedEdgeId) || null;
@@ -1681,14 +1695,14 @@ function WorkspaceView() {
               onDrop={onDrop}
               nodeTypes={nodeTypes}
               fitView
+              edgeTypes={edgeTypes}
               className={
                 drawingMode === "select"
                   ? "[&_.react-flow__pane]:!cursor-default"
                   : ""
               }
               defaultEdgeOptions={{
-                type: "step",
-                style: { stroke: "#555", strokeWidth: 2 },
+                type: "sketch",
               }}
               snapToGrid={snapToGrid}
               snapGrid={[gridSize, gridSize]}
@@ -1704,7 +1718,7 @@ function WorkspaceView() {
               selectionMode={SelectionMode.Partial}
               nodesDraggable={canEdit && drawingMode === "pan"}
               elementsSelectable={canEdit}
-              onMouseMove={handlePaneMouseMove}
+              onMove={(_event, viewport) => syncBoardLod(viewport.zoom)}
             >
               <Controls
                 position="bottom-left"

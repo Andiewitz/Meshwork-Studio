@@ -2,6 +2,39 @@ export type NodeLayer =
   "client" | "edge" | "compute" | "data" | "async" | "external" | "other";
 export type NodeShape = "pill" | "card" | "database" | "queue" | "external";
 
+/** Sketch design-system categories (R-9, plan D5). Fill/wash/pen come from
+ * these; the glyph keeps its brand colour. */
+export type SketchCategory =
+  "compute" | "data" | "network" | "stream" | "security" | "external";
+
+const SECURITY_TYPES = new Set([
+  "vault",
+  "auth0",
+  "okta",
+  "identity-provider",
+  "secrets-manager",
+  "waf",
+  "firewall",
+]);
+
+const CATEGORY_BY_LAYER: Record<NodeLayer, SketchCategory> = {
+  client: "compute", // D-CAT1: no Sketch client category; compute is closest.
+  edge: "network",
+  compute: "compute",
+  data: "data",
+  async: "stream",
+  external: "external",
+  other: "external",
+};
+
+/** Map any node type to its Sketch category (plan D5). Unknown types are
+ * `external` (near-zero chroma, safe default). Security types are pulled
+ * out of their layer before the layer mapping applies. */
+export function sketchCategory(type: string): SketchCategory {
+  if (SECURITY_TYPES.has(type)) return "security";
+  return CATEGORY_BY_LAYER[layers[type] ?? "other"];
+}
+
 const layers: Record<string, NodeLayer> = {
   user: "client",
   app: "client",
