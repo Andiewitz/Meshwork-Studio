@@ -108,14 +108,14 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
   if (location === "/settings") {
     return (
-      <div className="dashboard-shell dashboard-ground dashboard-ink font-body selection:bg-primary/20 selection:text-foreground min-h-screen antialiased flex flex-col">
+      <div className="paper dashboard-shell dashboard-ground dashboard-ink font-body selection:bg-primary/20 selection:text-foreground min-h-screen antialiased flex flex-col">
         {children}
       </div>
     );
   }
 
   return (
-    <div className="dashboard-shell dashboard-ground dashboard-ink font-body selection:bg-primary/20 selection:text-foreground min-h-screen antialiased flex flex-col lg:flex-row p-2.5 gap-2.5 cursor-figma">
+    <div className="paper dashboard-shell dashboard-ground dashboard-ink font-body selection:bg-primary/20 selection:text-foreground min-h-screen antialiased flex flex-col lg:flex-row p-2.5 gap-2.5 cursor-figma">
       {/* ── Sidebar (240px / w-60) ── */}
       <aside className="hidden lg:flex w-60 shrink-0 flex flex-col justify-between h-[calc(100vh-20px)] sticky top-2.5 z-50 select-none">
         <div className="flex flex-col flex-1 overflow-y-auto space-y-4 pr-1 hide-scrollbar">

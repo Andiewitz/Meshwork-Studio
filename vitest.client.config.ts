@@ -1,10 +1,12 @@
 import { defineConfig } from "vitest/config";
+import react from "@vitejs/plugin-react";
 import path from "path";
 
 // Client tests run in a browser-like environment and take no database env.
 // They live next to the source they test (client/src/**/*.test.ts[x]) so a
 // move can be checked by running the file that sits beside it.
 export default defineConfig({
+  plugins: [react()],
   test: {
     globals: true,
     environment: "happy-dom",

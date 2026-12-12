@@ -412,7 +412,7 @@ function AttachmentGalleryModal({
       aria-modal="true"
     >
       <div
-        className="absolute inset-0 bg-background/70 backdrop-blur-md transition-opacity duration-400"
+        className="absolute inset-0 bg-background/70 transition-opacity duration-400"
         style={{ opacity: isOpen ? 1 : 0 }}
       />
       <div
@@ -451,7 +451,7 @@ function AttachmentGalleryModal({
           transform: isOpen ? "scale(1)" : "scale(0.7)",
         }}
         className={cn(
-          "fixed right-4 top-4 flex size-9 items-center justify-center rounded-full bg-card/90 text-foreground/70 shadow-md backdrop-blur-sm",
+          "fixed right-4 top-4 flex size-9 items-center justify-center rounded-full bg-card/90 text-foreground/70 shadow-md",
           "transition-all duration-300 ease-[cubic-bezier(0.175,0.885,0.32,1.275)] hover:bg-card hover:text-foreground",
           !isOpen && "pointer-events-none",
         )}
@@ -969,7 +969,7 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
                   ? "transform 0.15s ease-out, opacity 0.15s ease-out"
                   : "transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease-out",
               }}
-              className="border border-border border-b-0 bg-surface/95 backdrop-blur-xl rounded-t-2xl px-3 pt-2.5 pb-1 flex items-start gap-2.5 overflow-x-auto prompt-scrollbar"
+              className="border border-border border-b-0 bg-surface/95 rounded-t-2xl px-3 pt-2.5 pb-1 flex items-start gap-2.5 overflow-x-auto prompt-scrollbar"
             >
               {attachments.map((attachment, index) => (
                 <AttachmentThumb
@@ -1003,7 +1003,7 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
               overflow: expanded ? "visible" : "hidden",
             }}
             className={cn(
-              "relative w-full border border-border bg-surface/95 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] focus-within:border-border hover:border-border z-10 group",
+              "relative w-full border border-border bg-surface/95 shadow-[0_20px_50px_rgba(0,0,0,0.6)] focus-within:border-border hover:border-border z-10 group",
               expanded ? "cursor-text" : "cursor-default",
             )}
           >
@@ -1140,7 +1140,7 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
                 <div
                   style={{ transformOrigin: "bottom left" }}
                   className={cn(
-                    "absolute bottom-full left-0 mb-2.5 z-50 w-64 rounded-xl border border-border bg-surface/95 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.8)] backdrop-blur-2xl flex flex-col gap-1 transition-all duration-200 cursor-default",
+                    "absolute bottom-full left-0 mb-2.5 z-50 w-64 rounded-xl border border-border bg-surface/95 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.8)] flex flex-col gap-1 transition-all duration-200 cursor-default",
                     isModelSelectOpen
                       ? "opacity-100 scale-100 translate-y-0 pointer-events-auto"
                       : "opacity-0 scale-95 translate-y-2 pointer-events-none",

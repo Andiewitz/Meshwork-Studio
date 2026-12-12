@@ -92,7 +92,9 @@ interface CollaboratorCursorsProps {
   collaborators: PresenceUser[];
 }
 
-export function CollaboratorCursors({ collaborators }: CollaboratorCursorsProps) {
+export function CollaboratorCursors({
+  collaborators,
+}: CollaboratorCursorsProps) {
   if (collaborators.length === 0) return null;
 
   return (
@@ -111,14 +113,19 @@ interface PresenceIndicatorProps {
   isConnected: boolean;
 }
 
-export function PresenceIndicator({ collaborators, isConnected }: PresenceIndicatorProps) {
+export function PresenceIndicator({
+  collaborators,
+  isConnected,
+}: PresenceIndicatorProps) {
   if (!isConnected && collaborators.length === 0) return null;
 
   return (
-    <div className="flex items-center gap-1.5 px-3 py-1.5 glass-card rounded-full">
+    <div className="paper flex items-center gap-1.5 px-3 py-1.5 rounded-full">
       <div
         className={`w-1.5 h-1.5 rounded-full ${
-          isConnected ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)]" : "bg-red-400"
+          isConnected
+            ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)]"
+            : "bg-red-400"
         }`}
       />
       <div className="flex -space-x-1.5">

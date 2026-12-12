@@ -63,3 +63,53 @@
 .tip {
   border-radius: var(--r-sm);
 }
+
+/* Commit 5 shell (R-16, H2): paper surfaces and flow overrides.
+   The RF controls/minimap lost their !bg/!backdrop utilities in
+   Workspace.tsx; these rules give them the paper recipe instead. */
+.workspace-flow-controls,
+.workspace-minimap {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  ) !important;
+  border: 1.5px solid var(--paper-line) !important;
+  box-shadow: var(--e-sheet) !important;
+  color: var(--ink) !important;
+}
+.workspace-flow-controls button {
+  background: transparent !important;
+  border-color: var(--hairline) !important;
+  color: var(--ink-soft, var(--ink));
+}
+.workspace-flow-controls button:hover {
+  background: var(--paper-hover-bot) !important;
+}
+.workspace-flow-controls button svg {
+  fill: var(--ink) !important;
+}
+.workspace-minimap .react-flow__minimap-mask {
+  fill: color-mix(in oklab, var(--paper-line), transparent 55%) !important;
+}
+/* Plain-page ground (404): board material behind the paper sheet. */
+.sketch-ground {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--board-top),
+    var(--board-bot)
+  );
+}
+/* Inspector sheet (R-16): the tape sits above the top edge (Sketch -9px)
+   and above the scrolling content (z-index 4), so it reads as tape on a
+   sheet. The panel runs full height, so -9px clips against the window
+   edge; use +3px inside but raised so the scroll pane cannot cover it. */
+.workspace-properties-frame.sheet::before,
+.workspace-properties-frame.sheet::after {
+  top: 3px;
+  z-index: 6;
+}
+.workspace-properties-frame > div {
+  position: relative;
+  z-index: 1;
+}

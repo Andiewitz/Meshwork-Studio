@@ -51,7 +51,7 @@ export function WorkspaceSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="workspace-dialog max-w-[480px] w-full ws-option backdrop-blur-2xl border ws-border shadow-[0_32px_64px_rgba(0,0,0,0.7)] rounded-2xl ws-ink p-6 space-y-4">
+      <DialogContent className="paper workspace-dialog max-w-[480px] w-full ws-option border ws-border shadow-[0_32px_64px_rgba(0,0,0,0.7)] rounded-2xl ws-ink p-6 space-y-4">
         <DialogHeader className="border-b ws-border pb-3">
           <DialogTitle className="text-[15px] font-bold uppercase tracking-wider flex items-center gap-2">
             <Settings className="w-4 h-4 ws-muted" />

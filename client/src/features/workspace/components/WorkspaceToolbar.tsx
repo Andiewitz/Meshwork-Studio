@@ -80,13 +80,13 @@ export function WorkspaceToolbar({
     <Panel
       position="bottom-center"
       className={`mb-6 z-40 max-w-[calc(100%-2rem)] ${chatOffset ? "workspace-toolbar-chat-open" : ""} ${chatOffset && chatExpanded ? "workspace-toolbar-chat-expanded" : ""}`}
-      style={chatOffset ? { left: `calc(50% + ${chatOffset / 2}px)` } : undefined}
+      style={
+        chatOffset ? { left: `calc(50% + ${chatOffset / 2}px)` } : undefined
+      }
     >
       <motion.div
-        initial={{ opacity: 0, y: 30, filter: "blur(10px)" }}
-        animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-        className="workspace-toolbar flex items-center overflow-x-auto rounded-2xl p-1 gap-0.5 border ws-border select-none"
+        className="paper workspace-toolbar flex items-center overflow-x-auto rounded-2xl p-1 gap-0.5 border ws-border select-none"
       >
         {/* Select Tool */}
         <Tooltip>
@@ -177,7 +177,7 @@ export function WorkspaceToolbar({
             <TooltipContent side="top">Connection Style</TooltipContent>
           </Tooltip>
           <PopoverContent
-            className="workspace-popover w-64 max-h-[min(70vh,560px)] overflow-y-auto p-3 ws-option backdrop-blur-2xl border ws-border rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_16px_48px_rgba(0,0,0,0.8)] z-[150] space-y-3.5 ws-ink"
+            className="paper workspace-popover w-64 max-h-[min(70vh,560px)] overflow-y-auto p-3 ws-option border ws-border rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_16px_48px_rgba(0,0,0,0.8)] z-[150] space-y-3.5 ws-ink"
             side="top"
             align="center"
             sideOffset={14}

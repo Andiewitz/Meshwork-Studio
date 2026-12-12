@@ -140,7 +140,7 @@ export function CookieBanner() {
           aria-modal="false"
         >
           {/* Main Square Banner Container with Sharp Edges */}
-          <div className="w-full bg-surface/95 backdrop-blur-2xl border-t border-border shadow-[0_-10px_35px_rgba(0,0,0,0.9)] rounded-none text-foreground">
+          <div className="paper w-full bg-surface border-t border-[var(--paper-line)] shadow-[0_-10px_35px_rgba(0,0,0,0.9)] rounded-none text-foreground">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-5">
               {/* Header & Status Indicator */}
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3 border-b border-border">

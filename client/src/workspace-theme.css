@@ -20,8 +20,7 @@
   --editor-muted: #596777;
 }
 :root[data-theme] .workspace-editor-shell .workspace-header,
-:root[data-theme] .workspace-editor-shell .workspace-editor-body,
-:root[data-theme] .workspace-editor-shell .workspace-properties-frame {
+:root[data-theme] .workspace-editor-shell .workspace-editor-body {
   background: var(--editor-shell);
 }
 .workspace-editor-shell .workspace-header {
@@ -49,33 +48,27 @@
   gap: 2px;
   min-height: 42px;
   padding: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 16px;
-  background: #202020;
-  box-shadow:
-    0 8px 24px #0004,
-    inset 0 1px 0 #ffffff12;
-}
-@supports (backdrop-filter: blur(1px)) {
-  .workspace-floating-group {
-    background: rgba(40, 40, 40, 0.76);
-    backdrop-filter: blur(20px) grayscale(100%) brightness(0.55);
-  }
+  border: 1.5px solid var(--paper-line);
+  border-radius: var(--r-md);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  box-shadow: var(--e-sheet);
 }
 :root[data-theme="light"] .workspace-floating-group {
-  background: rgba(250, 250, 250, 0.9);
-  border-color: #0002;
-  box-shadow:
-    0 6px 20px #0002,
-    inset 0 1px 0 #fff;
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  border-color: var(--paper-line);
+  box-shadow: var(--e-sheet);
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .workspace-floating-group {
-    background: #202020;
-    backdrop-filter: none;
-  }
-  :root[data-theme="light"] .workspace-floating-group {
-    background: #fff;
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
@@ -383,57 +376,9 @@
   font-size: 12px;
   font-weight: 400;
 }
-@supports (
-  (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
-) {
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   .workspace-assistant,
   .assistant-minimized {
-    background:
-      linear-gradient(
-        145deg,
-        rgba(255, 255, 255, 0.08),
-        rgba(255, 255, 255, 0.015) 42%,
-        rgba(255, 255, 255, 0.035)
-      ),
-      rgba(76, 76, 76, 0.32);
-    -webkit-backdrop-filter: blur(22px) grayscale(100%) brightness(0.36);
-    backdrop-filter: blur(22px) grayscale(100%) brightness(0.36);
-    border-color: rgba(255, 255, 255, 0.24);
-    box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.18),
-      inset 1px 0 0 rgba(255, 255, 255, 0.07),
-      0 16px 42px rgba(0, 0, 0, 0.28);
-  }
-  :root[data-theme="light"] .workspace-assistant,
-  :root[data-theme="light"] .assistant-minimized {
-    background:
-      linear-gradient(
-        145deg,
-        rgba(255, 255, 255, 0.35),
-        rgba(255, 255, 255, 0.03) 45%
-      ),
-      rgba(250, 250, 250, 0.74);
-    -webkit-backdrop-filter: blur(22px) grayscale(100%) brightness(1.05);
-    backdrop-filter: blur(22px) grayscale(100%) brightness(1.05);
-    border-color: rgba(75, 75, 75, 0.2);
-  }
-}
-@media (prefers-contrast: more) {
-  .workspace-assistant,
-  .assistant-minimized,
-  :root[data-theme="light"] .workspace-assistant,
-  :root[data-theme="light"] .assistant-minimized {
-    background: var(--editor-panel);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .workspace-assistant,
-  .assistant-minimized,
-  :root[data-theme="light"] .workspace-assistant,
-  :root[data-theme="light"] .assistant-minimized {
-    background: var(--editor-panel);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -743,16 +688,20 @@
     0 8px 24px #0004,
     inset 0 1px 0 #ffffff12;
 }
+.workspace-editor-shell .workspace-toolbar {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  border-color: var(--paper-line);
+  box-shadow: var(--e-sheet);
+}
 :root[data-theme="light"] .workspace-editor-shell .workspace-toolbar {
   background: rgba(250, 250, 250, 0.94);
   box-shadow:
     0 6px 20px #0002,
     inset 0 1px 0 #fff;
-}
-@supports (backdrop-filter: blur(1px)) {
-  :root[data-theme] .workspace-editor-shell .workspace-toolbar {
-    backdrop-filter: blur(20px) grayscale(100%);
-  }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root[data-theme] .workspace-editor-shell .workspace-toolbar {

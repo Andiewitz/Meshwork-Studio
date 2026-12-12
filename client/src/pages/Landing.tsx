@@ -988,7 +988,7 @@ const Home = () => {
 
   const DocsSidebar = () => (
     <div className="w-full h-full flex flex-col bg-background border-r border-border">
-      <div className="p-4 sticky top-0 bg-background/95 backdrop-blur-xl z-10 border-b border-border">
+      <div className="paper p-4 sticky top-0 bg-background z-10 border-b border-[var(--paper-line)]">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -1088,7 +1088,7 @@ const Home = () => {
           className={cn(
             "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
             scrolled
-              ? "bg-background/95 backdrop-blur-xl border-b border-border shadow-[0_4px_30px_rgba(0,0,0,0.5)]"
+              ? "paper bg-background border-b border-[var(--paper-line)] shadow-[0_4px_30px_rgba(0,0,0,0.5)]"
               : "bg-transparent border-b border-transparent shadow-none",
           )}
         >
@@ -1271,7 +1271,7 @@ const Home = () => {
                   </Button>
                 </SheetTrigger>
                 <SheetContent
-                  className="bg-background/95 backdrop-blur-2xl border-l border-border w-full text-foreground gap-0 p-0"
+                  className="bg-background/95 border-l border-border w-full text-foreground gap-0 p-0"
                   showClose={false}
                 >
                   <div className="flex h-16 items-center justify-between border-b border-border px-6">
@@ -1390,7 +1390,7 @@ const Home = () => {
             className="min-h-screen bg-background flex flex-col"
           >
             {/* Docs Top Bar: Exit Button on left, beside Logo */}
-            <header className="h-16 border-b border-border bg-background/95 backdrop-blur-xl px-6 flex items-center justify-between sticky top-0 z-50">
+            <header className="paper h-16 border-b border-[var(--paper-line)] bg-background px-6 flex items-center justify-between sticky top-0 z-50">
               <div className="flex items-center gap-4">
                 {/* EXIT BUTTON */}
                 <button

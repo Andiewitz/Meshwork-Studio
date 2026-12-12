@@ -1722,7 +1722,7 @@ function WorkspaceView() {
             >
               <Controls
                 position="bottom-left"
-                className={`workspace-flow-controls !bg-[#161616]/90 !backdrop-blur-2xl !border-white/[0.06] !text-white/50 !shadow-[0_8px_40px_rgba(0,0,0,0.7)] !rounded-2xl overflow-hidden !m-6 [&_button]:!bg-transparent [&_button]:!border-white/[0.05] [&_button]:hover:!bg-white/10 [&_button_svg]:!fill-white/70 ${isSidebarOpen && canEdit && !isChatCollapsed ? "workspace-controls-chat-open" : ""}`}
+                className={`paper workspace-flow-controls overflow-hidden !m-6 !rounded-2xl ${isSidebarOpen && canEdit && !isChatCollapsed ? "workspace-controls-chat-open" : ""}`}
                 style={{
                   left:
                     isSidebarOpen && canEdit && !isChatCollapsed
@@ -1734,7 +1734,7 @@ function WorkspaceView() {
                 position="bottom-right"
                 pannable
                 zoomable
-                className="workspace-minimap !bg-[#161616]/90 !backdrop-blur-2xl !border-white/[0.06] !shadow-[0_8px_40px_rgba(0,0,0,0.7)] !rounded-2xl !mr-6 !mb-6 overflow-hidden [&_.react-flow__minimap-mask]:!fill-white/80"
+                className="paper workspace-minimap !mr-6 !mb-6 overflow-hidden !rounded-2xl"
               />
               {/* Sketch board dot grid (R-5) replaces the RF Background layer. */}
 
@@ -1744,8 +1744,8 @@ function WorkspaceView() {
               {menu && (
                 <motion.div
                   ref={menuRef}
-                  initial={{ opacity: 0, scale: 0.95, filter: "blur(4px)" }}
-                  animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
                   transition={{ type: "spring", damping: 20, stiffness: 300 }}
                   style={{
                     top: Math.max(
@@ -1762,7 +1762,7 @@ function WorkspaceView() {
                       Math.min(menu.left, window.innerWidth - 216),
                     ),
                   }}
-                  className="workspace-popover fixed rounded-xl py-1.5 z-[100] min-w-[200px] max-h-[min(28rem,75vh)] overflow-y-auto ws-option backdrop-blur-2xl border ws-border shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_16px_48px_rgba(0,0,0,0.8)]"
+                  className="paper workspace-popover fixed rounded-xl py-1.5 z-[100] min-w-[200px] max-h-[min(28rem,75vh)] overflow-y-auto ws-option border ws-border shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_16px_48px_rgba(0,0,0,0.8)]"
                   onClick={() => setMenu(null)}
                 >
                   {menu.type === "node" ? (
@@ -2307,7 +2307,7 @@ function JenkosZoneOverlay() {
           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
           className="absolute inset-0"
         >
-          <div className="absolute inset-0 border border-white/10 bg-white/[0.02] backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.5),inset_0_0_0_1px_rgba(255,255,255,0.05)] overflow-hidden">
+          <div className="paper absolute inset-0 overflow-hidden">
             {/* Scanning Laser */}
             <motion.div
               className="absolute left-0 right-0 h-[1px] bg-white shadow-[0_0_16px_2px_rgba(255,255,255,0.6)]"

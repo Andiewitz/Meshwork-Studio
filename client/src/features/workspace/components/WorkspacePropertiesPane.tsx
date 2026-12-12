@@ -20,11 +20,11 @@ export function WorkspacePropertiesPane(props: PropertiesSidebarProps) {
           animate={{ opacity: 1, width: 320 }}
           exit={{ opacity: 0, width: 0 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="workspace-properties-frame max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:max-w-[85vw] h-full min-h-0 overflow-hidden border-l border-t ws-border bg-[#111114] shrink-0"
+          className="sheet paper workspace-properties-frame max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:max-w-[85vw] h-full min-h-0 border-l border-t ws-border shrink-0"
         >
           <div
             className="h-full overflow-y-auto"
-            style={{ scrollbarWidth: "none" }}
+            style={{ scrollbarWidth: "none", borderRadius: "inherit" }}
           >
             <PropertiesSidebar {...props} />
           </div>

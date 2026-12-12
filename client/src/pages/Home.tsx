@@ -232,7 +232,7 @@ export default function Home() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-            className="home-projects w-full dashboard-projects-surface backdrop-blur-2xl border dashboard-border rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col min-h-[480px] max-h-[600px]"
+            className="home-projects w-full dashboard-projects-surface border dashboard-border rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col min-h-[480px] max-h-[600px]"
           >
             {/* Header / Tabs */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b dashboard-border mb-3">

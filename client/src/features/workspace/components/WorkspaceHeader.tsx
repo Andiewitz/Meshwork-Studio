@@ -375,7 +375,7 @@ export function WorkspaceHeader({
                   </button>
                 </PopoverTrigger>
                 <PopoverContent
-                  className="workspace-popover w-60 p-3 ws-option backdrop-blur-2xl border ws-border rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_20px_48px_rgba(0,0,0,0.8)] z-[300] space-y-3"
+                  className="paper workspace-popover w-60 p-3 ws-option border ws-border rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_20px_48px_rgba(0,0,0,0.8)] z-[300] space-y-3"
                   side="right"
                   align="start"
                   sideOffset={8}

@@ -2,38 +2,40 @@
 .dashboard-shell,
 .create-workspace-dialog,
 .dashboard-workspace-menu {
-  --dashboard-ground: #09090b;
-  --dashboard-content: #0c0d14;
-  --dashboard-home: #0a0c16;
-  --dashboard-panel: #14151d;
-  --dashboard-popover: #1d1e25;
-  --dashboard-ink: #f5f5f7;
-  --dashboard-secondary: #b5b7c0;
-  --dashboard-muted: #9699a5;
-  --dashboard-line: #32343e;
-  --dashboard-tint: rgba(255, 255, 255, 0.06);
-  --dashboard-hover: rgba(255, 255, 255, 0.1);
-  --dashboard-primary: #fff;
-  --dashboard-primary-ink: #15161b;
-  --dashboard-preview: #11141c;
+  /* Sketch paper mapping (task 5.2): dashboard roles now read the brief's
+     paper tokens. Kept class hooks; values follow [data-theme]. */
+  --dashboard-ground: var(--board-bot);
+  --dashboard-content: var(--paper-bot);
+  --dashboard-home: var(--paper-bot);
+  --dashboard-panel: var(--paper-top);
+  --dashboard-popover: var(--paper-top);
+  --dashboard-ink: var(--ink);
+  --dashboard-secondary: color-mix(in oklab, var(--ink), var(--paper-top) 32%);
+  --dashboard-muted: var(--ink-off);
+  --dashboard-line: var(--hairline);
+  --dashboard-tint: var(--well);
+  --dashboard-hover: var(--paper-hover-bot);
+  --dashboard-primary: var(--ink);
+  --dashboard-primary-ink: var(--ink-inverse);
+  --dashboard-preview: var(--well);
   color: var(--dashboard-ink);
 }
 :root[data-theme="light"]
   :is(.dashboard-shell, .create-workspace-dialog, .dashboard-workspace-menu) {
-  --dashboard-ground: #eef1f5;
-  --dashboard-content: #fff;
-  --dashboard-home: #f5f7fb;
-  --dashboard-panel: #fff;
-  --dashboard-popover: #fff;
-  --dashboard-ink: #212936;
-  --dashboard-secondary: #505d6d;
-  --dashboard-muted: #667383;
-  --dashboard-line: #d9dfe7;
-  --dashboard-tint: #eef1f5;
-  --dashboard-hover: #e2e9f2;
-  --dashboard-primary: #263b59;
-  --dashboard-primary-ink: #fff;
-  --dashboard-preview: #edf2f8;
+  --dashboard-ground: var(--board-bot);
+  --dashboard-content: var(--paper-bot);
+  --dashboard-home: var(--paper-bot);
+  --dashboard-panel: var(--paper-top);
+  --dashboard-popover: var(--paper-top);
+  --dashboard-ink: var(--ink);
+  --dashboard-secondary: color-mix(in oklab, var(--ink), var(--paper-top) 32%);
+  --dashboard-muted: var(--ink-off);
+  --dashboard-line: var(--hairline);
+  --dashboard-tint: var(--well);
+  --dashboard-hover: var(--paper-hover-bot);
+  --dashboard-primary: var(--ink);
+  --dashboard-primary-ink: var(--ink-inverse);
+  --dashboard-preview: var(--well);
 }
 .dashboard-ground {
   background: var(--dashboard-ground);

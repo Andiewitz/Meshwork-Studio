@@ -262,7 +262,7 @@ export function WorkspaceCard({
 
             {/* Shared badge */}
             {isShared && (
-              <div className="workspace-shared-badge absolute top-3 left-3 z-20 flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 backdrop-blur-sm">
+              <div className="paper workspace-shared-badge absolute top-3 left-3 z-20 flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30">
                 <UserGroupIcon className="w-3 h-3 text-blue-400" />
                 <span className="text-[9px] font-bold text-blue-400 uppercase tracking-widest">
                   Shared
@@ -273,7 +273,7 @@ export function WorkspaceCard({
             {(canvasCopyPending || canvasCopyFailed) && (
               <div
                 className={cn(
-                  "absolute bottom-3 left-3 z-20 flex items-center gap-1 px-2 py-0.5 rounded-full border backdrop-blur-sm",
+                  "paper absolute bottom-3 left-3 z-20 flex items-center gap-1 px-2 py-0.5 rounded-full border",
                   canvasCopyFailed
                     ? "workspace-copy-failed bg-red-500/20 border-red-400/30 text-red-300"
                     : "workspace-copy-pending bg-amber-500/20 border-amber-300/30 text-amber-200",

@@ -33,7 +33,7 @@ export function MobileGate() {
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.2 }}
-        className="relative w-full max-w-sm rounded-xl border border-border bg-foreground/[0.03] p-7 text-center backdrop-blur-2xl shadow-2xl flex flex-col items-center"
+        className="paper relative w-full max-w-sm rounded-xl border border-[var(--paper-line)] bg-foreground/[0.03] p-7 text-center shadow-2xl flex flex-col items-center"
       >
         {/* Logo & Spinner */}
         <div className="relative mb-5 flex items-center justify-center">
