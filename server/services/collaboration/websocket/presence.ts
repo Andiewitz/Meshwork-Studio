@@ -289,6 +289,11 @@ async function broadcastToRoom(
         continue;
       if (!allowed.has(user.userId))
         user.ws.close(WS_CLOSE_FORBIDDEN, "forbidden");
+      else if (
+        user.ws.bufferedAmount + Buffer.byteLength(payload) >
+        8 * 1024 * 1024
+      )
+        user.ws.close(1013, "Slow connection; reconnect");
       else user.ws.send(payload);
     }
   } catch (error) {
@@ -376,7 +381,10 @@ export function initializeWebSocket(
   roomBatchPermissionCheck = permissions.canAccessMany;
   // SECURITY: noServer mode — the HTTP 'upgrade' event is authenticated
   // BEFORE any socket is accepted. Anonymous sockets never exist.
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: 6 * 1024 * 1024,
+  });
 
   httpServer.on(
     "upgrade",
@@ -533,11 +541,9 @@ export function initializeWebSocket(
       auth.lastValidatedAt = Date.now();
     }, SESSION_REVALIDATE_MS);
 
-    const handleMessage = async (raw: RawData) => {
+    const handleMessage = async (msg: ClientMessage) => {
       if (ws.readyState !== WebSocket.OPEN) return;
       try {
-        const msg: ClientMessage = JSON.parse(raw.toString());
-
         switch (msg.type) {
           case "join": {
             if (!msg.workspaceId) {
@@ -771,16 +777,50 @@ export function initializeWebSocket(
     };
     let incoming = Promise.resolve();
     let pendingIncoming = 0;
-    ws.on("message", (raw) => {
+    let queuedBytes = 0;
+    let cursor: { msg: ClientMessage; bytes: number } | undefined;
+    ws.on("message", (raw: RawData) => {
+      if (ws.readyState !== WebSocket.OPEN) return;
+      const text = raw.toString();
+      const bytes = Buffer.byteLength(text);
+      let msg: ClientMessage;
+      try {
+        msg = JSON.parse(text);
+        if (!msg || typeof msg.type !== "string") throw Error();
+      } catch {
+        sendWsError(ws, "VALIDATION_FAILED", "Invalid message", requestId);
+        return;
+      }
+      if (queuedBytes + bytes > 8 * 1024 * 1024) {
+        ws.close(1013, "Queue full; reconnect");
+        return;
+      }
+      // Only consecutive positions can supersede one another. Edits and room
+      // changes form ordering barriers and still use the same permission checks.
+      if (msg.type === "cursor" && cursor) {
+        queuedBytes += bytes - cursor.bytes;
+        cursor.msg = msg;
+        cursor.bytes = bytes;
+        return;
+      }
       if (pendingIncoming >= MAX_PENDING_MESSAGES) {
         ws.close(1013, "Too many messages; reconnect");
         return;
       }
+      const slot = { msg, bytes };
+      cursor = msg.type === "cursor" ? slot : undefined;
       pendingIncoming++;
+      queuedBytes += bytes;
       incoming = incoming
-        .then(() => handleMessage(raw))
+        .then(async () => {
+          if (cursor === slot)
+            await new Promise((resolve) => setTimeout(resolve, 16));
+          if (cursor === slot) cursor = undefined;
+          await handleMessage(slot.msg);
+        })
         .finally(() => {
           pendingIncoming--;
+          queuedBytes -= slot.bytes;
         });
     });
 

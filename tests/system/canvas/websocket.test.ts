@@ -246,6 +246,13 @@ describe("canvas + websocket e2e", () => {
     expect(msg.nodeX).toBe(50);
     expect((await sibling).nodeX).toBe(50);
 
+    const finalPosition = nextMessage(
+      bobWs,
+      (m) => m.type === "cursor" && m.x === 199,
+    );
+    for (let i = 0; i < 200; i++)
+      aliceWs.send(JSON.stringify({ type: "cursor", x: i, y: 1 }));
+    expect((await finalPosition).x).toBe(199);
     aliceWs.close();
     bobWs.close();
   }, 20_000);
