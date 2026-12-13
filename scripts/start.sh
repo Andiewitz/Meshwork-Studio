@@ -88,38 +88,45 @@ REMOTE_APP_DIR="$(REMOTE_APP_DIR="${REMOTE_APP_DIR:-}" ec2_remote_dir "$SSH_KEY"
 tui_ok "Remote app dir: $REMOTE_APP_DIR"
 
 # ── [3/5] Push current dist (no build) ──────────────────────────────────────
+REMOTE_STAGE="-"
 if [[ "$NO_PUSH" == false ]]; then
   tui_step "3/5" "Pushing current dist/ (no build)..."
-  ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" "mkdir -p '$REMOTE_APP_DIR/dist.new'"
+  REMOTE_STAGE="$(ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" "mktemp -d '$REMOTE_APP_DIR/.start-stage.XXXXXXXX'" | tail -n 1)"
   if command -v rsync &>/dev/null; then
     rsync -avz --delete --info=progress2 \
       -e "ssh -i '$SSH_KEY' -o StrictHostKeyChecking=accept-new" \
-      "$REPO_DIR/dist/" "$SSH_USER@$HOST_TARGET:$REMOTE_APP_DIR/dist.new/" \
+      "$REPO_DIR/dist/" "$SSH_USER@$HOST_TARGET:$REMOTE_STAGE/" \
       | stdbuf -o0 tr '\r' '\n' | tail -3
   else
     tui_info "rsync missing — tar-stream fallback..."
     tar -czf - -C "$REPO_DIR/dist" . \
-      | ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" "tar -xzf - -C '$REMOTE_APP_DIR/dist.new'"
+      | ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" "tar -xzf - -C '$REMOTE_STAGE'"
   fi
   tui_ok "Upload complete."
-  ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" bash -s "$REMOTE_APP_DIR" <<'REMOTE_SWAP'
-    set -euo pipefail
-    TARGET_DIR="$1"
-    if [ -d "$TARGET_DIR/dist" ]; then
-      rm -rf "$TARGET_DIR/dist.old" 2>/dev/null || true
-      mv "$TARGET_DIR/dist" "$TARGET_DIR/dist.old"
-    fi
-    mv "$TARGET_DIR/dist.new" "$TARGET_DIR/dist"
-REMOTE_SWAP
-  tui_ok "Swapped dist.new → dist (old kept as dist.old)."
 else
   tui_step "3/5" "Skipped dist push (--no-push)."
 fi
 
 # ── [4/5] Start services ────────────────────────────────────────────────────
 tui_step "4/5" "Starting Docker / nginx / PM2..."
-ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" bash <<'REMOTE_START'
-  set -e
+ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" bash -s "$REMOTE_APP_DIR" "$REMOTE_STAGE" <<'REMOTE_START'
+  set -euo pipefail
+  TARGET_DIR="$1"
+  STAGED_DIR="$2"
+  exec 9>"$TARGET_DIR/.backup.lock"
+  if ! flock -n 9; then
+    echo "Backup or deployment is in progress; host start aborted." >&2
+    exit 1
+  fi
+  if [ "$STAGED_DIR" != "-" ]; then
+    [ -f "$STAGED_DIR/index.cjs" ] || { echo "Staged build is incomplete" >&2; exit 1; }
+    if [ -d "$TARGET_DIR/dist" ]; then
+      rm -rf "$TARGET_DIR/dist.old"
+      mv "$TARGET_DIR/dist" "$TARGET_DIR/dist.old"
+    fi
+    mv "$STAGED_DIR" "$TARGET_DIR/dist"
+    echo "  ✓ Swapped staged build; previous build is dist.old"
+  fi
   if systemctl is-active --quiet docker; then echo "  ✓ Docker active";
   else echo "  ⚡ Starting Docker..."; sudo systemctl start docker; fi
 

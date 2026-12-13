@@ -44,9 +44,11 @@ To see what the scripts accept without connecting or changing anything, run:
 
 `./scripts/start.sh` does **not** build. Without `--no-push`, it uploads your
 local `dist/` and replaces the host's `dist/`, keeping the former directory as
-`dist.old`. This can put older code live. The upload and swap do not acquire the
-backup lock, so do not run them during an offline backup. `--no-push` avoids the
-upload but still restarts services; do not use it during backup maintenance.
+`dist.old`. This can put older code live. The upload uses a unique staging directory. The swap and service restarts hold
+the backup lock; `--no-push` also holds it while restarting services. If a
+backup or another supported activation holds the lock, start fails rather than
+interrupting it. A failed or interrupted upload may leave a `.start-stage.*`
+directory on the host; inspect it before removing it.
 
 The script attempts to start the instance, Docker containers (packaged services),
 NGINX (the web proxy), and PM2 processes (the managed application processes),
