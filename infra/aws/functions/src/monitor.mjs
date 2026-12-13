@@ -79,7 +79,8 @@ export function makeMonitor({
         const manifest = JSON.parse(await object.Body.transformToString());
         const names = new Set(manifest.files?.map((f) => f.name));
         if (
-          manifest.version !== 2 ||
+          ![2,3].includes(manifest.version) ||
+          (manifest.version===3 && (!names.has("objects.ndjson") || !Number.isSafeInteger(manifest.objectCount) || !manifest.captureStartedAt)) ||
           ![
             "auth.dump",
             "workspace.dump",
