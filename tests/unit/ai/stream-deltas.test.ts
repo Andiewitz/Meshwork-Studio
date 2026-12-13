@@ -35,3 +35,14 @@ it("preserves tool-only deltas", async () => {
   expect((await result.next()).value).toEqual({ tool_calls: [{ index: 0 }] });
   expect((await result.next()).done).toBe(true);
 });
+
+it("parses multiline SSE events, CRLF and split UTF-8", async () => {
+  const body = source(
+    'data: {"type":"content_block_delta",\r\n' +
+      'data: "delta":{"text":"héllo"}}\r\n\r\n' +
+      'data: {"type":"message_stop"}\r\n\r\n',
+  );
+  const result = sseDeltas(body, "anthropic");
+  expect((await result.next()).value).toEqual({ content: "héllo" });
+  expect((await result.next()).done).toBe(true);
+});

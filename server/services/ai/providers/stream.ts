@@ -30,16 +30,23 @@ export async function* sseDeltas(
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let dataLines: string[] = [];
   try {
     while (true) {
       const { value, done } = await reader.read();
       buffer += decoder.decode(value, { stream: !done });
       const lines = buffer.split("\n");
       buffer = done ? "" : lines.pop()!;
-      for (const line of lines) {
-        if (!line.startsWith("data:")) continue;
-        const data = line.slice(5).trim();
-        if (!data) continue;
+      for (const rawLine of lines) {
+        const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
+        if (line.startsWith("data:")) {
+          const field = line.slice(5);
+          dataLines.push(field.startsWith(" ") ? field.slice(1) : field);
+          continue;
+        }
+        if (line !== "" || dataLines.length === 0) continue;
+        const data = dataLines.join("\n");
+        dataLines = [];
         if (data === "[DONE]") throw Error("Missing provider completion");
         const frame = JSON.parse(data);
         if (frame.error || frame.type === "error")
