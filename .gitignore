@@ -94,3 +94,4 @@ server/services/*/.env
 !*.tfvars.example
 infra/aws/.build/
 .backup.lock
+inventory-*.json

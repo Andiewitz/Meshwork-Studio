@@ -179,3 +179,7 @@ Run commands from the repository root unless stated otherwise. Use the [CI envir
 ### Replacement API compatibility
 
 Both POST import-canvas and POST duplicate-canvas take a numeric baseRevision for the destination. Omission means revision zero and only permits an initial write. Preserve the local draft and reload on HTTP 409. Direct copies accept an Idempotency-Key header of 1–128 letters, digits, hyphens or underscores. Reuse the key and original revision only for the same request. Workspace duplication already assigns a stable destination and reserves the copy before returning.
+
+### Offline storage maintenance
+
+Run `npx tsx scripts/canvas-cleanup.ts` for a private inventory. Review reservations against SQL jobs. Investigate abandoned reservations separately. The tool preserves pending references indefinitely. Require dedicated canvas storage and independent backups. After a successful isolated drill and at least seven days, stop all writers during an exclusive maintenance window. Set BACKUP_WRITERS_STOPPED=1, VERIFIED_DRILL_ID to the evidence ID, REVIEWED_INVENTORY to the prior report path and CANVAS_CLEANUP=apply for one invocation. The tool trusts the operator's maintenance and drill attestations. It intersects the two scans and rechecks each workspace before deleting up to 100 candidates. Preserve logs and repeat the read drill before resuming writes.
