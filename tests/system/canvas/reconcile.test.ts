@@ -58,6 +58,84 @@ afterAll(async () => {
   client.destroy();
   await database.end();
 });
+it("reconciles only offline, preserves active copies, and lets deletion finish", async () => {
+  const workspaceId = "fixture",
+    pk = "ws#" + workspaceId,
+    copy = "copy#workspace:" + workspaceId,
+    upload = "plan-upload#crashed";
+  for (const item of [
+    { pk, sk: copy, status: "pending", sourceId: "source" },
+    { pk, sk: upload, started: 1 },
+  ])
+    await doc.send(new PutCommand({ TableName: table, Item: item }));
+  const common = { doc, database, table, workspaceId };
+  await expect(
+    reconcileCanvasReservations({
+      ...common,
+      apply: true,
+      writersStopped: false,
+      uploadsSettled: true,
+    }),
+  ).rejects.toThrow("Stop all writers");
+  await database.query("INSERT INTO workspaces(id) VALUES ($1)", [workspaceId]);
+  expect(
+    (
+      await reconcileCanvasReservations({
+        ...common,
+        apply: false,
+        writersStopped: false,
+        uploadsSettled: false,
+      })
+    ).candidates.map((row) => row.sk),
+  ).toEqual([upload]);
+  await reconcileCanvasReservations({
+    ...common,
+    apply: true,
+    writersStopped: true,
+    uploadsSettled: true,
+  });
+  expect(
+    (
+      await doc.send(
+        new GetCommand({ TableName: table, Key: { pk, sk: copy } }),
+      )
+    ).Item,
+  ).toBeDefined();
+  await database.query("DELETE FROM workspaces WHERE id=$1", [workspaceId]);
+  await database.query(
+    "INSERT INTO workspace_outbox_events VALUES ('workspace.duplicated',$1,NULL)",
+    [{ newId: workspaceId }],
+  );
+  expect(
+    (
+      await reconcileCanvasReservations({
+        ...common,
+        apply: true,
+        writersStopped: true,
+        uploadsSettled: true,
+      })
+    ).candidates,
+  ).toEqual([]);
+  await database.query("DELETE FROM workspace_outbox_events");
+  expect(
+    (
+      await reconcileCanvasReservations({
+        ...common,
+        apply: true,
+        writersStopped: true,
+        uploadsSettled: true,
+      })
+    ).candidates.map((row) => row.sk),
+  ).toEqual([copy]);
+  expect(
+    (
+      await doc.send(
+        new GetCommand({ TableName: table, Key: { pk, sk: copy } }),
+      )
+    ).Item,
+  ).toBeUndefined();
+});
+
 it("retains an ambiguous upload until offline reconciliation allows cleanup", async () => {
   const store = new AtomicCanvasStorage(doc, table);
   await expect(
@@ -81,4 +159,37 @@ it("retains an ambiguous upload until offline reconciliation allows cleanup", as
   await expect(
     store.deleteWorkspaces(["upload-failed"]),
   ).resolves.toBeUndefined();
+});
+
+it("reconciles a copy left by a rolled-back SQL transaction", async () => {
+  const store = new AtomicCanvasStorage(doc, table);
+  await store.syncCanvas(
+    "copy-source",
+    [{ id: "node", position: { x: 0, y: 0 }, data: {} }],
+    [],
+    0,
+  );
+  await database.query("BEGIN");
+  await database.query(
+    "INSERT INTO workspaces(id) VALUES ('rolled-back-copy')",
+  );
+  await store.duplicateCanvas(
+    "copy-source",
+    "rolled-back-copy",
+    "workspace:rolled-back-copy",
+    { reserve: true },
+  );
+  await database.query("ROLLBACK");
+  const result = await reconcileCanvasReservations({
+    doc,
+    database,
+    table,
+    workspaceId: "rolled-back-copy",
+    apply: true,
+    writersStopped: true,
+    uploadsSettled: true,
+  });
+  expect(result.candidates.map((row) => row.sk)).toEqual([
+    "copy#workspace:rolled-back-copy",
+  ]);
 });

@@ -52,6 +52,18 @@ export async function reconcileCanvasReservations(options: {
         if (!Number.isSafeInteger(row.started))
           throw Error("Invalid upload reservation");
         candidates.push({ sk: row.sk, started: row.started });
+      } else if (
+        row.sk === "copy#workspace:" + workspaceId &&
+        row.status === "pending" &&
+        !protectedCopy
+      ) {
+        if (typeof row.sourceId !== "string")
+          throw Error("Invalid copy reservation");
+        candidates.push({
+          sk: row.sk,
+          sourceId: row.sourceId,
+          status: row.status,
+        });
       }
     }
     cursor = page.LastEvaluatedKey;
