@@ -13,7 +13,7 @@ Reviewed against the repository code and workflows during the backend remediatio
 
 - [Scripts](../operations/SCRIPTS.md) now explains that `start.sh` uploads a local build by default, locks its swap and restarts against backups, and requires the release readiness check to pass. The manual deployment path is distinguished from GitHub Actions.
 - [EC2 operations](../operations/EC2_OPERATIONS.md) no longer treats a recorded address or instance as proof of live infrastructure, or recommends restarting services without considering backups.
-- [CI/CD](../operations/CI_CD.md) describes the actual workflow conditions and identifies the production smoke test as non-blocking. [Service lifecycle](../operations/SERVICE_LIFECYCLE.md) distinguishes liveness, health, readiness, and optional capability checks.
+- [CI/CD](../operations/CI_CD.md) describes the push-only deployment conditions and identifies the production smoke test as non-blocking. [Service lifecycle](../operations/SERVICE_LIFECYCLE.md) distinguishes liveness, health, readiness, and optional capability checks.
 
 ## Still needs review
 

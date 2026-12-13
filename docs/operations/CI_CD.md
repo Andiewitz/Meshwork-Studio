@@ -40,14 +40,11 @@ workflow is useful evidence, not a guarantee that a deployment is healthy.
 
 ## How deployment is triggered
 
-After `CI/CD Pipeline` completes, the deployment workflows check its result,
-head branch, and source repository. A successful run with head branch `main`
-can trigger production; `develop` can trigger staging. The workflows check out
-the CI run's head SHA (the identifier of its source commit) and build the release
-from it. Their conditions do not
-explicitly filter the original event type, so do not rely on a blanket claim
-that every pull-request-triggered run is excluded: review the run's branch,
-source, and environment protections before relying on it.
+After `CI/CD Pipeline` completes, the deployment workflows require a successful
+**push** run from this repository. A run on `main` can trigger production; one
+on `develop` can trigger staging. CI runs for pull requests do not trigger these
+deployments. The workflows check out the CI run's head SHA (the identifier of
+its source commit) and build the release from it.
 
 | Environment | Workflow                | SSH secrets                                                   |
 | ----------- | ----------------------- | ------------------------------------------------------------- |

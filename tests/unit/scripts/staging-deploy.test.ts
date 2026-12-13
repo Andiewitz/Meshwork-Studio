@@ -33,3 +33,26 @@ it.each(["staging", "production"])(
     );
   },
 );
+
+it.each(["staging", "production"])(
+  "only deploys %s after a successful push from this repository",
+  (environment) => {
+    const workflow = parse(
+      readFileSync(`.github/workflows/deploy-${environment}.yml`, "utf8"),
+    );
+    const condition: string = workflow.jobs.deploy.if;
+    expect(condition).toContain("github.event.workflow_run.event == 'push'");
+    expect(condition).toContain(
+      "github.event.workflow_run.conclusion == 'success'",
+    );
+    expect(condition).toContain(
+      "github.event.workflow_run.head_repository.full_name == github.repository",
+    );
+    expect(condition).toContain(
+      `github.event.workflow_run.head_branch == '${environment === "production" ? "main" : "develop"}'`,
+    );
+    expect(workflow.jobs.deploy.steps[0].with.ref).toBe(
+      "${{ github.event.workflow_run.head_sha }}",
+    );
+  },
+);
