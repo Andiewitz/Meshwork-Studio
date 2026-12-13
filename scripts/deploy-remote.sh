@@ -50,7 +50,8 @@ if [ -f "$NGINX_TEMPLATE" ]; then
   sed "s|\${MESHWORK_WEB_ROOT}|$WEB_ROOT|g" "$NGINX_TEMPLATE" \
     | sudo tee /etc/nginx/conf.d/meshwork.conf > /dev/null
   sudo rm -f /etc/nginx/conf.d/default.conf 2>/dev/null || true
-  sudo nginx -t && sudo systemctl reload nginx
+  sudo nginx -t
+  sudo systemctl reload nginx
 fi
 
 # Restart app via PM2
