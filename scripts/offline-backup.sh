@@ -5,6 +5,10 @@ if [[ "${BACKUP_MAINTENANCE_WINDOW:-}" != single-host-pm2 ]]; then
   echo "Schedule an exclusive window and set BACKUP_MAINTENANCE_WINDOW=single-host-pm2" >&2
   exit 1
 fi
+if [[ -n "${AWS_RUNTIME_PARAMETER_PATH:-}" && "${BACKUP_AWS_ENV_LOADED:-}" != 1 ]]; then
+  export BACKUP_AWS_ENV_LOADED=1 AWS_RUNTIME_REQUIRED=backup
+  exec node dist/recovery/with-aws-env.cjs "$AWS_RUNTIME_PARAMETER_PATH" /bin/bash "$0"
+fi
 exec 9>.backup.lock
 flock -n 9 || exit 1
 check_processes() {
