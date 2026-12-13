@@ -27,7 +27,7 @@ it("does not activate staged files while a backup owns the lock", async () => {
     { stdio: ["ignore", "pipe", "pipe"] },
   );
   try {
-    await once(holder.stdout!, "data");
+    await once(holder.stdout, "data");
     await expect(
       promisify(execFile)("bash", [
         "scripts/activate-release.sh",
