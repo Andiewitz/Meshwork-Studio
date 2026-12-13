@@ -6,7 +6,11 @@ import {
 } from "../db/storage";
 import { requireAuth } from "../../../auth";
 import { createChildLogger } from "@server/lib/logger";
-import { metricsRegistry } from "@server/lib/metrics";
+import {
+  metricsRegistry,
+  httpRequestsTotal,
+  aiChatRequestsTotal,
+} from "@server/lib/metrics";
 import { searchIdentityAudit } from "@server/auth/internal-client";
 import { fail } from "@server/lib/errorEnvelope";
 import { logTraceback } from "@server/lib/traceback";
@@ -65,21 +69,26 @@ export function registerMetricsRoutes(app: Express) {
       try {
         const metrics = await metricsRegistry.getMetricsAsJSON();
         const byName = new Map(metrics.map((m) => [m.name, m.values ?? []]));
+        if (
+          !byName.has(httpRequestsTotal.name) ||
+          !byName.has(aiChatRequestsTotal.name)
+        )
+          throw Error("Required metrics missing");
         const sumStatus = (prefix: string) => {
           let total = 0;
-          for (const v of byName.get("httprequests_total") ?? []) {
-            const code = (v.labels as Record<string, string>).status_code ?? "";
+          for (const v of byName.get(httpRequestsTotal.name) ?? []) {
+            const code = String(v.labels.status_code ?? "");
             if (code.startsWith(prefix)) total += v.value;
           }
           return total;
         };
         const byEndpoint = new Map<string, { count: number; errors: number }>();
-        for (const v of byName.get("httprequests_total") ?? []) {
+        for (const v of byName.get(httpRequestsTotal.name) ?? []) {
           const labels = v.labels as Record<string, string>;
           const key = `${labels.method ?? "?"} ${labels.path ?? "?"} ${labels.status_code ?? "?"}`;
           const slot = byEndpoint.get(key) ?? { count: 0, errors: 0 };
           slot.count += v.value;
-          if ((labels.status_code ?? "").startsWith("5"))
+          if (String(labels.status_code ?? "").startsWith("5"))
             slot.errors += v.value;
           byEndpoint.set(key, slot);
         }
@@ -88,7 +97,7 @@ export function registerMetricsRoutes(app: Express) {
           return vals.reduce((sum, v) => sum + v.value, 0);
         };
         res.json({
-          totalRequests: gauge("httprequests_total"),
+          totalRequests: gauge(httpRequestsTotal.name),
           requests2xx: sumStatus("2"),
           requests4xx: sumStatus("4"),
           requests5xx: sumStatus("5"),
@@ -98,7 +107,7 @@ export function registerMetricsRoutes(app: Express) {
             .slice(0, 15),
           wsConnections: gauge("websocket_connections_active"),
           wsRooms: gauge("websocket_rooms_active"),
-          aiRequests: gauge("ai_chatrequests_total"),
+          aiRequests: gauge(aiChatRequestsTotal.name),
           eventLoopLagMs: gauge("meshwork_eventloop_lag_seconds") * 1000,
           memoryMb: gauge("meshwork_process_resident_memory_bytes") / 1048576,
           startedAt: new Date(
