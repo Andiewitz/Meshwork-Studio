@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { strict as assert } from "node:assert";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtemp, readdir } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import {
@@ -70,6 +70,11 @@ const server = createServer(async (req, res) => {
     res.writeHead(403).end();
     return;
   }
+  if (req.method === "DELETE" && name.startsWith("/canvas/canvases/")) {
+    assert(objects.delete(name));
+    res.writeHead(204).end();
+    return;
+  }
   if (req.method === "PUT") {
     const parts: Buffer[] = [];
     for await (const chunk of req) parts.push(Buffer.from(chunk));
@@ -79,6 +84,24 @@ const server = createServer(async (req, res) => {
   }
   if (url.searchParams.get("list-type") === "2") {
     res.setHeader("content-type", "application/xml");
+    if (name.startsWith("/canvas")) {
+      const entries = [...objects.keys()]
+        .filter((k) => k.startsWith("/canvas/canvases/"))
+        .map(
+          (k) =>
+            "<Contents><Key>" +
+            k.slice(8) +
+            "</Key><Size>" +
+            objects.get(k)!.length +
+            "</Size></Contents>",
+        );
+      res.end(
+        "<ListBucketResult><IsTruncated>false</IsTruncated>" +
+          entries.join("") +
+          "</ListBucketResult>",
+      );
+      return;
+    }
     res.end(
       "<ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>" +
         plan +
@@ -211,6 +234,8 @@ try {
   await source.duplicateCanvas("source", "dest", "workspace:dest", {
     reserve: true,
   });
+  for (let revision = 1; revision < 5; revision++)
+    await source.syncCanvas("source", nodes, [], revision);
   await run("scripts/backup-db.ts");
   assert([...objects.keys()].at(-1)?.endsWith("/manifest.json"));
   env.RESTORE_ARCHIVE_DIR = dir + "/" + (await readdir(dir))[0];
@@ -218,12 +243,40 @@ try {
   await run("scripts/restore-drill.ts");
   const restored = store(tables[1], env.RESTORE_CANVAS_S3_BUCKET!);
   assert.deepEqual((await restored.getCanvas("source")).nodes, nodes);
-  assert.equal(await restored.syncCanvas("source", [], [], 1), 2);
+  assert.equal(await restored.syncCanvas("source", [], [], 5), 6);
   await restored.duplicateCanvas("source", "dest", "workspace:dest");
   assert.deepEqual((await restored.getCanvas("dest")).nodes, nodes);
   assert(objects.has("/" + env.RESTORE_ARTIFACT_S3_BUCKET + "/" + plan));
   console.info(
     "Verified restored edit, pending copy, object and plan with source reads denied",
+  );
+  restoring = false;
+  env.CANVAS_CLEANUP = "report";
+  env.CANVAS_REPORT_DIR = dir;
+  env.CANVAS_S3_PREFIX = "canvases";
+  await run("scripts/canvas-cleanup.ts");
+  const report =
+    dir +
+    "/" +
+    (await readdir(dir)).find((file) => file.startsWith("inventory-"));
+  const inventory = JSON.parse(await readFile(report, "utf8"));
+  assert.equal(inventory.candidates.length, 4);
+  assert.equal(inventory.reservations.length, 1);
+  // Simulate the grace period only on the fixture's private object server.
+  inventory.observed -= 8 * 86400000;
+  env.REVIEWED_INVENTORY = dir + "/reviewed.json";
+  await writeFile(env.REVIEWED_INVENTORY, JSON.stringify(inventory));
+  env.VERIFIED_DRILL_ID = id;
+  env.CANVAS_CLEANUP = "apply";
+  await run("scripts/canvas-cleanup.ts");
+  assert.equal(
+    [...objects.keys()].filter((k) => k.startsWith("/canvas/canvases/")).length,
+    2,
+  );
+  assert.deepEqual((await source.getCanvas("source")).nodes, nodes);
+  await source.verifyPendingCopy("dest", "workspace:dest");
+  console.info(
+    "Verified four retired objects reclaimed with both live and pending bodies intact",
   );
 } finally {
   server.close();

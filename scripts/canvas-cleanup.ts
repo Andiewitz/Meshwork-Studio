@@ -1,4 +1,5 @@
 import "dotenv/config";
+import path from "node:path";
 import { readFile, writeFile } from "node:fs/promises";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
@@ -28,7 +29,10 @@ async function main() {
   const s3 = objectClient(process.env.S3_ENDPOINT);
   try {
     const report = await inventory(doc, s3, table, bucket);
-    const name = "inventory-" + report.observed + ".json";
+    const name = path.join(
+      process.env.CANVAS_REPORT_DIR ?? ".",
+      "inventory-" + report.observed + ".json",
+    );
     await writeFile(name, JSON.stringify(report), { flag: "wx", mode: 0o600 });
     console.log({
       name,
