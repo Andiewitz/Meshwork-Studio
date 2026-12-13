@@ -29,3 +29,20 @@ commit or small group of commits.
 
 Completion means these paths and checks exist; it does not mean every older
 reference has been audited or that a beginner has successfully used the guides.
+
+## Implementation review
+
+The three starting pages, reader-oriented index, README, and links from relevant
+task guides have been added. The contributor walkthrough's example test passed;
+`npm run setup` confirmed the existing local configuration, and `docker compose
+config --quiet` parsed it. Both script help commands ran without connecting to a
+host. Changed Markdown links and anchors, links into the reorganized indexes,
+and formatting were checked.
+
+The full fresh-install Docker walkthrough was not run: this workspace already
+has containers and data services in use. The project, sharing, and save steps
+were checked against source code, not followed in a browser. A first-time reader
+has not yet tried these paths, and live AWS deployment and recovery remain
+unverified. Arrange those walkthroughs before claiming the procedures or their
+readability are validated in those environments. Other references still need
+individual review as they are used or changed.
