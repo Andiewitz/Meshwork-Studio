@@ -18,6 +18,7 @@ import {
   updateConversation,
   deleteConversation,
   createMessage,
+  MessageRetryConflict,
   getMessagesByConversationId,
   createMemory,
   getMemories,
@@ -889,7 +890,10 @@ Do NOT wrap the output in markdown code blocks like \`\`\`json. Return only the 
           conversationId,
         });
 
-        const created = await createMessage(parsed);
+        const key = req.get("Idempotency-Key");
+        if (key !== undefined && !/^[-a-zA-Z0-9_]{1,128}$/.test(key))
+          return fail(req, res, "VALIDATION_FAILED", "Invalid Idempotency-Key");
+        const created = await createMessage(parsed, key);
         res.status(201).json(created);
       } catch (error) {
         if (error instanceof ZodError) {
@@ -897,6 +901,8 @@ Do NOT wrap the output in markdown code blocks like \`\`\`json. Return only the 
             issues: zodIssues(error),
           });
         }
+        if (error instanceof MessageRetryConflict)
+          return fail(req, res, "CONFLICT", error.message);
         logTraceback(log, "Failed to create message", error, {
           userId: req.user?.id,
           requestId: req.requestId ?? "unscoped",

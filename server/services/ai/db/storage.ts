@@ -1,4 +1,6 @@
-import { and, sql, asc, desc, eq, ilike, or } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+import { and, sql, desc, eq, ilike, or } from "drizzle-orm";
 import { db } from "./connection";
 import {
   conversations,
@@ -255,16 +257,52 @@ export async function deleteConversation(
 
 // ─── Messages ─────────────────────────────────────────────────────────────────
 
-export async function createMessage(input: InsertMessage): Promise<Message> {
-  const [message] = await db.insert(messages).values(input).returning();
-
-  // touch conversation updatedAt
-  await db
-    .update(conversations)
-    .set({ updatedAt: new Date() })
-    .where(eq(conversations.id, input.conversationId));
-
-  return message;
+export class MessageRetryConflict extends Error {}
+export async function createMessage(
+  input: InsertMessage,
+  requestId?: string,
+): Promise<Message> {
+  const id = requestId
+    ? createHash("sha256")
+        .update(JSON.stringify([input.conversationId, requestId]))
+        .digest("hex")
+    : undefined;
+  return db.transaction(async (tx) => {
+    const [message] = await tx
+      .insert(messages)
+      .values({ ...input, id })
+      .onConflictDoNothing({ target: messages.id })
+      .returning();
+    if (!message) {
+      if (!id) throw Error("Message insert failed");
+      const [saved] = await tx
+        .select()
+        .from(messages)
+        .where(
+          and(
+            eq(messages.id, id),
+            eq(messages.conversationId, input.conversationId),
+          ),
+        );
+      if (
+        !saved ||
+        saved.role !== input.role ||
+        saved.content !== (input.content ?? "") ||
+        !isDeepStrictEqual(saved.toolCalls, input.toolCalls ?? null) ||
+        !isDeepStrictEqual(saved.toolResults, input.toolResults ?? null) ||
+        !isDeepStrictEqual(saved.metadata, input.metadata ?? {})
+      )
+        throw new MessageRetryConflict("Idempotency key already used");
+      return saved;
+    }
+    const changed = await tx
+      .update(conversations)
+      .set({ updatedAt: sql`greatest(updated_at,clock_timestamp())` })
+      .where(eq(conversations.id, input.conversationId))
+      .returning({ id: conversations.id });
+    if (!changed.length) throw Error("Conversation not found");
+    return message;
+  });
 }
 
 export async function getMessagesByConversationId(

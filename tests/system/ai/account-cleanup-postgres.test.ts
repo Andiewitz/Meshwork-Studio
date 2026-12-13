@@ -56,6 +56,34 @@ describe("AI account cleanup with PostgreSQL", () => {
     ).toEqual(["001"]);
     await pool.query("DELETE FROM conversations WHERE id='history'");
   });
+  it("rolls back a failed conversation update and deduplicates client retries", async () => {
+    const { createMessage } = await import("@services/ai/db/storage");
+    await pool.query(
+      "INSERT INTO conversations(id,user_id) VALUES ('atomic','reader')",
+    );
+    await pool.query(
+      "ALTER TABLE conversations ADD CONSTRAINT reject_touch CHECK (id <> 'atomic') NOT VALID",
+    );
+    const input = { conversationId: "atomic", role: "user", content: "hello" };
+    await expect(createMessage(input, "one")).rejects.toThrow();
+    expect(
+      (
+        await pool.query(
+          "SELECT id FROM messages WHERE conversation_id='atomic'",
+        )
+      ).rowCount,
+    ).toBe(0);
+    await pool.query("ALTER TABLE conversations DROP CONSTRAINT reject_touch");
+    const [a, b] = await Promise.all([
+      createMessage(input, "one"),
+      createMessage(input, "one"),
+    ]);
+    expect(a.id).toBe(b.id);
+    await expect(
+      createMessage({ ...input, content: "different" }, "one"),
+    ).rejects.toThrow("already used");
+    await pool.query("DELETE FROM conversations WHERE id='atomic'");
+  });
   it("deletes the user's keys, conversations, messages and memories without affecting another user", async () => {
     await pool.query(
       `INSERT INTO user_api_keys(id,user_id,provider,encrypted_key,iv,auth_tag) VALUES ('k1','user','openai','x','x','x'),('k2','other','openai','x','x','x')`,
