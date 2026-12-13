@@ -5,6 +5,7 @@
  */
 
 import "dotenv/config";
+import { encodeRecord } from "./canvas-codec";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createReadStream, createWriteStream } from "node:fs";
@@ -27,7 +28,7 @@ interface ArchiveFile {
 }
 
 interface ArchiveManifest {
-  version: 2;
+  version: 3;
   createdAt: string;
   databaseArtifacts: DatabaseArtifact[];
   canvasTable: string;
@@ -239,7 +240,7 @@ async function writeCanvasSnapshot(
         }),
       );
       for (const item of page.Items ?? []) {
-        if (!stream.write(`${JSON.stringify(item)}\n`)) {
+        if (!stream.write(`${encodeRecord(item)}\n`)) {
           await new Promise<void>((resolve, reject) => {
             stream.once("drain", resolve);
             stream.once("error", reject);
@@ -295,7 +296,7 @@ async function backup(): Promise<void> {
   const files = [...postgres.files, canvas.filePath];
   const archiveFiles = await Promise.all(files.map(describeFile));
   const manifest: ArchiveManifest = {
-    version: 2,
+    version: 3,
     createdAt: new Date().toISOString(),
     databaseArtifacts: postgres.artifacts,
     canvasTable: tableName!,

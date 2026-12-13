@@ -56,3 +56,26 @@ export function decodeRecord(line: string, version: 2 | 3): Item {
     throw Error(`Invalid canvas ${item.pk}/${item.sk}: ${String(error)}`);
   }
 }
+
+export function encodeRecord(item: Item): string {
+  // Inspect the original value since Buffer.toJSON runs before a replacer.
+  const line = JSON.stringify(item, function (key, value) {
+    const raw = this[key];
+    if (raw instanceof Uint8Array) {
+      if (!(
+        (key === "chunk" &&
+          this === item &&
+          String(item.sk).startsWith("snapshot#")) ||
+        (key === "compressed" &&
+          this === item.pointer &&
+          (item.sk === "doc" || String(item.sk).startsWith("copy#")))
+      ))
+        throw Error("Unknown binary field in canvas");
+      return { base64: Buffer.from(raw).toString("base64") };
+    }
+    if (raw instanceof Set) throw Error("Unsupported canvas set");
+    return value;
+  });
+  decodeRecord(line, 3);
+  return line;
+}
