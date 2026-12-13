@@ -1,3 +1,4 @@
+import { refreshPresence, type PresenceMember } from "./presence-leases";
 import { WebSocketServer, WebSocket, type RawData } from "ws";
 import { createChildLogger } from "@server/lib/logger";
 import { logTraceback } from "@server/lib/traceback";
@@ -72,6 +73,10 @@ function initRedisSub() {
         const workspaceId = channel.slice("ws:room:".length);
         const payload = JSON.parse(message);
         if (payload.originServerId === ORIGIN_SERVER_ID) return;
+        if (payload.presenceChanged) {
+          void synchronizePresence(workspaceId);
+          return;
+        }
         enqueueBroadcast(
           workspaceId,
           payload.data,
@@ -307,14 +312,87 @@ async function broadcastToRoom(
   }
 }
 
-function getPresenceList(workspaceId: string): Omit<PresenceUser, "ws">[] {
-  const room = rooms.get(workspaceId);
-  if (!room) return [];
-
-  return Array.from(
-    new Map([...room.values()].map((u) => [u.userId, u])).values(),
-  ).map(({ ws, ...rest }) => rest);
+const presenceQueues = new Map<string, Promise<PresenceMember[]>>();
+const knownPresence = new Map<string, Map<string, PresenceMember>>();
+function presenceMembers(workspaceId: string): PresenceMember[] {
+  return [...(rooms.get(workspaceId)?.entries() ?? [])].map(
+    ([connectionId, u]) => ({
+      connectionId,
+      userId: u.userId,
+      name: u.name,
+      color: u.color,
+    }),
+  );
 }
+function synchronizePresence(
+  workspaceId: string,
+  removed?: PresenceMember,
+  exclude?: string,
+): Promise<PresenceMember[]> {
+  const prior = presenceQueues.get(workspaceId) ?? Promise.resolve([]);
+  const task = prior
+    .catch(() => [])
+    .then(async () => {
+      const client = getRedisPub();
+      let members = presenceMembers(workspaceId);
+      if (client?.status === "ready") {
+        try {
+          members = await refreshPresence(
+            client,
+            workspaceId,
+            members,
+            removed,
+          );
+        } catch (error) {
+          log.warn({ error, workspaceId }, "Presence registry unavailable");
+        }
+      }
+      const previous =
+        knownPresence.get(workspaceId) ?? new Map<string, PresenceMember>();
+      const current = new Map(members.map((member) => [member.userId, member]));
+      for (const [id, member] of current)
+        if (!previous.has(id))
+          enqueueBroadcast(
+            workspaceId,
+            {
+              type: "joined",
+              userId: id,
+              name: member.name,
+              color: member.color,
+            },
+            exclude,
+          );
+      for (const id of previous.keys())
+        if (!current.has(id))
+          enqueueBroadcast(workspaceId, { type: "left", userId: id }, exclude);
+      if (rooms.has(workspaceId)) knownPresence.set(workspaceId, current);
+      else knownPresence.delete(workspaceId);
+      return [...current.values()];
+    });
+  presenceQueues.set(workspaceId, task);
+  void task.finally(() => {
+    if (presenceQueues.get(workspaceId) === task)
+      presenceQueues.delete(workspaceId);
+  });
+  return task;
+}
+function notifyPresence(workspaceId: string) {
+  const pub = getRedisPub();
+  if (pub?.status === "ready")
+    void pub
+      .publish(
+        "ws:room:" + workspaceId,
+        JSON.stringify({
+          originServerId: ORIGIN_SERVER_ID,
+          presenceChanged: true,
+        }),
+      )
+      .catch((err) => log.warn({ err }, "Presence notification failed"));
+}
+const presenceRefresh = setInterval(() => {
+  for (const id of rooms.keys()) void synchronizePresence(id);
+}, 5000);
+presenceRefresh.unref();
 
 function removeFromAllRooms(ws: WebSocket) {
   for (const [workspaceId, room] of rooms.entries()) {
@@ -322,8 +400,15 @@ function removeFromAllRooms(ws: WebSocket) {
       if (user.ws === ws) {
         room.delete(connectionId);
         const userId = user.userId;
-        if (![...room.values()].some((u) => u.userId === userId))
-          publishToRoom(workspaceId, { type: "left", userId });
+        const removed = {
+          connectionId,
+          userId,
+          name: user.name,
+          color: user.color,
+        };
+        void synchronizePresence(workspaceId, removed).then(() =>
+          notifyPresence(workspaceId),
+        );
 
         if (room.size === 0) {
           rooms.delete(workspaceId);
@@ -624,7 +709,6 @@ export function initializeWebSocket(
 
             const room = rooms.get(msg.workspaceId);
             if (!room) return;
-            const first = ![...room.values()].some((u) => u.userId === user.id);
             room.set(connectionId, {
               userId: user.id,
               name: user.firstName || user.email.split("@")[0] || "Guest",
@@ -632,25 +716,24 @@ export function initializeWebSocket(
               cursor: null,
               ws,
             });
-
-            if (first)
-              publishToRoom(
-                msg.workspaceId,
-                {
-                  type: "joined",
-                  userId: user.id,
-                  name: user.firstName ?? user.email.split("@")[0] ?? "Guest",
-                  color: memberColor,
-                },
-                connectionId,
-              );
-
+            const members = await synchronizePresence(
+              msg.workspaceId,
+              undefined,
+              connectionId,
+            );
+            if (ws.readyState !== WebSocket.OPEN) break;
             ws.send(
               JSON.stringify({
                 type: "presence",
-                users: getPresenceList(msg.workspaceId),
+                users: members.map(({ userId, name, color }) => ({
+                  userId,
+                  name,
+                  color,
+                  cursor: null,
+                })),
               }),
             );
+            notifyPresence(msg.workspaceId);
 
             break;
           }
