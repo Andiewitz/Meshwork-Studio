@@ -7,10 +7,26 @@ import {
 export async function verifyCanvas(
   doc: DynamoDBDocumentClient,
   table: string,
-  getObject?: (key:string)=>Promise<Uint8Array>,projects:string[]=[],
+  getObject?: (key: string) => Promise<Uint8Array>,
+  projects: string[] = [],
 ) {
- const forbidden=async():Promise<never>=>{throw Error("Verification is read-only")};
- const store=new AtomicCanvasStorage(doc,table,getObject?{objects:{get:getObject,put:forbidden,remove:forbidden,purge:forbidden}}:{});
+  const forbidden = async (): Promise<never> => {
+    throw Error("Verification is read-only");
+  };
+  const store = new AtomicCanvasStorage(
+    doc,
+    table,
+    getObject
+      ? {
+          objects: {
+            get: getObject,
+            put: forbidden,
+            remove: forbidden,
+            purge: forbidden,
+          },
+        }
+      : {},
+  );
   let cursor: Record<string, unknown> | undefined;
   const ids = new Map<string, number | undefined>();
   do {
@@ -42,7 +58,7 @@ export async function verifyCanvas(
     }
     cursor = page.LastEvaluatedKey;
   } while (cursor);
-  for(const id of projects)if(!ids.has(id))ids.set(id,undefined);
+  for (const id of projects) if (!ids.has(id)) ids.set(id, undefined);
   for (const [id, revision] of ids) {
     if (revision === -1) continue;
     try {
