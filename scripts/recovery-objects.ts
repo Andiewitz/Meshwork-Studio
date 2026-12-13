@@ -80,6 +80,12 @@ export async function captureObjects(
   try {
     for await (const line of lines(path.join(directory, "canvas.ndjson"))) {
       const row = decodeRecord(line, 3);
+      if (row.sk === "plan-storage" && row.bucket !== plans)
+        throw Error(
+          "Cannot back up a different plan bucket for " + String(row.pk),
+        );
+      if (String(row.sk).startsWith("plan-upload#"))
+        throw Error("Reconcile unfinished plan upload for " + String(row.pk));
       const pointer = row.pointer as
         { objectKey?: string; hash?: string } | undefined;
       if (pointer?.objectKey)

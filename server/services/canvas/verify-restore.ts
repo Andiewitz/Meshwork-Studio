@@ -9,6 +9,7 @@ export async function verifyCanvas(
   table: string,
   getObject?: (key: string) => Promise<Uint8Array>,
   projects: string[] = [],
+  copies = new Map<string, string>(),
 ) {
   const forbidden = async (): Promise<never> => {
     throw Error("Verification is read-only");
@@ -28,6 +29,7 @@ export async function verifyCanvas(
       : {},
   );
   let cursor: Record<string, unknown> | undefined;
+  const outstanding = new Map(copies);
   const ids = new Map<string, number | undefined>();
   do {
     const page = await doc.send(
@@ -38,8 +40,24 @@ export async function verifyCanvas(
       }),
     );
     for (const row of page.Items ?? []) {
-      if (!row.pk?.startsWith("ws#")) continue;
+      if (
+        typeof row.pk !== "string" ||
+        !row.pk.startsWith("ws#") ||
+        typeof row.sk !== "string"
+      )
+        throw Error("Invalid canvas key");
       const id = row.pk.slice(3);
+      if (row.sk.startsWith("copy#")) {
+        if (row.status === "pending")
+          await store.verifyPendingCopy(id, row.sk.slice(5));
+        else if (row.status !== "completed")
+          throw Error("Unknown copy state for " + id);
+        if (
+          row.sk === "copy#workspace:" + id &&
+          row.sourceId === copies.get(id)
+        )
+          outstanding.delete(id);
+      }
       if (row.sk === "doc") {
         if (row.deleted) {
           ids.set(id, -1);
@@ -58,6 +76,10 @@ export async function verifyCanvas(
     }
     cursor = page.LastEvaluatedKey;
   } while (cursor);
+  if (outstanding.size)
+    throw Error(
+      "No matching pinned copy for " + [...outstanding.keys()].join(","),
+    );
   for (const id of projects) if (!ids.has(id)) ids.set(id, undefined);
   for (const [id, revision] of ids) {
     if (revision === -1) continue;
@@ -70,7 +92,9 @@ export async function verifyCanvas(
         baseRevision: snapshot.revision,
       });
     } catch (e) {
-      throw Error(`Unreadable restored canvas ${id}: ${String(e)}`);
+      throw new Error(`Unreadable restored canvas ${id}: ${String(e)}`, {
+        cause: e,
+      });
     }
   }
   return ids;

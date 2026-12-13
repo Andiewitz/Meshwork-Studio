@@ -244,6 +244,25 @@ export class AtomicCanvasStorage implements ICanvasStorage {
     throw new CanvasWriteIncompleteError(1, 3);
   }
 
+  /** A drill must prove pending work can read its payload without committing it. */
+  async verifyPendingCopy(id: string, operationId: string) {
+    const { Item } = await this.doc.send(
+      new GetCommand({
+        TableName: this.table,
+        Key: { pk: pk(id), sk: "copy#" + operationId },
+        ConsistentRead: true,
+      }),
+    );
+    const intent = Item as CopyIntent | undefined;
+    if (!intent?.pointer || intent.status !== "pending")
+      throw Error("Missing pending copy for " + id);
+    const graph = await this.readPointer(id, intent.pointer);
+    canvasSnapshotSyncSchema.parse({
+      ...graph,
+      baseRevision: intent.sourceRevision,
+    });
+  }
+
   async getCanvas(id: string): Promise<CanvasSnapshot> {
     return (await this.read(id)).snapshot;
   }
@@ -663,6 +682,19 @@ export class AtomicCanvasStorage implements ICanvasStorage {
         );
       if (source.head?.deleted || target.head?.deleted)
         throw new CanvasDeletedError();
+      const graph = canvasSnapshotSyncSchema.safeParse({
+        ...source.snapshot,
+        baseRevision: source.snapshot.revision,
+      });
+      if (!graph.success)
+        throw new CanvasInvalidGraphError(
+          graph.error.issues
+            .slice(0, 10)
+            .map((issue) => ({
+              path: issue.path.join("."),
+              message: issue.message,
+            })),
+        );
       const pointer = await this.prepare(
         targetId,
         source.snapshot.nodes,
@@ -799,6 +831,12 @@ export class AtomicCanvasStorage implements ICanvasStorage {
                 pk: pk(id),
                 sk: "plan-storage",
                 bucket: process.env.ARTIFACT_S3_BUCKET ?? "",
+              },
+              ConditionExpression:
+                "attribute_not_exists(pk) OR #bucket=:bucket",
+              ExpressionAttributeNames: { "#bucket": "bucket" },
+              ExpressionAttributeValues: {
+                ":bucket": process.env.ARTIFACT_S3_BUCKET ?? "",
               },
             },
           },

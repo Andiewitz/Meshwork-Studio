@@ -302,8 +302,19 @@ async function restoreCanvas(
     });
     for await (const line of input) {
       if (!line) continue;
+      const item = decodeRecord(line, manifest.version);
+      if (item.sk === "plan-storage") {
+        if (
+          !process.env.RESTORE_ARTIFACT_S3_BUCKET?.includes(
+            "restore-" + process.env.RESTORE_DRILL_ID,
+          ) ||
+          process.env.RESTORE_ARTIFACT_S3_BUCKET === item.bucket
+        )
+          throw Error("Isolated plan bucket required");
+        item.bucket = process.env.RESTORE_ARTIFACT_S3_BUCKET;
+      }
       batch.push({
-        PutRequest: { Item: decodeRecord(line, manifest.version) },
+        PutRequest: { Item: item },
       });
       if (batch.length === 25) {
         await writeBatch(doc, tableName, batch.splice(0));
@@ -336,14 +347,27 @@ async function restoreCanvas(
       const sql = new pg.Client({ connectionString: target.url });
       await sql.connect();
       try {
-        const projects = await sql.query(
-          "SELECT id,canvas_copy_status FROM workspaces",
+        const projects = await sql.query<{
+          id: string;
+          canvas_copy_status: string;
+          canvas_copy_source_id: string;
+        }>(
+          "SELECT id,canvas_copy_status,canvas_copy_source_id FROM workspaces",
         );
         const ids = await verifyCanvas(
           doc,
           tableName,
           getObject,
           projects.rows.map((row) => row.id),
+          new Map(
+            projects.rows
+              .filter(
+                (row) =>
+                  manifest.version === 3 &&
+                  row.canvas_copy_status === "copying",
+              )
+              .map((row) => [row.id, row.canvas_copy_source_id]),
+          ),
         );
         for (const row of projects.rows) {
           if (ids.get(row.id) === -1)
