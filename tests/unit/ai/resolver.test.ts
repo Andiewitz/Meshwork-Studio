@@ -299,3 +299,15 @@ describe("resolveProviderForRequest", () => {
     });
   });
 });
+it.each(["gemini", "openrouter"])(
+  "keeps personal %s requests separate from application keys",
+  async (provider) => {
+    mockedGetActiveKey.mockResolvedValueOnce(null);
+    await expect(
+      resolveProviderForRequest("u", provider, undefined, "byok"),
+    ).rejects.toMatchObject({ code: "NO_ACTIVE_KEY" });
+    await expect(
+      resolveProviderForRequest("u", provider, "unlisted", "app"),
+    ).rejects.toMatchObject({ code: "INVALID_SELECTION" });
+  },
+);

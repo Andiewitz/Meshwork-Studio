@@ -1,3 +1,4 @@
+import { aiCatalog } from "@shared/ai-catalog";
 import { Router, Request, Response } from "express";
 import { ZodError } from "zod";
 import { createChildLogger } from "@server/lib/logger";
@@ -80,6 +81,8 @@ function handleResolutionError(
   res: Response,
 ) {
   switch (error.code) {
+    case "INVALID_SELECTION":
+      return fail(req, res, "VALIDATION_FAILED", error.message);
     case "BYOK_DECRYPT_FAILED":
       return fail(req, res, "BYOK_DECRYPT_FAILED", error.message);
     case "NO_ACTIVE_KEY":
@@ -348,7 +351,12 @@ export function createAIRoutes(context: AIRouteDependencies) {
 
         let resolved;
         try {
-          resolved = await resolveProviderForRequest(userId, provider, model);
+          resolved = await resolveProviderForRequest(
+            userId,
+            provider,
+            model,
+            req.body.funding,
+          );
         } catch (error) {
           if (error instanceof ProviderResolutionError) {
             return handleResolutionError(error, req, res);
@@ -356,6 +364,16 @@ export function createAIRoutes(context: AIRouteDependencies) {
           throw error;
         }
 
+        if (
+          tools?.length &&
+          !aiCatalog.find((p) => p.id === resolved.provider)?.tools
+        )
+          return fail(
+            req,
+            res,
+            "VALIDATION_FAILED",
+            "This provider does not support agent tools.",
+          );
         if (resolved.source === "fallback") {
           const freeTierAllowed = await new Promise<boolean>((resolve) => {
             aiFreeTierLimiter(req, res, (err?: unknown) => {
@@ -651,24 +669,7 @@ export function createAIRoutes(context: AIRouteDependencies) {
 
         const { provider, apiKey } = resolved;
 
-        let suggestionsModel: string;
-        if (provider === "gemini") {
-          suggestionsModel = "gemini-3.5-flash";
-        } else if (provider === "openai") {
-          suggestionsModel = "gpt-4o-mini";
-        } else if (provider === "anthropic") {
-          suggestionsModel = "claude-3-5-haiku-20241022";
-        } else if (provider === "openrouter") {
-          suggestionsModel = "meta-llama/llama-3-8b-instruct:free";
-        } else {
-          return fail(
-            req,
-            res,
-            "VALIDATION_FAILED",
-            `Unsupported provider for suggestions: ${provider}`,
-          );
-        }
-
+        const suggestionsModel = resolved.model;
         const prompt = `You are Jenkos, the expert cloud architecture co-pilot for Meshwork Studio. 
 Based on the current canvas state, generate 4 short, highly relevant, and actionable next-step suggestions or starter layout ideas for the user.
 
@@ -1136,32 +1137,7 @@ Do NOT wrap the output in markdown code blocks like \`\`\`json. Return only the 
     "/providers",
     isAuthenticated,
     async (_req: Request, res: Response) => {
-      res.json([
-        {
-          id: "gemini",
-          name: "Google Gemini",
-          models: [
-            "gemini-3.5-flash",
-            "gemini-3.5-flash-lite",
-            "gemini-3.6-flash",
-            "gemini-3.7-flash",
-          ],
-          requiresByok: false,
-          isDefault: true,
-        },
-        {
-          id: "openai",
-          name: "OpenAI",
-          models: ["gpt-4", "gpt-4-turbo", "gpt-3.5-turbo"],
-          requiresByok: true,
-        },
-        {
-          id: "anthropic",
-          name: "Anthropic",
-          models: ["claude-3-5-sonnet", "claude-3-opus"],
-          requiresByok: true,
-        },
-      ]);
+      res.json(aiCatalog);
     },
   );
 

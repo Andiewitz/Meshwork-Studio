@@ -1,3 +1,4 @@
+import { aiCatalog } from "@shared/ai-catalog";
 import { useEffect, useState, type FormEvent } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "wouter";
@@ -112,15 +113,7 @@ export default function Settings() {
       toast({ title: "Could not delete API key", variant: "destructive" });
     }
   }
-  const providerOptions = providers.length
-    ? providers
-    : [
-        { id: "openai", name: "OpenAI", models: [] },
-        { id: "anthropic", name: "Anthropic", models: [] },
-        { id: "gemini", name: "Google Gemini", models: [] },
-        { id: "deepseek", name: "DeepSeek", models: [] },
-      ];
-
+  const providerOptions = providers.length ? providers : aiCatalog;
   return (
     <div className="settings-shell">
       <Helmet>
