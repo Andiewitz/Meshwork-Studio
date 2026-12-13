@@ -23,6 +23,11 @@ import {
 
 const log = createChildLogger("workspace-routes");
 
+function folderConflict(err: unknown) {
+  const e = err as { code?: string; cause?: { code?: string } };
+  return ["23503", "23514", "40P01"].includes(e.cause?.code ?? e.code ?? "");
+}
+
 function getUserId(req: Request): string {
   if (!req.user?.id) {
     throw new Error("User not authenticated");
@@ -62,6 +67,8 @@ export function registerWorkspaceRoutes(
         });
         res.status(201).json(collection);
       } catch (err) {
+        if (folderConflict(err))
+          return fail(req, res, "CONFLICT", "Invalid folder parent.");
         logTraceback(log, "Failed to create collection", err, {
           userId: getUserId(req),
           requestId: req.requestId ?? "unscoped",
@@ -106,15 +113,27 @@ export function registerWorkspaceRoutes(
           "You do not have access to this collection",
         );
 
-      const updated = await workspaceStorage.updateCollection(
-        id,
-        req.body as Partial<{
-          title: string;
-          description?: string | null;
-          parentId?: number | null;
-        }>,
-      );
-      res.json(updated);
+      const change = z
+        .object({
+          title: z.string().min(1).optional(),
+          description: z.string().nullable().optional(),
+          parentId: z.number().int().positive().nullable().optional(),
+        })
+        .safeParse(req.body);
+      if (!change.success || !Object.keys(change.data).length)
+        return fail(req, res, "VALIDATION_FAILED", "Invalid folder update.");
+      try {
+        res.json(await workspaceStorage.updateCollection(id, change.data));
+      } catch (error) {
+        if (folderConflict(error))
+          return fail(
+            req,
+            res,
+            "CONFLICT",
+            "Move would create an invalid folder hierarchy.",
+          );
+        throw error;
+      }
     },
   );
 
@@ -136,7 +155,18 @@ export function registerWorkspaceRoutes(
           "You do not have access to this collection",
         );
 
-      await workspaceStorage.deleteCollection(id);
+      try {
+        await workspaceStorage.deleteCollection(id);
+      } catch (error) {
+        if (folderConflict(error))
+          return fail(
+            req,
+            res,
+            "CONFLICT",
+            "Move the folder contents before deleting it.",
+          );
+        throw error;
+      }
       res.status(204).send();
     },
   );
