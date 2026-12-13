@@ -5,6 +5,7 @@
  */
 
 import "dotenv/config";
+import { verifyCanvas } from "./verify-canvas";
 import { decodeRecord } from "./canvas-codec";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -282,6 +283,7 @@ async function restoreCanvas(manifest: ArchiveManifest): Promise<void> {
         `Canvas count validation failed: expected ${manifest.canvasItemCount}, got ${restoredCount}`,
       );
     }
+    await verifyCanvas(doc, tableName);
     console.log(`[Restore] Validated ${restoredCount} canvas items`);
   } finally {
     client.destroy();
