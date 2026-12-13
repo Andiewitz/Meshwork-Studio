@@ -13,6 +13,13 @@ const dedicatedClients = new Set<RedisType>();
 let redisAvailable = false;
 let redisDisabledLogged = false;
 
+export function retryStrategy(times: number) {
+  return Math.floor(
+    Math.min(200 * 2 ** Math.min(times, 5), 5000) *
+      (0.75 + Math.random() * 0.25),
+  );
+}
+
 function getRedisUrl(): string | null {
   const url = process.env.REDIS_URL;
   // Allow explicit disable with empty string
@@ -26,7 +33,7 @@ function getRedisUrl(): string | null {
  * or unavailable (allows graceful degradation in development).
  */
 export function getRedis(): RedisType | null {
-  if (redis) return redis;
+  if (redis && redis.status !== "end") return redis;
 
   const url = getRedisUrl();
   if (!url) {
@@ -40,18 +47,12 @@ export function getRedis(): RedisType | null {
 
   try {
     redis = new Redis(url, {
-      maxRetriesPerRequest: 3,
-      retryStrategy(times) {
-        if (times > 5) {
-          log.warn("Max reconnection attempts reached, giving up");
-          return null; // Stop retrying
-        }
-        return Math.min(times * 200, 2000); // Exponential backoff, max 2s
-      },
+      maxRetriesPerRequest: 1,
+      retryStrategy,
       lazyConnect: true,
     });
 
-    redis.on("connect", () => {
+    redis.on("ready", () => {
       redisAvailable = true;
       log.info("Connected successfully");
     });
@@ -97,12 +98,12 @@ export function createRedisClient(): RedisType | null {
     if (!url) return null;
 
     const client = new Redis(url, {
-      maxRetriesPerRequest: 3,
-      retryStrategy(times) {
-        if (times > 5) return null;
-        return Math.min(times * 200, 2000);
-      },
+      maxRetriesPerRequest: 1,
+      retryStrategy,
     });
+    client.on("error", (err) =>
+      log.warn({ err: err.message }, "Redis subscription degraded"),
+    );
     dedicatedClients.add(client);
     client.once("end", () => dedicatedClients.delete(client));
     return client;
@@ -146,7 +147,8 @@ export async function disconnectRedis(): Promise<void> {
   for (const client of dedicatedClients) client.disconnect();
   dedicatedClients.clear();
   if (redis) {
-    await redis.quit();
+    if (redis.status === "ready") await redis.quit();
+    else redis.disconnect();
     redis = null;
     redisAvailable = false;
   }

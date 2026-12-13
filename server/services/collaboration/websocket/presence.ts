@@ -55,6 +55,17 @@ function initRedisSub() {
   if (redisSubInitialized) return;
   const sub = getRedisSub();
   if (sub) {
+    // Reconcile rooms joined during a disconnect after the offline queue expired.
+    sub.on("ready", () => {
+      const channels = Array.from(rooms.keys(), (id) => "ws:room:" + id);
+      if (channels.length)
+        void sub
+          .subscribe(...channels)
+          .catch((err) => log.error({ err }, "Room resubscription failed"));
+    });
+    sub.on("close", () =>
+      log.warn("Room delivery degraded until Redis reconnects"),
+    );
     sub.on("message", (channel: string, message: string) => {
       if (!channel.startsWith("ws:room:")) return;
       try {
@@ -71,6 +82,10 @@ function initRedisSub() {
 }
 
 function ensureRedisSub() {
+  if (redisSub?.status === "end") {
+    redisSub = null;
+    redisSubInitialized = false;
+  }
   if (!redisSubInitialized) initRedisSub();
 }
 
@@ -80,7 +95,7 @@ function getRedisSub() {
 }
 
 function getRedisPub() {
-  redisPub ??= getRedis();
+  if (!redisPub || redisPub.status === "end") redisPub = getRedis();
   return redisPub;
 }
 
@@ -439,6 +454,17 @@ export function initializeWebSocket(
       .subscribe(SESSION_REVOCATION_CHANNEL)
       .then(() => log.info("Subscribed to session revocations"))
       .catch((err: Error) => log.warn({ err }, "Revocation subscribe failed"));
+    // Reconcile rooms joined during a disconnect after the offline queue expired.
+    sub.on("ready", () => {
+      const channels = Array.from(rooms.keys(), (id) => "ws:room:" + id);
+      if (channels.length)
+        void sub
+          .subscribe(...channels)
+          .catch((err) => log.error({ err }, "Room resubscription failed"));
+    });
+    sub.on("close", () =>
+      log.warn("Room delivery degraded until Redis reconnects"),
+    );
     sub.on("message", (_channel: string, message: string) => {
       try {
         const payload = JSON.parse(message) as {
@@ -573,6 +599,7 @@ export function initializeWebSocket(
             currentUserId = user.id;
             currentWorkspaceId = msg.workspaceId;
 
+            ensureRedisSub();
             if (!rooms.has(msg.workspaceId)) {
               rooms.set(msg.workspaceId, new Map());
               websocketRoomsActive.set(rooms.size);
