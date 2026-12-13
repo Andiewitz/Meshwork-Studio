@@ -29,6 +29,11 @@ export const aiCatalog = [
     requiresByok: true,
   },
 ];
+const modelName = (model: string) =>
+  model
+    .replace("gemini-", "Gemini ")
+    .replace("-flash", " Flash")
+    .replace("-lite", " Lite");
 export const agentChoices = [
   { id: "default", name: "Application default" },
   ...aiCatalog
@@ -36,9 +41,9 @@ export const agentChoices = [
     .flatMap((p) =>
       p.models.flatMap((model) => [
         ...(!p.requiresByok
-          ? [{ id: model, name: model + " · application" }]
+          ? [{ id: model, name: modelName(model) + " · application" }]
           : []),
-        { id: "byok:" + model, name: model + " · personal key" },
+        { id: "byok:" + model, name: modelName(model) + " · personal key" },
       ]),
     ),
 ];

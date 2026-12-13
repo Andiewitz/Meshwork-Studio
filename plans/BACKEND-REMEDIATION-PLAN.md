@@ -183,3 +183,7 @@ Both POST import-canvas and POST duplicate-canvas take a numeric baseRevision fo
 ### Offline storage maintenance
 
 Run `npx tsx scripts/canvas-cleanup.ts` for a private inventory. Review reservations against SQL jobs. Investigate abandoned reservations separately. The tool preserves pending references indefinitely. Require dedicated canvas storage and independent backups. After a successful isolated drill and at least seven days, stop all writers during an exclusive maintenance window. Set BACKUP_WRITERS_STOPPED=1, VERIFIED_DRILL_ID to the evidence ID, REVIEWED_INVENTORY to the prior report path and CANVAS_CLEANUP=apply for one invocation. The tool trusts the operator's maintenance and drill attestations. It intersects the two scans and rechecks each workspace before deleting up to 100 candidates. Preserve logs and repeat the read drill before resuming writes.
+
+### Performance evidence
+
+The deterministic inline fixture in tests/unit/canvas/delta-cost.test.ts counted 40 head reads for 20 successful edits before the optimization. The regression budget is 20. The outbox test exercises ten consecutive wakes without a health scan. The WebSocket system fixture sends a 200-position cursor burst and checks the final coordinate on another client. These are functional and operation-count tests. Run the separate capacity plan before making a throughput or instance-sizing claim.

@@ -77,7 +77,7 @@ export function registerMetricsRoutes(app: Express) {
         };
         const byEndpoint = new Map<string, { count: number; errors: number }>();
         for (const v of byName.get(HTTP_COUNTER) ?? []) {
-          const labels = v.labels as Record<string, string>;
+          const labels = v.labels;
           const key = `${labels.method ?? "?"} ${labels.path ?? "?"} ${labels.status_code ?? "?"}`;
           const slot = byEndpoint.get(key) ?? { count: 0, errors: 0 };
           slot.count += v.value;

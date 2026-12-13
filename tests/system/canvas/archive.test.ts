@@ -118,4 +118,4 @@ describe("Canvas snapshot consistency against DynamoDB", () => {
   });
 });
 import { encodeRecord, decodeRecord } from "../../../scripts/canvas-codec";
-import { verifyCanvas } from "../../../scripts/verify-canvas";
+import { verifyCanvas } from "@services/canvas/verify-restore";

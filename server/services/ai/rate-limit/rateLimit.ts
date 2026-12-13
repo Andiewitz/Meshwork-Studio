@@ -25,16 +25,21 @@ export function allowFunding(
       Promise.resolve(
         limit(req, res, (error) => {
           cleanup();
-          if (error) reject(error);
+          if (error)
+            reject(
+              error instanceof Error ? error : new Error("Rate limiter failed"),
+            );
           else resolve(!res.headersSent && !res.destroyed);
         }),
       ).catch((error) => {
         cleanup();
-        reject(error);
+        reject(
+          error instanceof Error ? error : new Error("Rate limiter failed"),
+        );
       });
     } catch (error) {
       cleanup();
-      reject(error);
+      reject(error instanceof Error ? error : new Error("Rate limiter failed"));
     }
   });
 }

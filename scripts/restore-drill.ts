@@ -11,8 +11,7 @@ import {
   objectClient,
 } from "./recovery-objects";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
-import { AtomicCanvasStorage } from "../server/services/canvas/db/snapshots";
-import { verifyCanvas } from "./verify-canvas";
+import { verifyCanvas } from "../server/services/canvas/verify-restore";
 import { decodeRecord } from "./canvas-codec";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -202,6 +201,8 @@ async function restorePostgres(manifest: ArchiveManifest): Promise<void> {
       process.env.PG_RESTORE_BIN || "pg_restore",
       [
         "--exit-on-error",
+        "--dbname",
+        postgresEnvironment(target.url).PGDATABASE!,
         "--no-owner",
         "--no-privileges",
         path.join(archiveDirectory, artifact.file),
@@ -317,29 +318,18 @@ async function restoreCanvas(
     }
     const s3 = objectClient(process.env.RESTORE_S3_ENDPOINT);
     try {
-      const forbidden = async (): Promise<never> => {
-        throw Error("Verification is read-only");
+      const getObject = async (Key: string) => {
+        if (!allowed.has("canvas:" + Key))
+          throw Error("Missing archived canvas object " + Key);
+        const object = await s3.send(
+          new GetObjectCommand({
+            Bucket: process.env.RESTORE_CANVAS_S3_BUCKET,
+            Key,
+          }),
+        );
+        if (!object.Body) throw Error("Empty restore object");
+        return object.Body.transformToByteArray();
       };
-      const store = new AtomicCanvasStorage(doc, tableName, {
-        objects: {
-          put: forbidden,
-          remove: forbidden,
-          purge: forbidden,
-          get: async (Key) => {
-            if (!allowed.has("canvas:" + Key))
-              throw Error("Missing archived canvas object " + Key);
-            const object = await s3.send(
-              new GetObjectCommand({
-                Bucket: process.env.RESTORE_CANVAS_S3_BUCKET,
-                Key,
-              }),
-            );
-            if (!object.Body) throw Error("Empty restore object");
-            return object.Body.transformToByteArray();
-          },
-        },
-      });
-      const ids = await verifyCanvas(doc, tableName, store);
       const target = requiredRestoreDatabaseTargets(process.env).find(
         (t) => t.name === "workspace",
       )!;
@@ -349,10 +339,15 @@ async function restoreCanvas(
         const projects = await sql.query(
           "SELECT id,canvas_copy_status FROM workspaces",
         );
+        const ids = await verifyCanvas(
+          doc,
+          tableName,
+          getObject,
+          projects.rows.map((row) => row.id),
+        );
         for (const row of projects.rows) {
           if (ids.get(row.id) === -1)
             throw Error("Live workspace points to tombstone " + row.id);
-          if (!ids.has(row.id)) await store.getCanvas(row.id);
         }
         console.log("[Restore] Opened", projects.rowCount, "workspaces");
       } finally {
