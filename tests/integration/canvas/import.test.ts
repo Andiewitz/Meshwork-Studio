@@ -96,6 +96,7 @@ describe("POST /api/v1/workspaces/:id/import-canvas", () => {
     const res = await request(app)
       .post("/api/v1/workspaces/w1/import-canvas")
       .send({
+        baseRevision: 7,
         nodes: [
           goodNode("a"),
           goodNode("b"),
@@ -163,6 +164,7 @@ describe("POST /api/v1/workspaces/:id/import-canvas", () => {
     const res = await request(app)
       .post("/api/v1/workspaces/w1/import-canvas")
       .send({
+        baseRevision: 7,
         nodes: Array.from({ length: 5001 }, (_, i) => goodNode(`n${i}`)),
         edges: [],
       });

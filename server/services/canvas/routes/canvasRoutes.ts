@@ -279,6 +279,7 @@ export function registerCanvasRoutes(
         );
       }
 
+      if (rejectPendingCanvasCopy(req, res, workspace)) return;
       const rawNodes = bodyArray(req.body, "nodes");
       const rawEdges = bodyArray(req.body, "edges");
       if (!rawNodes || !rawEdges) {
@@ -429,13 +430,29 @@ export function registerCanvasRoutes(
         }).success
       )
         return fail(req, res, "VALIDATION_FAILED", "Invalid canvas graph");
-      const revision = await canvasStorage.getCanvasRevision(id);
-      const nextRevision = await canvasStorage.syncCanvas(
-        id,
-        validNodes,
-        validEdges,
-        revision,
-      );
+      const revision =
+        req.body.baseRevision === undefined ? 0 : req.body.baseRevision;
+      if (!Number.isSafeInteger(revision) || revision < 0)
+        return fail(req, res, "VALIDATION_FAILED", "Invalid baseRevision");
+      let nextRevision: number;
+      try {
+        nextRevision = await canvasStorage.syncCanvas(
+          id,
+          validNodes,
+          validEdges,
+          revision,
+        );
+      } catch (error) {
+        if (error instanceof CanvasRevisionConflictError)
+          return fail(
+            req,
+            res,
+            error.code,
+            "Reload before replacing this canvas.",
+            { extra: { revision: error.currentRevision } },
+          );
+        throw error;
+      }
       await cacheCanvas(
         id,
         { nodes: validNodes, edges: validEdges, revision: nextRevision },
@@ -501,7 +518,44 @@ export function registerCanvasRoutes(
         );
       }
 
-      await canvasStorage.duplicateCanvas(id, toWorkspaceId);
+      if (
+        rejectPendingCanvasCopy(req, res, workspace) ||
+        rejectPendingCanvasCopy(req, res, destWorkspace)
+      )
+        return;
+      const revision =
+        req.body.baseRevision === undefined ? 0 : req.body.baseRevision;
+      const key = req.get("Idempotency-Key") ?? crypto.randomUUID();
+      if (
+        !Number.isSafeInteger(revision) ||
+        revision < 0 ||
+        !/^[-a-zA-Z0-9_]{1,128}$/.test(key) ||
+        id === toWorkspaceId
+      )
+        return fail(
+          req,
+          res,
+          "VALIDATION_FAILED",
+          "Invalid destination, baseRevision or Idempotency-Key",
+        );
+      try {
+        await canvasStorage.duplicateCanvas(
+          id,
+          toWorkspaceId,
+          "direct:" + key,
+          { expectedRevision: revision },
+        );
+      } catch (error) {
+        if (error instanceof CanvasRevisionConflictError)
+          return fail(
+            req,
+            res,
+            error.code,
+            "Reload before replacing this canvas.",
+            { extra: { revision: error.currentRevision } },
+          );
+        throw error;
+      }
       await invalidateCanvas(toWorkspaceId);
       res.json({ success: true });
     },

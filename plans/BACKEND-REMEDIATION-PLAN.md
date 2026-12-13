@@ -175,3 +175,7 @@ Run commands from the repository root unless stated otherwise. Use the [CI envir
 | UI or ingress                       | `npm run test:e2e -- --grep "@smoke\|@authenticated"` plus the affected manual or automated scenarios above.                                                                            |
 | Recovery                            | Use `npm run db:backup` and `npm run db:restore:drill` with isolated sources and destinations. Attach manifest version, verified reads, corruption cases, duration and unresolved gaps. |
 | Final release review                | Link each milestone's PR, commit SHAs, test evidence, migration state and rollback procedure. Distinguish local checks, staging drills and production rollout.                          |
+
+### Replacement API compatibility
+
+Both POST import-canvas and POST duplicate-canvas take a numeric baseRevision for the destination. Omission means revision zero and only permits an initial write. Preserve the local draft and reload on HTTP 409. Direct copies accept an Idempotency-Key header of 1–128 letters, digits, hyphens or underscores. Reuse the key and original revision only for the same request. Workspace duplication already assigns a stable destination and reserves the copy before returning.
