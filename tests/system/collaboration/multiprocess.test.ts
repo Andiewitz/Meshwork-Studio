@@ -1,8 +1,9 @@
 import { fork, type ChildProcess } from "node:child_process";
 import { createHash, generateKeyPairSync, sign, randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { connect, createServer, type Socket } from "node:net";
 import WebSocket from "ws";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import Redis from "ioredis";
 
 it("delivers edits between separate processes and all tabs of the same user", async () => {
@@ -15,12 +16,39 @@ it("delivers edits between separate processes and all tabs of the same user", as
     .toString("base64");
   const children: ChildProcess[] = [];
   const sockets: WebSocket[] = [];
+  const connections = new Set<Socket>();
+  let online = true;
+  const target = new URL(redis);
+  const proxy = createServer((socket) => {
+    if (!online) {
+      socket.destroy();
+      return;
+    }
+    const upstream = connect(Number(target.port) || 6379, target.hostname);
+    connections.add(socket);
+    socket.on("close", () => {
+      connections.delete(socket);
+      upstream.destroy();
+    });
+    socket.on("error", () => upstream.destroy());
+    upstream.on("close", () => socket.destroy());
+    upstream.on("error", () => socket.destroy());
+    socket.pipe(upstream).pipe(socket);
+  });
+  proxy.listen(0, "127.0.0.1");
+  await once(proxy, "listening");
+  const address = proxy.address();
+  if (!address || typeof address === "string")
+    throw Error("Missing proxy port");
+  const proxyUrl = new URL(redis);
+  proxyUrl.hostname = "127.0.0.1";
+  proxyUrl.port = String(address.port);
   const start = async () => {
     const child = fork("tests/system/collaboration/fixtures/server.ts", [], {
       execArgv: ["--import", "tsx"],
       env: {
         ...process.env,
-        REDIS_URL: redis,
+        REDIS_URL: proxyUrl.href,
         AUTH_ASSERTION_PUBLIC_KEY: publicKey,
       },
       silent: true,
@@ -71,6 +99,8 @@ it("delivers edits between separate processes and all tabs of the same user", as
     const [a, b] = await Promise.all([start(), start()]);
     const room = "multiprocess-" + randomUUID();
     const first = (await join(a, "alice", room)).socket;
+    const events: { type: string; userId?: string }[] = [];
+    first.on("message", (data) => events.push(JSON.parse(data.toString())));
     const bob = await join(b, "bob", room);
     const other = bob.socket;
     expect(
@@ -83,6 +113,47 @@ it("delivers edits between separate processes and all tabs of the same user", as
         .map((user) => user.userId)
         .sort(),
     ).toEqual(["alice", "bob"]);
+    // Both processes lose Redis, then reconnect through the same proxy.
+    await vi.waitFor(
+      () =>
+        expect(events).toContainEqual(
+          expect.objectContaining({ type: "joined", userId: "bob" }),
+        ),
+      { timeout: 10000 },
+    );
+    events.length = 0;
+    online = false;
+    for (const connection of connections) connection.destroy();
+    await vi.waitFor(
+      () =>
+        expect(events).toContainEqual(
+          expect.objectContaining({ type: "left", userId: "bob" }),
+        ),
+      { timeout: 10000 },
+    );
+    events.length = 0;
+    online = true;
+    await vi.waitFor(
+      () =>
+        expect(events).toContainEqual(
+          expect.objectContaining({ type: "joined", userId: "bob" }),
+        ),
+      { timeout: 15000 },
+    );
+    // Wait for the room subscriptions to recover before testing delivery.
+    const observer = new Redis(redis);
+    try {
+      await vi.waitFor(
+        async () =>
+          expect(await observer.pubsub("NUMSUB", "ws:room:" + room)).toEqual([
+            "ws:room:" + room,
+            2,
+          ]),
+        { timeout: 15000 },
+      );
+    } finally {
+      await observer.quit();
+    }
     // Allow the Redis subscription acknowledgement to arrive before publishing.
     await new Promise((resolve) => setTimeout(resolve, 250));
     const received = [next(other, "node-move"), next(second, "node-move")];
@@ -138,5 +209,7 @@ it("delivers edits between separate processes and all tabs of the same user", as
           : Promise.resolve(),
       ),
     );
+    for (const connection of connections) connection.destroy();
+    proxy.close();
   }
-}, 30000);
+}, 60000);

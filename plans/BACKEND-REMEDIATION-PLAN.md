@@ -169,8 +169,9 @@ Cross-process presence uses Redis connection leases with a 30-second expiry
 and five-second refresh. The system test checks the initial list, multiple
 tabs, last departure, process failure and expired lease cleanup. During a
 Redis outage each server falls back to its local view and reconciles after
-reconnection. Validate the outage behavior and deployment topology in staging
-before marking M6 operationally complete.
+reconnection. A local two-process test interrupts Redis connections and checks
+reconciliation and edit delivery after recovery. Validate the deployment
+topology in staging before marking M6 operationally complete.
 
 Run commands from the repository root unless stated otherwise. Use the [CI environment definitions](../.github/workflows/ci.yml) and [Go workflow](../.github/workflows/auth.yml) for isolated dependencies. Never point test or restore commands at live stores.
 
