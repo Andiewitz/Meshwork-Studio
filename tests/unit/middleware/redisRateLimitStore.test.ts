@@ -65,6 +65,27 @@ describe("RedisRateLimitStore", () => {
     expect(redis.eval).not.toHaveBeenCalled();
   });
 
+  it("fails closed for application-funded requests when configured Redis is unavailable", async () => {
+    vi.stubEnv("REDIS_URL", "redis://localhost:6379");
+    try {
+      const store = new RedisRateLimitStore("ratelimit:ai-app", {
+        failClosed: true,
+      });
+      store.init(options);
+      redis.enabled = false;
+      await expect(store.increment("u1")).rejects.toThrow(
+        "Shared rate limit store unavailable",
+      );
+      redis.enabled = true;
+      redis.eval.mockRejectedValueOnce(new Error("lost connection"));
+      await expect(store.increment("u1")).rejects.toThrow(
+        "Shared rate limit store unavailable",
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("decrements and resets through Redis", async () => {
     redis.eval.mockResolvedValueOnce(1);
     const store = new RedisRateLimitStore("ratelimit:api");

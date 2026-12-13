@@ -195,3 +195,14 @@ Run `npx tsx scripts/canvas-cleanup.ts` for a private inventory. Review reservat
 ### Performance evidence
 
 The deterministic inline fixture in tests/unit/canvas/delta-cost.test.ts counted 40 head reads for 20 successful edits before the optimization. The regression budget is 20. The outbox test exercises ten consecutive wakes without a health scan. The WebSocket system fixture sends a 200-position cursor burst and checks the final coordinate on another client. These are functional and operation-count tests. Run the separate capacity plan before making a throughput or instance-sizing claim.
+
+### Additional local verification
+
+The recovery fixture checks that a missing pending-copy object and a failed
+archive upload cannot publish a completion manifest. It also corrupts the
+archive and checks that restoration stops before writing objects, then restores
+and edits the unmodified archive.
+
+The application-funded AI limiter uses shared Redis counters. It returns a
+service-unavailable response when configured Redis is unavailable. An explicitly
+empty REDIS_URL uses local counters for installations with Redis disabled.

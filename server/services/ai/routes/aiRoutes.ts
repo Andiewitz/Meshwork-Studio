@@ -1,4 +1,5 @@
 import { once } from "node:events";
+import { SharedRateLimitUnavailableError } from "../../../middleware/redisRateLimitStore";
 import { aiCatalog } from "@shared/ai-catalog";
 import { Router, Request, Response } from "express";
 import { ZodError } from "zod";
@@ -461,6 +462,13 @@ export function createAIRoutes(context: AIRouteDependencies) {
         }
       } catch (error: unknown) {
         failed = true;
+        if (error instanceof SharedRateLimitUnavailableError)
+          return fail(
+            req,
+            res,
+            "SERVICE_UNAVAILABLE",
+            "AI usage limits are temporarily unavailable.",
+          );
         const reason = abortReason(providerAbortScope?.signal);
         if (reason instanceof ClientDisconnectedError) {
           log.info({ userId: req.user?.id }, "AI request cancelled by client");
@@ -666,6 +674,13 @@ Do NOT wrap the output in markdown code blocks like \`\`\`json. Return only the 
           ]);
         }
       } catch (error: unknown) {
+        if (error instanceof SharedRateLimitUnavailableError)
+          return fail(
+            req,
+            res,
+            "SERVICE_UNAVAILABLE",
+            "AI usage limits are temporarily unavailable.",
+          );
         if (
           abortReason(providerAbortScope?.signal) instanceof
           ClientDisconnectedError
