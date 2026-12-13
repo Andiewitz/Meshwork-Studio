@@ -7,7 +7,7 @@ exec runuser -u ubuntu -- /bin/bash -lc '
   cd "${app_directory}"
   test -f dist/index.cjs
   test -f dist/recovery/with-aws-env.cjs
-  ./scripts/deploy-remote.sh
+  DEFER_RELEASE_CHECK=1 ./scripts/deploy-remote.sh
   set -a
   source .env
   set +a
@@ -21,7 +21,5 @@ exec runuser -u ubuntu -- /bin/bash -lc '
   fi
   node dist/recovery/with-aws-env.cjs /${name}/runtime pm2 restart meshwork --update-env
   pm2 save
-  sleep 3
-  curl --fail --silent http://127.0.0.1:8081/healthz
-  curl --fail --silent http://127.0.0.1:5000/ready
+  bash scripts/check-release.sh
 '

@@ -172,21 +172,14 @@ tui_bar 4 5 24; echo ""
 
 # ── [5/5] Health ────────────────────────────────────────────────────────────
 tui_step "5/5" "Verifying health..."
-sleep 2
-HEALTH_STATUS=$(ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" \
-  "curl -sf http://localhost:5000/health 2>/dev/null || curl -sf http://localhost/health 2>/dev/null || echo UNKNOWN")
-AUTH_HEALTH="skipped"
-if [[ "$SKIP_AUTH" == false ]]; then
-  AUTH_HEALTH=$(ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" \
-    "curl -sf http://127.0.0.1:8081/healthz 2>/dev/null || echo UNAVAILABLE")
-fi
+ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" 'bash -s' < "$SCRIPT_DIR/check-release.sh"
 tui_bar 5 5 24; echo ""
 
 echo ""
 tui_banner "🎉 Deployment complete!"
 echo -e "  🌐 Live App:     ${TUI_BOLD}https://${MESHWORK_DOMAIN:-$HOST_TARGET}${TUI_NC}"
 echo -e "  📡 Target Host:  $HOST_TARGET"
-echo -e "  📊 Monolith:     $HEALTH_STATUS"
-echo -e "  🔐 Auth Service: $AUTH_HEALTH"
+echo -e "  📊 Monolith:     ready"
+echo -e "  🔐 Auth Service: ready"
 echo -e "  🕒 Deployed At:  $(date)"
 echo ""

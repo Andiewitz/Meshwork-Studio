@@ -65,15 +65,7 @@ fi
 # Save PM2 config for auto-restart on reboot
 pm2 save
 
-# Quick health check
-echo "Waiting for app to start..."
-sleep 3
-STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5000/ready || echo "000")
-if [ "$STATUS" = "200" ]; then
-  echo "✓ Readiness check passed!"
-else
-  echo "ERROR: readiness check returned status $STATUS — check pm2 logs meshwork"
-  exit 1
+if [[ "${DEFER_RELEASE_CHECK:-0}" != 1 ]]; then
+  bash "$SCRIPT_DIR/check-release.sh"
+  echo "=== Deploy complete at $(date) ==="
 fi
-
-echo "=== Deploy complete at $(date) ==="
