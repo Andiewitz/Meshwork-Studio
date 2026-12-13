@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * Restore a v2 archive into isolated drill targets only. It deliberately never
+ * Restore a v2 or v3 archive into isolated drill targets only. It deliberately never
  * creates, deletes, or targets active databases/tables.
  */
 
 import "dotenv/config";
+import { decodeRecord } from "./canvas-codec";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
@@ -36,7 +37,7 @@ interface DatabaseArtifact {
 }
 
 interface ArchiveManifest {
-  version: 2;
+  version: 2 | 3;
   createdAt: string;
   databaseArtifacts: DatabaseArtifact[];
   canvasTable: string;
@@ -97,12 +98,12 @@ function manifestFrom(value: unknown): ArchiveManifest {
   if (!value || typeof value !== "object") throw new Error("Invalid manifest");
   const manifest = value as Partial<ArchiveManifest>;
   if (
-    manifest.version !== 2 ||
+    (manifest.version !== 2 && manifest.version !== 3) ||
     !Array.isArray(manifest.files) ||
     !Array.isArray(manifest.databaseArtifacts) ||
     typeof manifest.canvasItemCount !== "number"
   ) {
-    throw new Error("Archive must have a complete version 2 manifest");
+    throw new Error("Archive must have a complete version 2 or 3 manifest");
   }
   return manifest as ArchiveManifest;
 }
@@ -267,7 +268,9 @@ async function restoreCanvas(manifest: ArchiveManifest): Promise<void> {
     });
     for await (const line of input) {
       if (!line) continue;
-      batch.push({ PutRequest: { Item: JSON.parse(line) } });
+      batch.push({
+        PutRequest: { Item: decodeRecord(line, manifest.version) },
+      });
       if (batch.length === 25) {
         await writeBatch(doc, tableName, batch.splice(0));
       }
