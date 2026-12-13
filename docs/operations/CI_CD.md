@@ -4,6 +4,21 @@ This page explains the workflow files in `.github/workflows`. GitHub branch
 protection and environment approvals are configured outside this repository;
 check GitHub for the rules actually enforced.
 
+## How to find a run
+
+CI (continuous integration) is the set of automated checks GitHub runs when
+code changes. A workflow is an automation defined in a YAML file; it contains
+jobs, and each job contains steps. Deployment puts a built version of the
+application on a host. A release records and publishes a version; it is a
+separate workflow here.
+
+In the GitHub repository, open **Actions**, select **CI/CD Pipeline**, and open
+the run for your change. Check its branch, commit, and result at the top. Select
+a failed job, then expand its steps to find the first failure and its log. For a
+deployment, select **Deploy to Production (AWS EC2)** or **Deploy to Staging
+(AWS EC2)** in the workflow list and inspect the corresponding run. Access to
+workflow logs and protected environments depends on your GitHub permissions.
+
 ## What runs
 
 `CI/CD Pipeline` runs on pushes and pull requests targeting `main` or `develop`.
@@ -28,7 +43,8 @@ workflow is useful evidence, not a guarantee that a deployment is healthy.
 After `CI/CD Pipeline` completes, the deployment workflows check its result,
 head branch, and source repository. A successful run with head branch `main`
 can trigger production; `develop` can trigger staging. The workflows check out
-the CI run's head SHA and build the release from it. Their conditions do not
+the CI run's head SHA (the identifier of its source commit) and build the release
+from it. Their conditions do not
 explicitly filter the original event type, so do not rely on a blanket claim
 that every pull-request-triggered run is excluded: review the run's branch,
 source, and environment protections before relying on it.
@@ -38,13 +54,18 @@ source, and environment protections before relying on it.
 | Production  | `deploy-production.yml` | `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`                         |
 | Staging     | `deploy-staging.yml`    | `EC2_STAGING_HOST`, `EC2_STAGING_USER`, `EC2_STAGING_SSH_KEY` |
 
-Both builds receive `VITE_API_URL`. Environment secrets and approvals must be
+The table names GitHub secrets: protected configuration values supplied to the
+workflow. `VITE_API_URL` is a build-time setting used by the frontend. To check
+whether the correct values and approvals exist, an authorized maintainer should
+inspect the relevant GitHub environment settings; do not paste secret values
+into job logs or issues. Environment secrets and approvals must be
 configured in GitHub; see [Secrets](SECRETS.md). Production deployments are
 serialized without canceling an in-progress run. Staging uses cancellation for
 an in-progress run. Both activate staged files under the backup lock.
 
-The production workflow checks public `/ready` after activation. Its Playwright
-smoke step is marked `continue-on-error`, so a green deployment workflow does
+The production workflow checks public `/ready` after activation. A smoke test
+is a small check that exercises a basic user journey; here Playwright runs it in
+a browser. The production Playwright smoke step is marked `continue-on-error`, so a green deployment workflow does
 **not** prove that smoke test passed. Inspect that step and perform the checks in
 [Deployment](DEPLOYMENT.md#check-a-deployment).
 
