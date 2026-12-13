@@ -87,6 +87,11 @@ type CreateInput struct {
 
 // Create inserts a fresh session while holding the account row lock.
 func (s *Store) Create(ctx context.Context, in CreateInput) (*Record, string, error) {
+	return s.Rotate(ctx, "", in)
+}
+
+// Rotate commits replacement and revocation together. An old cookie is optional on login.
+func (s *Store) Rotate(ctx context.Context, oldRawToken string, in CreateInput) (*Record, string, error) {
 	raw, hash, err := NewToken()
 	if err != nil {
 		return nil, "", err
@@ -114,6 +119,12 @@ func (s *Store) Create(ctx context.Context, in CreateInput) (*Record, string, er
 	if !active {
 		return nil, "", ErrInactiveAccount
 	}
+	oldHash := HashToken(oldRawToken)
+	if oldRawToken != "" {
+		if _, err = tx.Exec(ctx, "UPDATE auth_sessions SET revoked_at=now() WHERE id_hash=$1 AND revoked_at IS NULL", oldHash); err != nil {
+			return nil, "", fmt.Errorf("revoke old session: %w", err)
+		}
+	}
 	_, err = tx.Exec(ctx, `
 		INSERT INTO auth_sessions
 			(id_hash, user_id, created_at, last_seen_at, expires_at, absolute_expires_at, user_agent, ip_hash)
@@ -125,23 +136,12 @@ func (s *Store) Create(ctx context.Context, in CreateInput) (*Record, string, er
 	if err := tx.Commit(ctx); err != nil {
 		return nil, "", fmt.Errorf("commit session: %w", err)
 	}
+	if oldRawToken != "" {
+		s.invalidateCache(ctx, oldHash)
+		s.publishRevocation(ctx, "", []string{oldHash})
+	}
 	// A post-commit cache write could resurrect a concurrently revoked session.
 	return rec, raw, nil
-}
-
-// Rotate revokes the old token (if any) and creates a replacement in one
-// transaction — login and register always rotate to bound fixation risk.
-func (s *Store) Rotate(ctx context.Context, oldRawToken string, in CreateInput) (*Record, string, error) {
-	if oldRawToken != "" {
-		oldHash := HashToken(oldRawToken)
-		if _, err := s.pool.Exec(ctx,
-			`UPDATE auth_sessions SET revoked_at = now() WHERE id_hash = $1 AND revoked_at IS NULL`,
-			oldHash); err != nil {
-			return nil, "", fmt.Errorf("revoke old session: %w", err)
-		}
-		s.invalidateCache(ctx, oldHash)
-	}
-	return s.Create(ctx, in)
 }
 
 var ErrInactiveAccount = errors.New("account is inactive")
