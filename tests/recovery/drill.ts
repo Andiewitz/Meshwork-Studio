@@ -45,6 +45,7 @@ const env: NodeJS.ProcessEnv = {
 };
 const objects = new Map<string, Buffer>();
 let restoring = false;
+let failArchiveUpload = false;
 const plan = "projects/source/plans/1700000000000-" + randomUUID() + ".json";
 objects.set(
   "/plans/" + plan,
@@ -76,6 +77,14 @@ const server = createServer(async (req, res) => {
     return;
   }
   if (req.method === "PUT") {
+    if (
+      failArchiveUpload &&
+      name.startsWith("/archives/") &&
+      name.endsWith("/canvas.ndjson")
+    ) {
+      res.writeHead(400).end("Injected upload failure");
+      return;
+    }
     const parts: Buffer[] = [];
     for await (const chunk of req) parts.push(Buffer.from(chunk));
     objects.set(name, Buffer.concat(parts));
@@ -124,7 +133,7 @@ const ddb = new DynamoDBClient({
 const doc = DynamoDBDocumentClient.from(ddb);
 const databases: string[] = [],
   tables: string[] = [];
-const run = async (script: string) => {
+const run = async (script: string, expectedFailure = false) => {
   try {
     const { stdout } = await promisify(execFile)(
       process.execPath,
@@ -133,7 +142,7 @@ const run = async (script: string) => {
     );
     console.info(stdout);
   } catch (error) {
-    console.error((error as { stderr: string }).stderr);
+    if (!expectedFailure) console.error((error as { stderr: string }).stderr);
     throw error;
   }
 };
@@ -236,10 +245,56 @@ try {
   });
   for (let revision = 1; revision < 5; revision++)
     await source.syncCanvas("source", nodes, [], revision);
+  // A pending copy refers to an independent object. Removing it proves capture
+  // fails before publishing an archive, even if the current head is readable.
+  const pendingObject = [...objects.keys()].find((key) =>
+    key.startsWith("/canvas/canvases/dest/"),
+  );
+  assert(pendingObject);
+  const savedPending = objects.get(pendingObject)!;
+  objects.delete(pendingObject);
+  env.BACKUP_OUTPUT_DIR = await mkdtemp("/tmp/meshwork-missing-");
+  await assert.rejects(run("scripts/backup-db.ts", true));
+  assert.equal(
+    [...objects.keys()].filter((key) => key.startsWith("/archives/")).length,
+    0,
+  );
+  console.info(
+    "Verified missing pending-copy object prevents archive publication",
+  );
+  objects.set(pendingObject, savedPending);
+  env.BACKUP_OUTPUT_DIR = await mkdtemp("/tmp/meshwork-interrupted-");
+  failArchiveUpload = true;
+  try {
+    await assert.rejects(run("scripts/backup-db.ts", true));
+  } finally {
+    failArchiveUpload = false;
+  }
+  assert(
+    ![...objects.keys()].some(
+      (key) => key.startsWith("/archives/") && key.endsWith("/manifest.json"),
+    ),
+  );
+  console.info("Verified failed data upload does not publish a manifest");
+  env.BACKUP_OUTPUT_DIR = dir;
   await run("scripts/backup-db.ts");
   assert([...objects.keys()].at(-1)?.endsWith("/manifest.json"));
   env.RESTORE_ARCHIVE_DIR = dir + "/" + (await readdir(dir))[0];
   restoring = true;
+  const canvasFile = env.RESTORE_ARCHIVE_DIR + "/canvas.ndjson";
+  const archivedCanvas = await readFile(canvasFile);
+  await writeFile(
+    canvasFile,
+    Buffer.concat([archivedCanvas, Buffer.from("corruption")]),
+  );
+  await assert.rejects(run("scripts/restore-drill.ts", true));
+  assert(
+    ![...objects.keys()].some((key) =>
+      key.startsWith("/" + env.RESTORE_CANVAS_S3_BUCKET + "/"),
+    ),
+  );
+  await writeFile(canvasFile, archivedCanvas);
+  console.info("Verified archive corruption fails before restore writes");
   await run("scripts/restore-drill.ts");
   const restored = store(tables[1], env.RESTORE_CANVAS_S3_BUCKET!);
   assert.deepEqual((await restored.getCanvas("source")).nodes, nodes);
