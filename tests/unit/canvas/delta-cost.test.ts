@@ -19,5 +19,5 @@ it("counts head reads for twenty inline edits", async () => {
     ([cmd]) => cmd instanceof GetCommand,
   ).length;
   console.info({ edits: 20, reads, elapsedMs: performance.now() - started });
-  expect(reads).toBe(40);
+  expect(reads).toBe(20);
 });

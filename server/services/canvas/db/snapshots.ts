@@ -413,8 +413,19 @@ export class AtomicCanvasStorage implements ICanvasStorage {
         expected,
         current.snapshot.revision,
       );
-    const pointer = await this.prepare(id, nodes, edges, current.head);
-    const { Key, ...condition } = this.guard(id, current.head?.token);
+    return this.commitSnapshot(id, nodes, edges, expected, current.head);
+  }
+
+  // Only commit a head verified by read(). The token condition still fences concurrent writes.
+  private async commitSnapshot(
+    id: string,
+    nodes: CanvasNode[],
+    edges: CanvasEdge[],
+    expected: number,
+    head?: Head,
+  ) {
+    const pointer = await this.prepare(id, nodes, edges, head);
+    const { Key, ...condition } = this.guard(id, head?.token);
     try {
       await this.doc.send(
         new PutCommand({
@@ -426,9 +437,7 @@ export class AtomicCanvasStorage implements ICanvasStorage {
             revision: expected + 1,
             pointer,
             hadObjects: Boolean(
-              current.head?.hadObjects ||
-              current.head?.pointer?.objectKey ||
-              pointer.objectKey,
+              head?.hadObjects || head?.pointer?.objectKey || pointer.objectKey,
             ),
           },
         }),
@@ -441,7 +450,7 @@ export class AtomicCanvasStorage implements ICanvasStorage {
       }
       throw error;
     }
-    await this.retire(id, current.head);
+    await this.retire(id, head);
     return expected + 1;
   }
 
@@ -476,7 +485,13 @@ export class AtomicCanvasStorage implements ICanvasStorage {
       );
     }
     const { nodes, edges } = parsed.data;
-    const revision = await this.syncCanvas(id, nodes, edges, expected);
+    const revision = await this.commitSnapshot(
+      id,
+      nodes,
+      edges,
+      expected,
+      current.head,
+    );
     return { nodes, edges, revision };
   }
 
