@@ -29,6 +29,7 @@ interface ArchiveFile {
 
 interface ArchiveManifest {
   version: 3;
+  captureStartedAt: string;
   createdAt: string;
   databaseArtifacts: DatabaseArtifact[];
   canvasTable: string;
@@ -284,6 +285,9 @@ async function uploadArchive(
 }
 
 async function backup(): Promise<void> {
+  if (process.env.BACKUP_WRITERS_STOPPED !== "1")
+    throw Error("Stop all writers before capturing a recovery point");
+  const captureStartedAt = new Date().toISOString();
   const offsitePrefix = requiredS3Uri(process.env);
   if (production && !tableName) {
     throw new Error("CANVAS_DDB_TABLE is required in production");
@@ -297,6 +301,7 @@ async function backup(): Promise<void> {
   const archiveFiles = await Promise.all(files.map(describeFile));
   const manifest: ArchiveManifest = {
     version: 3,
+    captureStartedAt,
     createdAt: new Date().toISOString(),
     databaseArtifacts: postgres.artifacts,
     canvasTable: tableName!,
