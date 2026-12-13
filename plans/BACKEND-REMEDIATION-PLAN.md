@@ -165,6 +165,13 @@ Start with **01**. In the audit, all three DynamoDB rows restored and the applic
 
 ## Verification checklist for milestone PRs
 
+Cross-process presence remains incomplete. Room membership is maintained per
+process, so a user with tabs on two servers can receive a misleading departure
+when one server loses its last local tab. A joining client also receives only
+the local server's initial presence list. Edit delivery across processes has a
+system test, but distributed presence needs a shared membership protocol with
+disconnect expiry and reconnect tests before M6 can be marked complete.
+
 Run commands from the repository root unless stated otherwise. Use the [CI environment definitions](../.github/workflows/ci.yml) and [Go workflow](../.github/workflows/auth.yml) for isolated dependencies. Never point test or restore commands at live stores.
 
 | Scope                               | Checks to record                                                                                                                                                                        |
