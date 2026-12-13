@@ -5,7 +5,11 @@
  */
 
 import "dotenv/config";
-import { captureObjects, objectClient } from "./recovery-objects";
+import {
+  captureObjects,
+  objectClient,
+  workspaceFingerprint,
+} from "./recovery-objects";
 import { encodeRecord } from "./canvas-codec";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -43,6 +47,7 @@ interface ArchiveManifest {
 interface DatabaseArtifact {
   name: string;
   file: string;
+  workspaceDigest?: string;
   tableRows: Record<string, string>;
 }
 
@@ -166,6 +171,9 @@ async function dumpPostgres(staging: string): Promise<{
         name: target.name,
         file: path.basename(filePath),
         tableRows: await countTableRows(client),
+        ...(target.name === "workspace"
+          ? { workspaceDigest: await workspaceFingerprint(client) }
+          : {}),
       });
       await client.query("COMMIT");
     } catch (err) {

@@ -5,6 +5,13 @@
  */
 
 import "dotenv/config";
+import {
+  restoreObjects,
+  workspaceFingerprint,
+  objectClient,
+} from "./recovery-objects";
+import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { AtomicCanvasStorage } from "../server/services/canvas/db/snapshots";
 import { verifyCanvas } from "./verify-canvas";
 import { decodeRecord } from "./canvas-codec";
 import { spawn } from "node:child_process";
@@ -34,11 +41,13 @@ interface ArchiveFile {
 interface DatabaseArtifact {
   name: string;
   file: string;
+  workspaceDigest?: string;
   tableRows: Record<string, string>;
 }
 
 interface ArchiveManifest {
   version: 2 | 3;
+  objectCount?: number;
   createdAt: string;
   databaseArtifacts: DatabaseArtifact[];
   canvasTable: string;
@@ -117,6 +126,8 @@ async function verifyArchive(): Promise<ArchiveManifest> {
     ),
   );
   for (const file of manifest.files) {
+    if (!/^[a-z0-9][a-z0-9.-]+$/.test(file.name))
+      throw Error("Invalid archive filename");
     const filePath = path.join(archiveDirectory, file.name);
     const metadata = await stat(filePath);
     if (
@@ -129,6 +140,18 @@ async function verifyArchive(): Promise<ArchiveManifest> {
   if (!manifest.files.some((file) => file.name === "canvas.ndjson")) {
     throw new Error("Archive is missing canvas.ndjson");
   }
+  if (
+    manifest.version === 3 &&
+    (!Number.isSafeInteger(manifest.objectCount) ||
+      !manifest.files.some((f) => f.name === "objects.ndjson"))
+  )
+    throw Error("Missing recovery object archive");
+  for (const db of manifest.databaseArtifacts)
+    if (
+      db.file !== db.name + ".dump" ||
+      !manifest.files.some((f) => f.name === db.file)
+    )
+      throw Error("Missing database checksum");
   return manifest;
 }
 
@@ -188,6 +211,12 @@ async function restorePostgres(manifest: ArchiveManifest): Promise<void> {
     const client = new pg.Client({ connectionString: target.url });
     await client.connect();
     try {
+      if (
+        target.name === "workspace" &&
+        manifest.version === 3 &&
+        (await workspaceFingerprint(client)) !== artifact.workspaceDigest
+      )
+        throw Error("Workspace, role or pending operation mismatch");
       const restoredRows = await tableRows(client);
       if (JSON.stringify(restoredRows) !== JSON.stringify(artifact.tableRows)) {
         throw new Error(`Row-count validation failed for ${target.name}`);
@@ -255,7 +284,10 @@ async function writeBatch(
   }
 }
 
-async function restoreCanvas(manifest: ArchiveManifest): Promise<void> {
+async function restoreCanvas(
+  manifest: ArchiveManifest,
+  allowed: Set<string>,
+): Promise<void> {
   const tableName = requiredRestoreCanvasTable(process.env);
   const { client, doc } = dynamoClient();
   try {
@@ -283,7 +315,52 @@ async function restoreCanvas(manifest: ArchiveManifest): Promise<void> {
         `Canvas count validation failed: expected ${manifest.canvasItemCount}, got ${restoredCount}`,
       );
     }
-    await verifyCanvas(doc, tableName);
+    const s3 = objectClient(process.env.RESTORE_S3_ENDPOINT);
+    try {
+      const forbidden = async (): Promise<never> => {
+        throw Error("Verification is read-only");
+      };
+      const store = new AtomicCanvasStorage(doc, tableName, {
+        objects: {
+          put: forbidden,
+          remove: forbidden,
+          purge: forbidden,
+          get: async (Key) => {
+            if (!allowed.has("canvas:" + Key))
+              throw Error("Missing archived canvas object " + Key);
+            const object = await s3.send(
+              new GetObjectCommand({
+                Bucket: process.env.RESTORE_CANVAS_S3_BUCKET,
+                Key,
+              }),
+            );
+            if (!object.Body) throw Error("Empty restore object");
+            return object.Body.transformToByteArray();
+          },
+        },
+      });
+      const ids = await verifyCanvas(doc, tableName, store);
+      const target = requiredRestoreDatabaseTargets(process.env).find(
+        (t) => t.name === "workspace",
+      )!;
+      const sql = new pg.Client({ connectionString: target.url });
+      await sql.connect();
+      try {
+        const projects = await sql.query(
+          "SELECT id,canvas_copy_status FROM workspaces",
+        );
+        for (const row of projects.rows) {
+          if (ids.get(row.id) === -1)
+            throw Error("Live workspace points to tombstone " + row.id);
+          if (!ids.has(row.id)) await store.getCanvas(row.id);
+        }
+        console.log("[Restore] Opened", projects.rowCount, "workspaces");
+      } finally {
+        await sql.end();
+      }
+    } finally {
+      s3.destroy();
+    }
     console.log(`[Restore] Validated ${restoredCount} canvas items`);
   } finally {
     client.destroy();
@@ -301,8 +378,14 @@ async function restoreDrill(): Promise<void> {
   }
   const startedAt = Date.now();
   const manifest = await verifyArchive();
+  requiredRestoreCanvasTable(process.env);
+  requiredRestoreDatabaseTargets(process.env);
+  const allowed =
+    manifest.version === 3
+      ? await restoreObjects(archiveDirectory, manifest.objectCount!)
+      : new Set<string>();
   await restorePostgres(manifest);
-  await restoreCanvas(manifest);
+  await restoreCanvas(manifest, allowed);
   console.log(`[Restore] Drill complete in ${Date.now() - startedAt}ms`);
 }
 
