@@ -1,115 +1,81 @@
-# Meshwork Studio — Scripts Guide
+# Scripts for operators
 
-> Status: active · Updated: 2026-10-12 · Context: the only two scripts you
-> need day-to-day are `start` and `deploy`. Everything else is a helper.
+Run commands below from the repository root unless you installed the optional
+shortcuts. Confirm the target host and coordinate with anyone running a backup
+or deployment before changing a live service.
 
-## The 10-second version
+## Choose a command
 
-| You want to…                             | Run                                                  |
-| ---------------------------------------- | ---------------------------------------------------- |
-| Wake the EC2 / push last build / restart | `meshwork-start` (no build, fast)                    |
-| Put new code live                        | `meshwork-deploy` (builds, then ships)               |
-| Open the metrics dashboard locally       | `npm run dashboard` (needs dev server + admin login) |
+| Task                                  | Command                         | Effect                                                            |
+| ------------------------------------- | ------------------------------- | ----------------------------------------------------------------- |
+| Develop locally                       | `npm run dev`                   | Starts the development server.                                    |
+| Build locally                         | `npm run build`                 | Produces `dist/`; does not deploy it.                             |
+| Inspect configuration                 | `npm run diagnose`              | Checks local configuration.                                       |
+| Deploy a tested release               | See [Deployment](DEPLOYMENT.md) | GitHub Actions deploys successful CI runs on `main` or `develop`. |
+| Restart an existing host installation | `./scripts/start.sh --no-push`  | Starts or restarts services without uploading a local build.      |
+| Run a manual deployment               | `./scripts/deploy.sh`           | Builds locally and changes the remote installation.               |
+| Back up or rehearse recovery          | See [Recovery](RECOVERY.md)     | Requires a maintenance window and appropriate targets.            |
 
-Changed code? → **deploy**. Reboot, crash, or stale services? → **start**.
+## Starting a host
 
-## One-time global setup
+`./scripts/start.sh` does **not** build. Without `--no-push`, it uploads your
+local `dist/` and replaces the host's `dist/`, keeping the former directory as
+`dist.old`. This can put older code live. The upload and swap do not acquire the
+backup lock, so do not run them during an offline backup. `--no-push` avoids the
+upload but still restarts services; do not use it during backup maintenance.
 
-```bash
-./scripts/install-global.sh   # adds meshwork-start + meshwork-deploy to ~/.local/bin
-```
+The script attempts to start the instance, Docker containers, NGINX and PM2
+processes, then reports health responses. Some service start failures and failed
+health responses are warnings, so its completion message does not establish
+readiness. Check `pm2 list` and run `bash scripts/check-release.sh` on the host;
+see [Deployment](DEPLOYMENT.md#check-a-deployment).
 
-Works from any directory afterwards. `./scripts/install-global.sh --uninstall`
-removes them. Without it, use `./scripts/start.sh` / `./scripts/deploy.sh`
-from the repo root (or `npm run start:ec2` / `npm run deploy`).
+Use `--ssh` to open a shell afterward, and `--help` for the script's options.
 
-## `meshwork-start` — open the shop, no cooking
+## Manual deployment
 
-Pushes your **current** `dist/` as-is and starts everything. Never builds.
+`./scripts/deploy.sh` builds the Node bundle and a Linux amd64 Go auth binary,
+uploads them, then swaps and restarts under `.backup.lock`. It checks release
+readiness afterwards. `--skip-build` uses the existing local `dist/`;
+`--skip-auth` leaves the existing auth binary in place. Either option can
+produce a mixed or stale release, so verify compatibility before using it.
 
-```bash
-meshwork-start              # push dist/, start EC2 + services, health-check
-meshwork-start --no-push    # start services only (no upload)
-meshwork-start --ssh        # …then drop into an SSH shell
-meshwork-start --help       # help
-```
+The script compares file modification times and asks before overwriting a newer
+remote bundle. Timestamps are only a warning, not proof of which commit is
+newer. It keeps `dist.old` and, when replaced, `meshwork-auth.old`; see the
+[deployment failure guidance](DEPLOYMENT.md#if-activation-fails) before rollback.
+The manual path and the GitHub Actions path stage and activate releases
+differently; do not run them concurrently.
 
-What it does, in order (`▶ [1/5]` … `▶ [5/5]`):
+## Host connection settings
 
-1. Checks local `dist/index.cjs` exists (fails fast with "run deploy first").
-2. Wakes the EC2 via AWS CLI if stopped, waits for SSH (spinner + bar).
-3. Uploads `dist/` → `dist.new`, atomically swaps (`dist.old` kept).
-4. Starts Docker (`meshwork-postgres`, `meshwork-redis`, `meshwork-dynamodb-local`),
-   nginx, and PM2 apps with `restart` (no downtime for a mere start).
-5. Probes `:5000/health` + `:8081/healthz`, prints a summary.
+| Variable                   | Purpose                                              | Default                                        |
+| -------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
+| `MESHWORK_DOMAIN`          | Hostname used to connect.                            | None                                           |
+| `MESHWORK_EC2_INSTANCE_ID` | Instance to start or discover through the AWS CLI.   | None                                           |
+| `MESHWORK_SSH_USER`        | SSH user.                                            | `ubuntu`                                       |
+| `MESHWORK_SSH_KEY`         | SSH private key path.                                | First existing key in the script's search list |
+| `AWS_REGION`               | Region for EC2 commands.                             | `us-east-1`                                    |
+| `REMOTE_APP_DIR`           | Remote application directory override, if it exists. | Auto-detected                                  |
 
-## `meshwork-deploy` — cook fresh, deliver live
+See `scripts/lib/ec2-common.sh` for host and key resolution. An instance ID
+requires AWS CLI access. Verify the selected host and directory in the script
+output before proceeding.
 
-For when you changed code and want it on the live site.
+## Optional shortcuts
 
-```bash
-meshwork-deploy               # build everything & deploy
-meshwork-deploy --skip-build  # push existing dist/ (no rebuild)
-meshwork-deploy --skip-auth   # skip the Go auth binary
-meshwork-deploy --help        # help
-```
+`./scripts/install-global.sh` creates `meshwork-start` and `meshwork-deploy`
+symlinks in `~/.local/bin`. The commands run the scripts in this checkout; the
+same cautions apply. Add that directory to `PATH` if needed. Run
+`./scripts/install-global.sh --uninstall` to remove the shortcuts.
 
-Adds two steps over `start`: `npm run build` (client + server bundle) and a
-`linux/amd64` Go auth build, plus a **stale-dist guard** — if the remote `dist`
-is newer than local, it asks before overwriting (prevents rolling live back).
-Restart uses `pm2 delete/start` so the new bundle loads with fresh env
-(brief downtime — correct for a code deploy).
+## Other operational scripts
 
-## Configuration (env vars)
-
-| Var                        | Meaning                           | Default     |
-| -------------------------- | --------------------------------- | ----------- |
-| `MESHWORK_DOMAIN`          | EC2 hostname (preferred target)   | —           |
-| `MESHWORK_EC2_INSTANCE_ID` | e.g. `i-0abc…` (power-on via AWS) | —           |
-| `MESHWORK_SSH_USER`        | SSH user                          | `ubuntu`    |
-| `MESHWORK_SSH_KEY`         | Key path (first existing wins)    | auto-search |
-| `AWS_REGION`               | EC2 region                        | `us-east-1` |
-| `REMOTE_APP_DIR`           | Remote app dir override           | auto-detect |
-| `NO_COLOR`                 | Set to disable colours/bar art    | —           |
-
-Key auto-search: `$MESHWORK_SSH_KEY` → `ssh-keys/Mesh-EC2.pem` →
-`~/.ssh/meshwork.pem` → `~/.ssh/id_rsa` → `~/.ssh/id_ed25519`.
-
-## Reading the TUI
-
-- `▶ [2/5]` — current step. `✓` done, `⚠` warning, `❌` failure.
-- `⠋ 12s` — spinner with elapsed time (waiting on something remote).
-- `████░░░░ 45%` — progress bar with counts.
-- If the EC2 can't be found or reached, the script **tells you what's
-  missing** (which var, what to export) instead of dying cryptically.
-
-## Troubleshooting
-
-| Symptom                                         | Fix                                                                |
-| ----------------------------------------------- | ------------------------------------------------------------------ |
-| "Couldn't find your EC2"                        | `export MESHWORK_DOMAIN=…` or `MESHWORK_EC2_INSTANCE_ID=…`         |
-| "Couldn't reach your EC2"                       | Instance stopped? Port 22 blocked? Wrong key? (it lists all three) |
-| "dist/ or dist/index.cjs missing"               | Run `meshwork-deploy` (builds) instead of `start`                  |
-| "Remote dist is NEWER"                          | Someone deployed newer code — confirm before overwriting           |
-| `meshwork-start: command not found`             | Run `./scripts/install-global.sh`, restart shell                   |
-| Script edited but global still runs old version | Symlinks point at the repo — no reinstall needed                   |
-
-## The rest of `scripts/` (helpers, not daily use)
-
-| Script / command                  | Purpose                                              |
-| --------------------------------- | ---------------------------------------------------- |
-| `npm run setup`                   | Generate local-only `.env` (dev keys, never prod)    |
-| `npm run dev`                     | Local dev server (`scripts/dev.ts`)                  |
-| `npm run build`                   | Production bundle (`scripts/build.ts` → `dist/`)     |
-| `npm run diagnose`                | 20 config checks for Node + Go auth (run on doubt)   |
-| `npm run db:backup`               | Low-level backup runner; see [Recovery](RECOVERY.md) |
-| `npm run db:restore:drill`        | Restore drill into **isolated** targets only         |
-| `scripts/provision-dynamodb.mjs`  | Create the canvas table (local or AWS)               |
-| `scripts/install-backup-timer.sh` | Install systemd backup timer on EC2                  |
-| `scripts/no-auth-bypass.sh`       | CI guard: fails on `E2E_BYPASS_AUTH` in runtime code |
-| `scripts/deploy-remote.sh`        | Runs **on EC2**, invoked by GitHub Actions (not you) |
-| `scripts/lib/ec2-common.sh`       | Shared SSH + TUI helpers (sourced, never run)        |
-
-GitHub Actions (`deploy-production.yml` / `deploy-staging.yml`) is a separate
-GitHub Actions stages artifacts and runs `activate-release.sh` under the backup lock. See [Deployment](DEPLOYMENT.md).
-Your local `meshwork-deploy` does the same job by hand for emergencies.
+| Script                            | Use                                                                              |
+| --------------------------------- | -------------------------------------------------------------------------------- |
+| `scripts/offline-backup.sh`       | Coordinates stopped writers and invokes the backup; see [Recovery](RECOVERY.md). |
+| `scripts/install-backup-timer.sh` | Installs the systemd backup timer.                                               |
+| `scripts/provision-dynamodb.mjs`  | Creates the Canvas table; verify the endpoint and account first.                 |
+| `scripts/activate-release.sh`     | Host-side activation used by the GitHub deployment workflows.                    |
+| `scripts/deploy-remote.sh`        | Host-side deployment component, called during activation.                        |
+| `scripts/no-auth-bypass.sh`       | Checks runtime code for the forbidden auth bypass.                               |
