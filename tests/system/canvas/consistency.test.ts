@@ -67,6 +67,24 @@ describe("Canvas snapshot consistency against DynamoDB", () => {
     client.destroy();
   });
 
+  it("fences plan uploads across workspace deletion", async () => {
+    const started = gate(),
+      release = gate();
+    const upload = store.withPlanUpload("plan-race", async () => {
+      started.release();
+      await release.promise;
+    });
+    await started.promise;
+    await expect(store.deleteWorkspaces(["plan-race"])).rejects.toThrow(
+      "Pending plan",
+    );
+    release.release();
+    await upload;
+    await store.deleteWorkspaces(["plan-race"]);
+    await expect(
+      store.withPlanUpload("plan-race", async () => {}),
+    ).rejects.toThrow();
+  });
   it("pins the accepted copy through source edits and retries", async () => {
     await store.syncCanvas("pin", [node("before")], [], 0);
     await store.duplicateCanvas("pin", "reserved", "workspace:reserved", {

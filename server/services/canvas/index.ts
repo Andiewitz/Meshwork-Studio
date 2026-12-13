@@ -20,6 +20,22 @@ import { registerArchitectureArtifactRoutes } from "./routes/architectureArtifac
 
 const log = createChildLogger("canvas-service");
 
+async function purgePlans(id: string) {
+  const bucket = await canvasStorage.planBucket(id);
+  if (bucket && bucket !== process.env.ARTIFACT_S3_BUCKET)
+    throw Error("Restore the original plan bucket before cleanup");
+  if (
+    !process.env.ARTIFACT_S3_BUCKET &&
+    process.env.ARTIFACT_STORAGE_NEVER_ENABLED !== "1"
+  )
+    throw Error("Cannot verify historical plan cleanup without a bucket");
+  await architectureArtifacts.purge(id);
+  if (
+    process.env.ARTIFACT_S3_BUCKET &&
+    (await architectureArtifacts.list(id)).length
+  )
+    throw Error("Plan cleanup not complete");
+}
 let tableSetup: Promise<void> | undefined;
 
 export class CanvasService {
@@ -52,7 +68,7 @@ export class CanvasService {
       async ({ id }, { operationId }) => {
         try {
           await canvasStorage.deleteWorkspaces([id]);
-          await architectureArtifacts.purge(id);
+          await purgePlans(id);
           await invalidateCanvas(id);
           log.info(
             { workspaceId: id, operationId },
@@ -108,7 +124,7 @@ export class CanvasService {
         if (ids.length === 0) return { operationId, status: "completed" };
         try {
           await canvasStorage.deleteWorkspaces(ids);
-          await Promise.all(ids.map((id) => architectureArtifacts.purge(id)));
+          await Promise.all(ids.map(purgePlans));
           await Promise.all(ids.map((id) => invalidateCanvas(id)));
           log.info(
             { count: ids.length, operationId },

@@ -9,7 +9,11 @@ const { deleteWorkspaces, duplicateCanvas, getWorkspace } = vi.hoisted(() => ({
   getWorkspace: vi.fn(),
 }));
 vi.mock("@services/canvas/db/storage", () => ({
-  canvasStorage: { deleteWorkspaces, duplicateCanvas },
+  canvasStorage: {
+    deleteWorkspaces,
+    duplicateCanvas,
+    planBucket: vi.fn(async () => undefined),
+  },
 }));
 vi.mock("@services/canvas/db/dynamo", () => ({ ensureCanvasTable: vi.fn() }));
 vi.mock("@services/canvas/routes/canvasRoutes", () => ({
@@ -32,6 +36,7 @@ function wiredBus() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubEnv("ARTIFACT_STORAGE_NEVER_ENABLED", "1");
   deleteWorkspaces.mockResolvedValue(undefined);
   duplicateCanvas.mockResolvedValue(undefined);
   getWorkspace.mockResolvedValue({ canvasCopyStatus: "copying" });
@@ -87,7 +92,11 @@ describe("Canvas required delivery owner", () => {
         { operationId: "copy-op" },
       ),
     ).resolves.toEqual({ operationId: "copy-op", status: "completed" });
-    expect(duplicateCanvas).toHaveBeenCalledWith("src", "dest", "copy-op");
+    expect(duplicateCanvas).toHaveBeenCalledWith(
+      "src",
+      "dest",
+      "workspace:dest",
+    );
   });
 
   it("does not reapply an obsolete copy to a ready or deleted destination", async () => {

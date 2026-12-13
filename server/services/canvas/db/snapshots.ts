@@ -759,6 +759,55 @@ export class AtomicCanvasStorage implements ICanvasStorage {
     if (!intent.expectedToken) await this.retire(targetId);
   }
 
+  async withPlanUpload<T>(id: string, upload: () => Promise<T>): Promise<T> {
+    const Key = { pk: pk(id), sk: "plan-upload#" + randomUUID() };
+    await this.doc.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          {
+            ConditionCheck: {
+              TableName: this.table,
+              Key: { pk: pk(id), sk: "doc" },
+              ConditionExpression: "attribute_not_exists(deleted)",
+            },
+          },
+          {
+            Put: {
+              TableName: this.table,
+              Item: { ...Key, started: Date.now() },
+            },
+          },
+          {
+            Put: {
+              TableName: this.table,
+              Item: {
+                pk: pk(id),
+                sk: "plan-storage",
+                bucket: process.env.ARTIFACT_S3_BUCKET ?? "",
+              },
+            },
+          },
+        ],
+      }),
+    );
+    try {
+      return await upload();
+    } finally {
+      await this.doc.send(new DeleteCommand({ TableName: this.table, Key }));
+    }
+  }
+
+  async planBucket(id: string): Promise<string | undefined> {
+    const marker = await this.doc.send(
+      new GetCommand({
+        TableName: this.table,
+        Key: { pk: pk(id), sk: "plan-storage" },
+        ConsistentRead: true,
+      }),
+    );
+    return marker.Item?.bucket;
+  }
+
   async deleteWorkspaces(ids: string[]): Promise<void> {
     for (const id of ids) {
       const previous = await this.head(id);
@@ -779,6 +828,8 @@ export class AtomicCanvasStorage implements ICanvasStorage {
           },
         }),
       );
+      if ((await this.rows(id, "plan-upload#")).length)
+        throw Error("Pending plan upload. Retry cleanup after it settles.");
       if (this.options.objects) {
         await this.options.objects.purge(
           id,
@@ -788,7 +839,7 @@ export class AtomicCanvasStorage implements ICanvasStorage {
       await this.removeKeys(
         id,
         (await this.rows(id))
-          .filter((row) => row.sk !== "doc")
+          .filter((row) => row.sk !== "doc" && row.sk !== "plan-storage")
           .map((row) => row.sk),
       );
     }
