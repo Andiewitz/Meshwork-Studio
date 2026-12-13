@@ -6,6 +6,7 @@ history in [`docs/archive/plans/`](../docs/archive/plans/).
 
 | Plan                                                                | Status    | Scope                                                  |
 | ------------------------------------------------------------------- | --------- | ------------------------------------------------------ |
+| [Backend remediation plan](BACKEND-REMEDIATION-PLAN.md)             | Proposed  | 17 audit findings across 8 milestones and 34 commits   |
 | [Collaborators replacement plan](COLLABORATORS-REPLACEMENT-PLAN.md) | Active    | Team replacement, workspace collaborators              |
 | [Load test — t3.small capacity](LOAD-TEST-T3-SMALL.md)              | Active    | k6 capacity testing on a 2 vCPU / 2 GiB envelope       |
 | [AWS microservices wish list](AWS-MICROSERVICES-WISH.md)            | Wish list | Target AWS instance classes, gRPC seams, scaling path  |
