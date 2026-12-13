@@ -32,6 +32,10 @@ source "$ENV_FILE"
 set +a
 
 cd "$REPO_DIR"
+if [[ "${DEPLOY_LOCK_HELD:-}" != 1 ]]; then
+  exec 9>"$REPO_DIR/.backup.lock"
+  flock -n 9 || { echo "Backup or deployment is running" >&2; exit 1; }
+fi
 
 # Install the dependency graph locked by package-lock.json. Lifecycle scripts are
 # disabled because Husky and build tooling are development-only dependencies.

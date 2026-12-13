@@ -7,7 +7,9 @@ exec runuser -u ubuntu -- /bin/bash -lc '
   cd "${app_directory}"
   test -f dist/index.cjs
   test -f dist/recovery/with-aws-env.cjs
-  DEFER_RELEASE_CHECK=1 ./scripts/deploy-remote.sh
+  exec 9>.backup.lock
+  flock -n 9 || exit 1
+  DEPLOY_LOCK_HELD=1 DEFER_RELEASE_CHECK=1 ./scripts/deploy-remote.sh
   set -a
   source .env
   set +a
