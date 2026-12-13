@@ -147,9 +147,10 @@ ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" bash -s "$REMOTE_APP_DIR" "$REMOTE_ST
   for app in meshwork meshwork-auth; do
     if pm2 describe "$app" >/dev/null 2>&1; then
       echo "  ⚡ Restarting PM2 $app..."
-      pm2 restart "$app" --update-env >/dev/null 2>&1 || pm2 resurrect >/dev/null 2>&1 || true
+      pm2 restart "$app" --update-env >/dev/null
     else
-      echo "  ℹ PM2 $app not registered (deploy.sh registers it on next deploy)"
+      echo "  ✗ PM2 $app not registered; cannot start the application" >&2
+      exit 1
     fi
   done
   pm2 save >/dev/null 2>&1 || true
@@ -157,27 +158,14 @@ REMOTE_START
 tui_ok "Remote start sequence done."
 
 # ── [5/5] Health ────────────────────────────────────────────────────────────
-tui_step "5/5" "Health checks..."
-tui_bar 1 3 20; echo ""
-MONO="$(ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" \
-  "curl -sf http://localhost:5000/health 2>/dev/null || curl -sf http://localhost/health 2>/dev/null || echo FAILED")"
-tui_bar 2 3 20; echo ""
-AUTH="$(ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" \
-  "curl -sf http://127.0.0.1:8081/healthz 2>/dev/null || echo UNAVAILABLE")"
-tui_bar 3 3 20; echo ""
-if [[ "$MONO" == *"status"* || "$MONO" == *"ok"* || "$MONO" == *"200"* ]]; then
-  tui_ok "Monolith: $MONO"
-else
-  tui_warn "Monolith response: $MONO"
-fi
-tui_info "Auth service: $AUTH"
+tui_step "5/5" "Checking Node, identity, and ingress readiness..."
+ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" 'bash -s' < "$SCRIPT_DIR/check-release.sh"
+tui_ok "Release readiness checks passed."
 
 echo ""
 tui_banner "🎉 EC2 started!"
 echo -e "  🌐 Live:      ${TUI_BOLD}https://${MESHWORK_DOMAIN:-$HOST_TARGET}${TUI_NC}"
 echo -e "  📡 Host:      $HOST_TARGET"
-echo -e "  📊 Monolith:  $MONO"
-echo -e "  🔐 Auth:      $AUTH"
 echo -e "  🔑 SSH:       ssh -i $SSH_KEY $SSH_USER@$HOST_TARGET"
 echo ""
 

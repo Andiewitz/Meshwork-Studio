@@ -80,3 +80,25 @@ it("holds the backup lock from swapping the build through service restarts", asy
     "restart meshwork-auth",
   );
 });
+
+it("fails when a required PM2 process cannot be restarted", async () => {
+  const { target, file, options } = await fixture();
+  const bin = options.env.PATH.split(":")[0];
+  await writeFile(
+    `${bin}/pm2`,
+    '#!/bin/sh\n[ "$1" = restart ] && exit 42\nexit 0\n',
+    { mode: 0o755 },
+  );
+  await expect(
+    promisify(execFile)("bash", [file, target, "-"], options),
+  ).rejects.toMatchObject({ code: 42 });
+});
+
+it("fails when a required PM2 process is not registered", async () => {
+  const { target, file, options } = await fixture();
+  const bin = options.env.PATH.split(":")[0];
+  await writeFile(`${bin}/pm2`, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  await expect(
+    promisify(execFile)("bash", [file, target, "-"], options),
+  ).rejects.toMatchObject({ code: 1 });
+});

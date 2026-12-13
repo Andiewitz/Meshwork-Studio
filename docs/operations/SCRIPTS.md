@@ -51,11 +51,11 @@ interrupting it. A failed or interrupted upload may leave a `.start-stage.*`
 directory on the host; inspect it before removing it.
 
 The script attempts to start the instance, Docker containers (packaged services),
-NGINX (the web proxy), and PM2 processes (the managed application processes),
-then reports health responses. Some service start failures and failed
-health responses are warnings, so its completion message does not establish
-readiness. Check `pm2 list` and run `bash scripts/check-release.sh` on the host;
-see [Deployment](DEPLOYMENT.md#check-a-deployment).
+NGINX (the web proxy), and PM2 processes (the managed application processes).
+Both application processes must already be registered with PM2; a missing or
+failed restart stops the command. It then runs the release readiness check for
+Node, identity, and local ingress. A passing check does not replace a public
+site and workspace test; see [Deployment](DEPLOYMENT.md#check-a-deployment).
 
 Use `--ssh` to open a shell afterward, and `--help` for the script's options.
 
