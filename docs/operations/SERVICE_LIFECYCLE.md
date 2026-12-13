@@ -1,42 +1,56 @@
-# Service lifecycle and readiness
+# Service startup, readiness, and shutdown
 
-The Node document server requires Workspace and Team database migrations at boot.
-AI and Metrics are optional: if their database configuration, migration, or
-startup fails, document routes still start and those capabilities return a
-service-unavailable response. Fix the cause and restart the process to retry.
-A core migration failure stops startup.
+This page describes the Node server. The Go identity service has its own
+`/readyz` endpoint. To check a deployed release, use
+[Deployment](DEPLOYMENT.md#check-a-deployment), which checks both services and
+local NGINX.
 
-`/live` is process liveness. `/ready` is ready only after application startup,
-Workspace SQL, configured Redis, and an active DynamoDB Canvas table respond.
-Its existing response format is unchanged. A key-protected
-`/internal/v1/capabilities` endpoint reports AI, Metrics, and Canvas status;
-AI and Metrics reflect startup plus their current database probe, not the health
-of external AI vendors. Keep `/internal/*` inaccessible through the public proxy.
-Canvas readiness requires `dynamodb:DescribeTable` permission. If Canvas uses S3
-for overflow, readiness does not validate S3 permissions or existing objects.
+## Startup and optional services
 
-Each schema migration session holds a PostgreSQL advisory lock while inspecting
-and applying migrations. The lock covers the database (including shared schema
-history), serializing other versions of this runner on that database. Older app
-versions which do not acquire the lock are not coordinated; do not run old and
-new migration runners concurrently. A broken connection is discarded if its
-lock cannot be released.
+Node applies Workspace and Team migrations before mounting routes. A failure in
+either stops startup. AI and Metrics are optional: a configuration, migration,
+or startup failure leaves the document server running and their routes return a
+service-unavailable response. Fix the cause in configuration or logs, then
+restart Node to retry startup.
 
-On SIGTERM/SIGINT the server marks itself unready, rejects new work, closes
-WebSockets, stops outbox claims, and waits for active HTTP requests and outbox
-work before closing collectors, database pools, Redis, Canvas clients, and the
-metrics listener. The process exits unsuccessfully after 15 seconds if draining
-has not finished. Slow work must be retried by its caller or durable queue.
-The current automated checks exercise the migration and drain logic with mocks
-and a local HTTP server; concurrent PostgreSQL runners, real DynamoDB/S3, and
-an actual deployment SIGTERM still require infrastructure-backed verification.
+Each migration session holds a PostgreSQL advisory lock while inspecting and
+applying migrations. This coordinates versions of the runner that acquire that
+lock on the same database. Older versions that do not acquire it are not
+coordinated; do not run old and new migration runners concurrently. Check
+migration compatibility before rolling back code.
 
-## Jenkos database configuration
+## Health endpoints
 
-Jenkos uses exactly one logical database at runtime: `JENKOS_DATABASE_URL` when
-set, otherwise `AI_DATABASE_URL`. Backup tooling follows the same precedence.
-Compose currently provisions both database names, but the runtime does not merge
-them. Before removing either URL or database, inventory where real data and
-backups reside and test restoration. Do not drop a database automatically.
-If rolling back, restore the previous application version and its original
-configuration together; the older migration runner does not honor the new lock.
+| Endpoint                    | Meaning                                                                                                                                              |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/live`                     | The Node process responds; no downstream dependency is checked.                                                                                      |
+| `/health` or `/healthz`     | Checks Workspace PostgreSQL and Redis when configured. It does not establish Canvas readiness.                                                       |
+| `/ready`                    | Requires completed startup, Workspace PostgreSQL, configured Redis, and an active DynamoDB Canvas table. Returns 503 when not ready.                 |
+| `/internal/v1/capabilities` | Reports AI, Metrics, and Canvas state. Requires `X-Internal-Key` matching `INTERNAL_API_KEY`; keep this route inaccessible through the public proxy. |
+
+If `/ready` fails, inspect its `checks` for PostgreSQL and Redis, then the Node
+logs for startup or Canvas errors. The response does not include a separate
+Canvas result. Canvas readiness needs `dynamodb:DescribeTable`; it does not
+verify S3 permissions or existing overflow objects. AI and Metrics report their
+startup state and current database probe through the internal endpoint; they do
+not test external AI providers. Do not put internal keys into logs or shared
+terminal transcripts.
+
+## Shutdown
+
+On SIGTERM or SIGINT, Node marks itself unready, rejects new application work,
+closes WebSockets, stops outbox claims, and drains active requests and outbox
+work before closing its resources. The process exits unsuccessfully if it has
+not finished within 15 seconds. Callers or durable queues must retry unfinished
+work. The automated checks use mocks and a local HTTP server; concurrent
+PostgreSQL migration runners, real DynamoDB/S3, and deployment-time SIGTERM
+still need infrastructure-backed verification.
+
+## Jenkos database
+
+At runtime Jenkos uses `JENKOS_DATABASE_URL` when set, otherwise
+`AI_DATABASE_URL`. Backup tooling uses the same precedence. Compose provisions
+both database names, but runtime does not merge their data. Before removing a URL
+or database, inventory the actual data and backups and test restoration. When
+rolling back, restore a compatible application version and its configuration
+together; an older migration runner may not honor the advisory lock.
