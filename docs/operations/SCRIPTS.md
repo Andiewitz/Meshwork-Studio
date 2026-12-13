@@ -1,8 +1,14 @@
 # Scripts for operators
 
-Run commands below from the repository root unless you installed the optional
-shortcuts. Confirm the target host and coordinate with anyone running a backup
-or deployment before changing a live service.
+These commands fall into two groups: local commands run on your own computer;
+host commands connect to an EC2 virtual machine and can affect the live site.
+An offline backup is a backup taken while the applications that write data are
+stopped. Coordinate host changes with the person running a backup or deployment.
+
+Run the commands below in a terminal from the repository root: the directory
+containing `package.json` and `scripts/`. If you are unsure where you are, run
+`pwd` to print the current directory and `ls package.json` to check for the
+project file. The optional shortcuts described below work from any directory.
 
 ## Choose a command
 
@@ -16,6 +22,22 @@ or deployment before changing a live service.
 | Run a manual deployment               | `./scripts/deploy.sh`           | Builds locally and changes the remote installation.               |
 | Back up or rehearse recovery          | See [Recovery](RECOVERY.md)     | Requires a maintenance window and appropriate targets.            |
 
+## Before connecting to a host
+
+You need the correct hostname or EC2 instance ID, an SSH user and private key,
+and permission to access the host. SSH is the encrypted connection used to run
+commands remotely. Ask the infrastructure owner for the correct values; the
+repository cannot tell you which machine is live. If using an instance ID to
+start or discover a machine, you also need the AWS command-line tool configured
+for the right account and region. See [host connection settings](#host-connection-settings).
+
+To see what the scripts accept without connecting or changing anything, run:
+
+```bash
+./scripts/start.sh --help
+./scripts/deploy.sh --help
+```
+
 ## Starting a host
 
 `./scripts/start.sh` does **not** build. Without `--no-push`, it uploads your
@@ -24,8 +46,9 @@ local `dist/` and replaces the host's `dist/`, keeping the former directory as
 backup lock, so do not run them during an offline backup. `--no-push` avoids the
 upload but still restarts services; do not use it during backup maintenance.
 
-The script attempts to start the instance, Docker containers, NGINX and PM2
-processes, then reports health responses. Some service start failures and failed
+The script attempts to start the instance, Docker containers (packaged services),
+NGINX (the web proxy), and PM2 processes (the managed application processes),
+then reports health responses. Some service start failures and failed
 health responses are warnings, so its completion message does not establish
 readiness. Check `pm2 list` and run `bash scripts/check-release.sh` on the host;
 see [Deployment](DEPLOYMENT.md#check-a-deployment).
@@ -39,6 +62,11 @@ uploads them, then swaps and restarts under `.backup.lock`. It checks release
 readiness afterwards. `--skip-build` uses the existing local `dist/`;
 `--skip-auth` leaves the existing auth binary in place. Either option can
 produce a mixed or stale release, so verify compatibility before using it.
+
+A build is a set of files generated from source code. `dist/` holds the Node
+application build; the Go auth binary is the executable for sign-in. The backup
+lock is a host file used to prevent activation and an offline backup from
+running at the same time.
 
 The script compares file modification times and asks before overwriting a newer
 remote bundle. Timestamps are only a warning, not proof of which commit is
