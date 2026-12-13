@@ -45,4 +45,8 @@ export const MIGRATIONS: Migration[] = [
         ALTER COLUMN total_teams DROP DEFAULT;
     `,
   },
+  {
+    version: "0030_sample_seconds",
+    up: "ALTER TABLE metrics_snapshots ADD COLUMN IF NOT EXISTS sample_seconds double precision CHECK (sample_seconds>0);",
+  },
 ];

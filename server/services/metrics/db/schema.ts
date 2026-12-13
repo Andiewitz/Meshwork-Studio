@@ -15,6 +15,7 @@ export const metricsSnapshots = pgTable(
     id: serial("id").primaryKey(),
     capturedAt: timestamp("captured_at").defaultNow().notNull(),
     totalRequests: real("total_requests").notNull().default(0),
+    sampleSeconds: real("sample_seconds"),
     requestRate: real("request_rate").notNull().default(0),
     avgDurationMs: real("avg_duration_ms").notNull().default(0),
     memoryMb: real("memory_mb").notNull().default(0),
