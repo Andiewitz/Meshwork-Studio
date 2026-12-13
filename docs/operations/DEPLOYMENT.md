@@ -1,5 +1,7 @@
 # Deploy Meshwork
 
+New to operating Meshwork? Start with [operator orientation](../getting-started/OPERATING.md).
+
 This guide describes the repository's host deployment scripts. Confirm the actual host, credentials, and deployment configuration before using them. A successful local build or a workflow file in Git does not prove that a particular environment is deployed or healthy.
 
 ## How the GitHub deployment works

@@ -1,5 +1,7 @@
 # Run the tests
 
+New to the project? Start with [local setup](../getting-started/CONTRIBUTING.md).
+
 Run commands from the repository root after `npm ci`. Use Node 22.12 or later and Go 1.26 for the identity service. See [Contributing](../../CONTRIBUTING.md) for local setup.
 
 ## Choose a test

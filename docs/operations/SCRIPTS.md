@@ -1,5 +1,7 @@
 # Scripts for operators
 
+New to operating Meshwork? Start with [operator orientation](../getting-started/OPERATING.md).
+
 These commands fall into two groups: local commands run on your own computer;
 host commands connect to an EC2 virtual machine and can affect the live site.
 An offline backup is a backup taken while the applications that write data are

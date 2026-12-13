@@ -1,5 +1,7 @@
 # Back up and restore Meshwork
 
+New to operating Meshwork? Start with [operator orientation](../getting-started/OPERATING.md).
+
 Use this guide for the current single-host deployment. A successful upload does not prove that a project can be restored. Keep recovery marked unverified until an isolated restore has succeeded with the same storage configuration used in production.
 
 ## What an archive contains
