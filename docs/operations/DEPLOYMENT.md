@@ -59,7 +59,7 @@ Full flag/table docs: [`SCRIPTS.md`](./SCRIPTS.md).
 
 > First time turning on the auth service? Its `AUTH_*` settings must exist in
 > the server `.env` (see [`SECRETS.md`](./SECRETS.md)) and nginx needs the
-> identity block from `deploy/nginx.conf`.
+> identity block from `deploy/nginx/meshwork.conf.template`.
 
 ## Did it work? (verification)
 

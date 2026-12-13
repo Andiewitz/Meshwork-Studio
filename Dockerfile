@@ -34,6 +34,12 @@ EXPOSE 5000
 CMD ["node", "dist/index.cjs"]
 
 FROM nginx:1.27-alpine AS frontend
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+# One route table for every environment (deploy/nginx/meshwork.conf.template).
+# The image entrypoint renders it with envsubst; the filter keeps nginx's own
+# $host/$uri/$remote_addr untouched and substitutes only MESHWORK_*. variables.
+ENV MESHWORK_WEB_ROOT=/usr/share/nginx/html \
+    NGINX_ENVSUBST_FILTER=MESHWORK_
+COPY deploy/nginx/meshwork.conf.template /etc/nginx/templates/default.conf.template
+COPY deploy/nginx/upstreams.docker.conf /etc/nginx/conf.d/upstreams.conf
 COPY --from=build /app/dist/public /usr/share/nginx/html
 EXPOSE 80

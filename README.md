@@ -248,7 +248,7 @@ meshwork-studio/
 │   ├── middleware/              # Rate limiting
 │   └── types/
 ├── client/src/                  # React frontend
-├── deploy/                      # Infra artifacts: nginx.conf, user-data, RDS notes
+├── deploy/                      # Infra artifacts: nginx/, user-data, RDS notes
 ├── docs/operations/              # deployment, EC2, and secrets runbooks
 ├── scripts/                     # deploy.sh, build.ts, backup-db.ts, guards
 ├── docs/                        # Deep-dive documentation (+ docs/archive/)

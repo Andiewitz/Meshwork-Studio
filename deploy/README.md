@@ -6,11 +6,11 @@ Scripts live in [`/scripts`](../scripts). The **deployment runbook** is
 
 ## Files in this folder
 
-| File               | Purpose                                                                                                                                           |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `nginx.conf`       | Production reverse proxy config for the EC2 host (static frontend, `/api/v1/(auth\|user)/` → Go auth :8081, rest → monolith :5000, `/ws` upgrade) |
-| `ec2-user-data.sh` | First-boot provisioning: Docker, NGINX, base tooling                                                                                              |
-| `rds-setup.md`     | AWS CLI commands for managed RDS if you outgrow on-instance Postgres                                                                              |
+| File               | Purpose                                                                 |
+| ------------------ | ----------------------------------------------------------------------- |
+| `nginx/`           | The one reverse proxy route table and its two upstream sets. See below. |
+| `ec2-user-data.sh` | First-boot provisioning: Docker, NGINX, base tooling                    |
+| `rds-setup.md`     | AWS CLI commands for managed RDS if you outgrow on-instance Postgres    |
 
 Quick links:
 
@@ -18,6 +18,27 @@ Quick links:
 - Start/stop instance: `meshwork-start` (or `./scripts/start.sh`)
 - Architecture of the auth split: [`docs/AUTH_ARCHITECTURE.md`](../docs/AUTH_ARCHITECTURE.md)
 
-`nginx.conf` contains an application-root path that must match the target host
-before installation. Validate with `sudo nginx -t`; the canonical deployment
-directory is documented in [`DEPLOYMENT.md`](../docs/operations/DEPLOYMENT.md).
+## NGINX: one route table, two upstream sets
+
+`nginx/meshwork.conf.template` holds every routing rule. It has one placeholder,
+`${MESHWORK_WEB_ROOT}`, for the static file root. The `upstream` blocks live in
+separate files because the addresses differ per environment:
+
+| File                           | Used by        | Upstreams                          |
+| ------------------------------ | -------------- | ---------------------------------- |
+| `nginx/meshwork.conf.template` | both           | —                                  |
+| `nginx/upstreams.host.conf`    | EC2 host       | `127.0.0.1:5000`, `127.0.0.1:8081` |
+| `nginx/upstreams.docker.conf`  | frontend image | Compose service names              |
+
+Both consumers name the targets `meshwork_app` and `meshwork_auth`, so a route
+change is one edit in one file.
+
+- Host: `scripts/deploy-remote.sh` fills the placeholder with the real checkout
+  path (`<repo>/dist/public`), installs both files, then runs `sudo nginx -t`
+  before the reload. No path is hardcoded, so it cannot point at a folder that
+  does not exist.
+- Image: `Dockerfile` copies the template to `/etc/nginx/templates/`; the nginx
+  entrypoint renders it on boot with `NGINX_ENVSUBST_FILTER=MESHWORK_`.
+
+Validate a change with `sudo nginx -t` on the host. The canonical deployment
+directory is in [`DEPLOYMENT.md`](../docs/operations/DEPLOYMENT.md).

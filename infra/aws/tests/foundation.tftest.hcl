@@ -2,6 +2,15 @@ mock_provider "aws" {
   mock_data "aws_partition" {
     defaults = { partition = "aws" }
   }
+  # aws_eip.app is adopted through an import block; mocks cannot perform imports,
+  # so the imported attributes are supplied here instead.
+  override_resource {
+    target = aws_eip.app
+    values = {
+      allocation_id = "eipalloc-0123456789abcdef0"
+      public_ip     = "203.0.113.10"
+    }
+  }
 }
 
 variables {
@@ -35,6 +44,10 @@ run "portfolio_plan" {
   assert {
     condition     = aws_cognito_user_pool.users.user_pool_tier == "LITE" && length(aws_cloudwatch_metric_alarm.service) <= 10
     error_message = "Keep the low-cost Cognito tier and alarm count."
+  }
+  assert {
+    condition     = aws_eip.app.instance == var.ec2_instance_id && aws_eip.app.domain == "vpc"
+    error_message = "The public address must stay a VPC Elastic IP associated with the instance, so stop/start keeps the DNS record valid."
   }
 }
 
