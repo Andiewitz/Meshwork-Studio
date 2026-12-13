@@ -11,9 +11,13 @@ Reviewed against the repository code and workflows during the backend remediatio
 - [Secrets](../operations/SECRETS.md) advised `FLUSHALL` for Redis rotation, which could remove unrelated state. That instruction was removed. Session validation now reads PostgreSQL, and Redis still supports presence, pub/sub and rate limits.
 - The [old recovery plan](../../plans/BACKUP-AND-RESTORE-PLAN.md) described S3 objects as absent from backups even though version 3 includes them. It is labeled historical and points to the current guide. The [AWS README](../../infra/aws/README.md) now points to the same guide instead of repeating an obsolete command.
 
+- [Scripts](../operations/SCRIPTS.md) now explains that `start.sh` uploads a local build by default, does not lock its swap against backups, and can finish with health warnings. The manual deployment path is distinguished from GitHub Actions.
+- [EC2 operations](../operations/EC2_OPERATIONS.md) no longer treats a recorded address or instance as proof of live infrastructure, or recommends restarting services without considering backups.
+- [CI/CD](../operations/CI_CD.md) describes the actual workflow conditions and identifies the production smoke test as non-blocking. [Service lifecycle](../operations/SERVICE_LIFECYCLE.md) distinguishes liveness, health, readiness, and optional capability checks.
+
 ## Still needs review
 
-- Other operation pages may repeat outdated commands. In particular, review [Scripts](../operations/SCRIPTS.md), [EC2 operations](../operations/EC2_OPERATIONS.md), [CI/CD](../operations/CI_CD.md), and [Service lifecycle](../operations/SERVICE_LIFECYCLE.md) against the actual host and workflows before treating them as a complete runbook.
+- These guides describe repository behavior, not verified live host configuration. Other documentation may contain stale assumptions and should be checked against its source before use.
 - The recovery and deployment procedures need a walkthrough by an operator with access to a disposable staging environment. No AWS recovery drill or production deployment was performed in this review.
 - The last previously recorded full unit and integration run had three frontend node-rendering failures. Keep that fact visible until the suite passes; do not describe the repository as fully verified.
 
