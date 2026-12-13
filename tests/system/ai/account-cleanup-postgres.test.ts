@@ -36,6 +36,26 @@ describe("AI account cleanup with PostgreSQL", () => {
     if (created) await admin.query(`DROP SCHEMA ${schema} CASCADE`);
     await admin.end();
   });
+  it("pages from the newest record with ties and a concurrent insert", async () => {
+    const { getMessagesByConversationId: page } =
+      await import("@services/ai/db/storage");
+    await pool.query(
+      "INSERT INTO conversations(id,user_id) VALUES ('history','reader')",
+    );
+    await pool.query(
+      "INSERT INTO messages(id,conversation_id,role,created_at) SELECT lpad(i::text,3,'0'),'history','user',now() FROM generate_series(1,101)i",
+    );
+    const first = await page("history");
+    expect(first).toHaveLength(100);
+    expect(first[99].id).toBe("101");
+    await pool.query(
+      "INSERT INTO messages(conversation_id,role) VALUES ('history','user')",
+    );
+    expect(
+      (await page("history", 100, first[0].id)).map((row) => row.id),
+    ).toEqual(["001"]);
+    await pool.query("DELETE FROM conversations WHERE id='history'");
+  });
   it("deletes the user's keys, conversations, messages and memories without affecting another user", async () => {
     await pool.query(
       `INSERT INTO user_api_keys(id,user_id,provider,encrypted_key,iv,auth_tag) VALUES ('k1','user','openai','x','x','x'),('k2','other','openai','x','x','x')`,

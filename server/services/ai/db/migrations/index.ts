@@ -78,4 +78,12 @@ export const MIGRATIONS: Migration[] = [
       CREATE INDEX IF NOT EXISTS IDX_memories_key ON memories (key);
     `,
   },
+  {
+    version: "0030_message_history",
+    up: `
+ UPDATE messages SET created_at=TIMESTAMP '1970-01-01' WHERE created_at IS NULL;
+ ALTER TABLE messages ALTER COLUMN created_at SET NOT NULL;
+ CREATE INDEX IF NOT EXISTS message_history_page ON messages(conversation_id,created_at DESC,id DESC);
+`,
+  },
 ];

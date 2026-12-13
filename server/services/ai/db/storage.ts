@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
+import { and, sql, asc, desc, eq, ilike, or } from "drizzle-orm";
 import { db } from "./connection";
 import {
   conversations,
@@ -270,13 +270,25 @@ export async function createMessage(input: InsertMessage): Promise<Message> {
 export async function getMessagesByConversationId(
   conversationId: string,
   limit = 100,
+  before?: string,
 ): Promise<Message[]> {
-  return await db
+  // Keep PostgreSQL microsecond precision by resolving the cursor in the query.
+  const page = await db
     .select()
     .from(messages)
-    .where(eq(messages.conversationId, conversationId))
-    .orderBy(asc(messages.createdAt))
-    .limit(limit);
+    .where(
+      and(
+        eq(messages.conversationId, conversationId),
+        before
+          ? sql`(messages.created_at,messages.id) < (SELECT c.created_at,c.id FROM messages c WHERE c.id=${before} AND c.conversation_id=${conversationId})`
+          : undefined,
+      ),
+    )
+    .orderBy(desc(messages.createdAt), desc(messages.id))
+    .limit(
+      Number.isSafeInteger(limit) ? Math.min(100, Math.max(1, limit)) : 100,
+    );
+  return page.reverse();
 }
 
 // ─── Memories ─────────────────────────────────────────────────────────────────

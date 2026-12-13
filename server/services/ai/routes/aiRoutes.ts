@@ -836,13 +836,28 @@ Do NOT wrap the output in markdown code blocks like \`\`\`json. Return only the 
           return fail(req, res, "NOT_FOUND", "Conversation not found");
         }
 
-        const limit = req.query.limit
-          ? parseInt(req.query.limit as string, 10)
-          : 100;
+        const limit = Number(req.query.limit ?? 100);
+        const before = req.query.before;
+        if (
+          !Number.isSafeInteger(limit) ||
+          limit < 1 ||
+          limit > 100 ||
+          (before !== undefined &&
+            (typeof before !== "string" || !before || before.length > 128))
+        )
+          return fail(
+            req,
+            res,
+            "VALIDATION_FAILED",
+            "Use a limit of 1 to 100 and an optional message ID cursor.",
+          );
         const messageList = await getMessagesByConversationId(
           conversationId,
           limit,
+          before,
         );
+        if (messageList.length === limit)
+          res.set("X-Next-Before", encodeURIComponent(messageList[0].id));
         res.json(messageList);
       } catch (error) {
         logTraceback(log, "Failed to get messages", error, {
