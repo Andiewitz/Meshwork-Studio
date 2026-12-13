@@ -8,11 +8,11 @@ The production workflow runs after the CI workflow succeeds on `main`. The stagi
 
 Activation takes the same `.backup.lock` used by the offline backup wrapper. It saves a `previous-release.tar.gz` archive of the previous `dist` and package files, copies the staged release into place, restarts Node and Go, and runs `scripts/check-release.sh`. The check requires Node `/ready`, Go `/readyz`, and a valid provider response through local NGINX. A failure stops the workflow. It does not automatically roll back the release.
 
-The production and staging workflows use different GitHub secrets. See [CI/CD](CI_CD.md) for their names. A branch push alone does not run the `main` or `develop` deployment flow.
+The production and staging workflows use different GitHub secrets. See [CI/CD](CI_CD.md) for their names. A push to another branch does not by itself satisfy the deployment workflows’ `main` or `develop` branch conditions. See [CI/CD](CI_CD.md#how-deployment-is-triggered) for the exact conditions.
 
 ## Check a deployment
 
-On the target host, check the process state and run the same local release check:
+Connect to the target host and change to its application directory. The workflows use `~/meshwork-studiov2`; confirm the actual path with the environment owner. Run the following on the host, replacing the path if needed. PM2 is the process manager that runs the Node application and Go identity service:
 
 ```bash
 cd ~/meshwork-studiov2
@@ -20,7 +20,7 @@ pm2 list
 bash scripts/check-release.sh
 ```
 
-Then test the public URL and sign in with an existing test account. Open a workspace, save an edit, and check that a second authorized client receives it. Do not create production accounts as a routine smoke test.
+The check prints `Node, identity and ingress are ready` when all three local probes succeed; otherwise inspect its output and the service logs. Then test the public URL and sign in with an existing test account. Open a workspace, save an edit, and check that a second authorized client receives it. Do not create production accounts as a routine smoke test.
 
 ## If activation fails
 
