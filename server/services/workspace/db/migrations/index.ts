@@ -237,4 +237,11 @@ export const MIGRATIONS: Migration[] = [
  CREATE TRIGGER check_collection_parent BEFORE INSERT OR UPDATE OF parent_id,user_id ON collections FOR EACH ROW EXECUTE FUNCTION validate_folder();
 `,
   },
+  {
+    version: "0027_outbox_sampling",
+    up: `
+ CREATE INDEX IF NOT EXISTS workspace_outbox_health ON workspace_outbox_events(created_at,published_at,processed_at,dead_lettered_at) WHERE processed_at IS NULL OR dead_lettered_at IS NOT NULL;
+ CREATE INDEX IF NOT EXISTS workspace_outbox_claim ON workspace_outbox_events(created_at,id) WHERE processed_at IS NULL AND dead_lettered_at IS NULL;
+`,
+  },
 ];

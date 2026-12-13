@@ -371,3 +371,10 @@ describe("outbox worker ownership and lifecycle", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+it("keeps dispatch independent of health polling", async () => {
+  const store = new MemoryStore([]);
+  const worker = new WorkspaceOutboxDispatcher(store, new EventBus());
+  for (let i = 0; i < 10; i++) await worker.wake();
+  expect(store.inspect).not.toHaveBeenCalled();
+  expect(store.claim).toHaveBeenCalledTimes(10);
+});

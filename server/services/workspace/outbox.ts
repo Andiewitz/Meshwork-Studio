@@ -65,6 +65,21 @@ export async function deliverWorkspaceOutboxEvent(
 
 export class WorkspaceOutboxDispatcher {
   private timer?: NodeJS.Timeout;
+  private sampling?: Promise<void>;
+  private healthTimer?: NodeJS.Timeout;
+  private sample() {
+    if (this.sampling || this.stopping) return;
+    this.sampling = this.store
+      .inspect()
+      .then((health) => {
+        if (health.pendingCount || health.deadLetterCount)
+          log.info(health, "Workspace outbox backlog");
+      })
+      .catch((err) => log.warn({ err }, "Outbox sampling failed"))
+      .finally(() => {
+        this.sampling = undefined;
+      });
+  }
   private inFlight?: Promise<void>;
   private stopping = false;
 
@@ -79,6 +94,9 @@ export class WorkspaceOutboxDispatcher {
     this.stopping = false;
     this.timer = setInterval(() => void this.wake(), intervalMs);
     this.timer.unref();
+    this.healthTimer = setInterval(() => this.sample(), 60000);
+    this.healthTimer.unref();
+    this.sample();
     void this.wake();
     log.info({ intervalMs }, "Workspace outbox dispatcher started");
   }
@@ -88,7 +106,9 @@ export class WorkspaceOutboxDispatcher {
     this.stopping = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
-    await this.inFlight;
+    clearInterval(this.healthTimer);
+    this.healthTimer = undefined;
+    await Promise.all([this.inFlight, this.sampling]);
   }
 
   wake(): Promise<void> {
@@ -174,10 +194,6 @@ export class WorkspaceOutboxDispatcher {
 
   private async dispatch(): Promise<void> {
     try {
-      const health = await this.store.inspect();
-      if (health.pendingCount || health.deadLetterCount) {
-        log.info(health, "Workspace outbox backlog");
-      }
       while (!this.stopping) {
         // Claim only the job about to execute; no serial batch ages on its lease.
         const event = await this.store.claim();
