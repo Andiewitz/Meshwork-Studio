@@ -4,20 +4,22 @@ Use these links to find the current guide for a task. Archived plans describe hi
 
 ## I want to…
 
-| I want to…                        | Read                                                                                                    |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Deploy code / start the server    | [**Scripts Guide**](./operations/SCRIPTS.md)                                                            |
-| Understand releases & rollbacks   | [**Deployment**](./operations/DEPLOYMENT.md)                                                            |
-| Run or fix tests                  | [**Testing**](./development/TESTING.md)                                                                 |
-| Understand logins & sessions      | [**Auth guide**](./AUTH_ARCHITECTURE.md)                                                                |
-| Configure secrets / rotate a leak | [**Secrets**](./operations/SECRETS.md) / [**Credential Response**](./operations/CREDENTIAL-RESPONSE.md) |
-| Back up / restore                 | [**Recovery**](./operations/RECOVERY.md)                                                                |
-| Check health, logs, metrics       | [**Observability**](./operations/OBSERVABILITY.md)                                                      |
-| Look after the EC2 box            | [**EC2 Operations**](./operations/EC2_OPERATIONS.md)                                                    |
-| Change the UI / theme             | [**Design System**](../DESIGN.md), [**Theming**](./features/THEMING.md)                                 |
-| Work on canvas code               | [**Canvas Schema**](./architecture/CANVAS_SCHEMA.md)                                                    |
-| Work on AI features               | [**Jenkos AI**](./features/JENKOS_AI.md)                                                                |
-| Change docs correctly             | [**Documentation Maintenance**](./development/DOCUMENTATION.md)                                         |
+| I want to…                           | Read                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Deploy code / start the server       | [**Scripts Guide**](./operations/SCRIPTS.md)                                                            |
+| Understand releases & rollbacks      | [**Deployment**](./operations/DEPLOYMENT.md)                                                            |
+| Run or fix tests                     | [**Testing**](./development/TESTING.md)                                                                 |
+| Understand logins & sessions         | [**Auth guide**](./AUTH_ARCHITECTURE.md)                                                                |
+| Configure secrets / rotate a leak    | [**Secrets**](./operations/SECRETS.md) / [**Credential Response**](./operations/CREDENTIAL-RESPONSE.md) |
+| Back up / restore                    | [**Recovery**](./operations/RECOVERY.md)                                                                |
+| Check health, logs, metrics          | [**Observability**](./operations/OBSERVABILITY.md)                                                      |
+| Understand a failing readiness check | [**Service lifecycle**](./operations/SERVICE_LIFECYCLE.md)                                              |
+| Find a CI or deployment run          | [**CI/CD**](./operations/CI_CD.md)                                                                      |
+| Look after the EC2 box               | [**EC2 Operations**](./operations/EC2_OPERATIONS.md)                                                    |
+| Change the UI / theme                | [**Design System**](../DESIGN.md), [**Theming**](./features/THEMING.md)                                 |
+| Work on canvas code                  | [**Canvas Schema**](./architecture/CANVAS_SCHEMA.md)                                                    |
+| Work on AI features                  | [**Jenkos AI**](./features/JENKOS_AI.md)                                                                |
+| Change docs correctly                | [**Documentation Maintenance**](./development/DOCUMENTATION.md)                                         |
 
 ## All pages by area
 
@@ -36,7 +38,8 @@ Use these links to find the current guide for a task. Archived plans describe hi
 [Scripts](./operations/SCRIPTS.md) · [Deployment](./operations/DEPLOYMENT.md) ·
 [CI/CD](./operations/CI_CD.md) · [EC2](./operations/EC2_OPERATIONS.md) ·
 [Secrets](./operations/SECRETS.md) · [Observability](./operations/OBSERVABILITY.md) ·
-[Recovery](./operations/RECOVERY.md) · [Credential Response](./operations/CREDENTIAL-RESPONSE.md)
+[Recovery](./operations/RECOVERY.md) · [Service lifecycle](./operations/SERVICE_LIFECYCLE.md) ·
+[Credential Response](./operations/CREDENTIAL-RESPONSE.md)
 
 **Build it:** [Testing](./development/TESTING.md) ·
 [Documentation rules](./development/DOCUMENTATION.md) · [Documentation review](./development/DOCUMENTATION-AUDIT.md)
