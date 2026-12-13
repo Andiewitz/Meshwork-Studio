@@ -142,6 +142,8 @@ tui_step "4/5" "Swapping live + restarting PM2..."
 ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" SKIP_AUTH="$SKIP_AUTH" bash -s "$REMOTE_APP_DIR" <<'REMOTE_SCRIPT'
   set -euo pipefail
   TARGET_DIR="$1"
+  exec 9>"$TARGET_DIR/.backup.lock"
+  flock -n 9 || exit 1
   if [ -d "$TARGET_DIR/dist" ]; then
     rm -rf "$TARGET_DIR/dist.old" 2>/dev/null || true
     mv "$TARGET_DIR/dist" "$TARGET_DIR/dist.old"
@@ -151,7 +153,7 @@ ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" SKIP_AUTH="$SKIP_AUTH" bash -s "$REMO
   set -a; [ -f "$TARGET_DIR/.env" ] && . "$TARGET_DIR/.env"; set +a
   echo "  ⚡ Restarting PM2 meshwork..."
   pm2 delete meshwork >/dev/null 2>&1 || true
-  pm2 start "$TARGET_DIR/dist/index.cjs" --name meshwork --cwd "$TARGET_DIR" >/dev/null
+  pm2 start "$TARGET_DIR/dist/index.cjs" --kill-timeout 20000 --name meshwork --cwd "$TARGET_DIR" >/dev/null
 
   if [ "${SKIP_AUTH:-false}" != "true" ] && [ -f "$TARGET_DIR/auth.staging/meshwork-auth.new" ]; then
     chmod +x "$TARGET_DIR/auth.staging/meshwork-auth.new"
@@ -160,7 +162,7 @@ ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" SKIP_AUTH="$SKIP_AUTH" bash -s "$REMO
     rmdir "$TARGET_DIR/auth.staging" 2>/dev/null || true
     echo "  ⚡ Restarting PM2 meshwork-auth..."
     pm2 delete meshwork-auth >/dev/null 2>&1 || true
-    pm2 start "$TARGET_DIR/meshwork-auth" --name meshwork-auth --cwd "$TARGET_DIR" >/dev/null
+    pm2 start "$TARGET_DIR/meshwork-auth" --kill-timeout 20000 --name meshwork-auth --cwd "$TARGET_DIR" >/dev/null
   fi
   pm2 save >/dev/null 2>&1 || true
   if systemctl is-active --quiet nginx; then

@@ -19,9 +19,11 @@ check_processes() {
 check_processes online
 resume() {
   trap - EXIT
-  pm2 start meshwork-auth
-  pm2 start meshwork
-  bash scripts/check-release.sh
+  local failed=0
+  pm2 start meshwork-auth || failed=1
+  pm2 start meshwork || failed=1
+  bash scripts/check-release.sh || failed=1
+  return "$failed"
 }
 trap resume EXIT
 trap 'exit 1' INT TERM

@@ -54,6 +54,21 @@ jobs:
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
             go build -ldflags="-s -w" -o meshwork-auth ./cmd/server
 
+      - name: Preserve previous release before artifact transfer
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script_stop: true
+          script: |
+            TARGET="/home/${{ secrets.EC2_USER }}/meshwork-studiov2"
+            if [ -d "$TARGET/dist" ]; then
+              cd "$TARGET"
+              tar -czf previous-release.tar.gz.new dist package.json package-lock.json
+              mv previous-release.tar.gz.new previous-release.tar.gz
+            fi
+
       - name: Transfer Artifacts to EC2
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -77,7 +92,7 @@ jobs:
             TARGET="/home/${{ secrets.EC2_USER }}/meshwork-studiov2"
             chmod +x "$TARGET/scripts/deploy-remote.sh"
             cd "$TARGET"
-            ./scripts/deploy-remote.sh
+            DEFER_RELEASE_CHECK=1 ./scripts/deploy-remote.sh
 
       - name: Install & Restart Auth Service via SSH
         uses: appleboy/ssh-action@v1.0.3
@@ -93,6 +108,7 @@ jobs:
             . "$TARGET/.env"
             set +a
             chmod +x "$TARGET/server/services/auth/meshwork-auth"
+            if [ -f "$TARGET/meshwork-auth" ]; then cp -p "$TARGET/meshwork-auth" "$TARGET/meshwork-auth.old"; fi
             mv "$TARGET/server/services/auth/meshwork-auth" "$TARGET/meshwork-auth"
             if pm2 describe meshwork-auth > /dev/null 2>&1; then
               pm2 restart meshwork-auth --update-env
@@ -100,15 +116,14 @@ jobs:
               pm2 start "$TARGET/meshwork-auth" --name meshwork-auth --cwd "$TARGET"
             fi
             pm2 save
-            sleep 2
-            curl -sf http://127.0.0.1:8081/healthz
+            bash "$TARGET/scripts/check-release.sh"
 
       - name: Production Health Check
         run: |
           HOST="${{ secrets.EC2_HOST }}"
-          echo "Verifying health endpoint at http://$HOST/health..."
+          echo "Verifying health endpoint at http://$HOST/ready..."
           for i in $(seq 1 15); do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://$HOST/health" || echo "000")
+            STATUS=$(curl --max-time 5 -s -o /dev/null -w "%{http_code}" "http://$HOST/ready" || echo "000")
             if [ "$STATUS" = "200" ]; then
               echo "Production server is healthy!"
               exit 0
