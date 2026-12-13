@@ -23,6 +23,15 @@ const log = createChildLogger("canvas-service");
 let tableSetup: Promise<void> | undefined;
 
 export class CanvasService {
+  // A new workspace has exactly one logical copy, including outbox retries.
+  static reserveCopy(source: string, target: string) {
+    return canvasStorage.duplicateCanvas(
+      source,
+      target,
+      "workspace:" + target,
+      { reserve: true, expectedRevision: 0 },
+    );
+  }
   static async ready(): Promise<boolean> {
     return canvasTableReady();
   }
@@ -68,7 +77,7 @@ export class CanvasService {
             canvasStorage,
             originalId,
             newId,
-            operationId,
+            "workspace:" + newId,
           );
           if (outcome === "obsolete") {
             log.info(

@@ -617,7 +617,8 @@ export class AtomicCanvasStorage implements ICanvasStorage {
   async duplicateCanvas(
     sourceId: string,
     targetId: string,
-    operationId = `copy:${sourceId}:${targetId}`,
+    operationId: string = randomUUID(),
+    options: { reserve?: boolean; expectedRevision?: number } = {},
   ): Promise<void> {
     if (sourceId === targetId) return;
     const key = { pk: pk(targetId), sk: `copy#${operationId}` };
@@ -635,6 +636,14 @@ export class AtomicCanvasStorage implements ICanvasStorage {
     if (!intent) {
       const source = await this.read(sourceId);
       const target = await this.read(targetId);
+      if (
+        options.expectedRevision !== undefined &&
+        target.snapshot.revision !== options.expectedRevision
+      )
+        throw new CanvasRevisionConflictError(
+          options.expectedRevision,
+          target.snapshot.revision,
+        );
       if (source.head?.deleted || target.head?.deleted)
         throw new CanvasDeletedError();
       const pointer = await this.prepare(
@@ -686,7 +695,15 @@ export class AtomicCanvasStorage implements ICanvasStorage {
     }
     if (!intent || intent.sourceId !== sourceId)
       throw new CanvasWriteIncompleteError(1, 0);
-    if (intent.status === "completed") return;
+    if (
+      options.expectedRevision !== undefined &&
+      intent.expectedRevision !== options.expectedRevision
+    )
+      throw new CanvasRevisionConflictError(
+        options.expectedRevision,
+        intent.expectedRevision,
+      );
+    if (intent.status === "completed" || options.reserve) return;
     const { Key, ...condition } = this.guard(
       targetId,
       intent.expectedToken ?? undefined,

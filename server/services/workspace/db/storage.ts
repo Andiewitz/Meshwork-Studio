@@ -87,6 +87,7 @@ export interface IWorkspaceStorage {
   duplicateWorkspaceAndEnqueueCanvasCopy(
     id: string,
     newTitle?: string,
+    reserveCopy?: (source: string, target: string) => Promise<void>,
   ): Promise<Workspace>;
   /** Requeues a canvas clone which exhausted its previous retry budget. */
   retryCanvasCopy(id: string): Promise<Workspace>;
@@ -422,14 +423,18 @@ export class WorkspaceDatabaseStorage implements IWorkspaceStorage {
   async duplicateWorkspaceAndEnqueueCanvasCopy(
     id: string,
     newTitle?: string,
+    reserveCopy?: (source: string, target: string) => Promise<void>,
   ): Promise<Workspace> {
     return db.transaction(async (tx) => {
       const [existing] = await tx
         .select()
         .from(workspaces)
-        .where(eq(workspaces.id, id));
+        .where(eq(workspaces.id, id))
+        .for("share");
       if (!existing) throw new Error("Workspace not found");
 
+      if (existing.canvasCopyStatus !== "ready")
+        throw Error("Source copy not ready");
       const [duplicated] = await tx
         .insert(workspaces)
         .values({
@@ -448,6 +453,7 @@ export class WorkspaceDatabaseStorage implements IWorkspaceStorage {
         })
         .returning();
 
+      await reserveCopy?.(id, duplicated.id);
       await tx.insert(workspaceOutboxEvents).values({
         eventType: "workspace.duplicated",
         payload: { originalId: id, newId: duplicated.id },

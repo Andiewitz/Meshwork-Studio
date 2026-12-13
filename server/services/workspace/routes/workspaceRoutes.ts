@@ -484,11 +484,19 @@ export function registerWorkspaceRoutes(
         );
       }
 
+      if (existing.canvasCopyStatus && existing.canvasCopyStatus !== "ready")
+        return fail(
+          req,
+          res,
+          "CONFLICT",
+          "Wait for the source copy to complete.",
+        );
       const { title } = req.body;
       const duplicated =
         await workspaceStorage.duplicateWorkspaceAndEnqueueCanvasCopy(
           id,
           title,
+          context.reserveCopy,
         );
       workspaceOutbox.wake();
 

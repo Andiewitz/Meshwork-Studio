@@ -21,7 +21,8 @@ it("captures pending data and multiple plan pages, rejects incomplete listings",
       const body = {
         Body: { transformToByteArray: async () => Buffer.from("bytes") },
       };
-      vi.spyOn(client, "send")
+      const send = vi
+        .fn()
         .mockResolvedValueOnce(body)
         .mockResolvedValueOnce({
           IsTruncated: true,
@@ -31,6 +32,7 @@ it("captures pending data and multiple plan pages, rejects incomplete listings",
           Contents: [{ Key: "projects/x/plans/y.json" }],
         })
         .mockResolvedValueOnce(body);
+      client.send = send;
       const result = captureObjects(dir, client);
       if (!complete) await expect(result).rejects.toThrow("Incomplete");
       else
