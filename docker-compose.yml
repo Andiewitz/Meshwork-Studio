@@ -29,7 +29,17 @@ services:
       retries: 5
 
   # Canvas documents (nodes/edges) — always-free tier, single table.
+  canvas-volume-init:
+    image: amazon/dynamodb-local:latest
+    user: "0:0"
+    entrypoint: ["chown", "1000:1000", "/home/dynamodblocal/data"]
+    volumes:
+      - dynamodb_data:/home/dynamodblocal/data
+
   meshwork-dynamodb-local:
+    depends_on:
+      canvas-volume-init:
+        condition: service_completed_successfully
     container_name: meshwork-dynamodb-local
     image: amazon/dynamodb-local:latest
     restart: always
@@ -37,7 +47,12 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
-      test: ["CMD-SHELL", "curl -s http://localhost:8000/ || exit 1"]
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS --aws-sigv4 aws:amz:us-east-1:dynamodb --user local:local
+          -H 'X-Amz-Target: DynamoDB_20120810.ListTables'
+          -H 'Content-Type: application/x-amz-json-1.0' -d '{}' http://localhost:8000/
       interval: 10s
       timeout: 5s
       retries: 5
@@ -103,7 +118,7 @@ services:
       meshwork-postgres:
         condition: service_healthy
       meshwork-dynamodb-local:
-        condition: service_started
+        condition: service_healthy
       meshwork-redis:
         condition: service_healthy
     healthcheck:
