@@ -5,6 +5,7 @@
  */
 
 import "dotenv/config";
+import { captureObjects, objectClient } from "./recovery-objects";
 import { encodeRecord } from "./canvas-codec";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -17,7 +18,7 @@ import {
 } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import pg from "pg";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { uploadS3Archive } from "./s3-archive";
 import { requiredDatabaseTargets, requiredS3Uri } from "./backup-lib";
 
@@ -29,6 +30,7 @@ interface ArchiveFile {
 
 interface ArchiveManifest {
   version: 3;
+  objectCount: number;
   captureStartedAt: string;
   createdAt: string;
   databaseArtifacts: DatabaseArtifact[];
@@ -270,7 +272,9 @@ async function uploadArchive(
   archiveName: string,
   files: string[],
 ): Promise<void> {
-  const client = new S3Client({ region: awsRegion });
+  const client = objectClient(
+    production ? undefined : process.env.BACKUP_S3_ENDPOINT,
+  );
   try {
     await uploadS3Archive(
       (input) => client.send(new PutObjectCommand(input)),
@@ -292,15 +296,18 @@ async function backup(): Promise<void> {
   if (production && !tableName) {
     throw new Error("CANVAS_DDB_TABLE is required in production");
   }
+  await mkdir(outputRoot, { recursive: true, mode: 0o700 });
   await mkdir(stagingDirectory, { recursive: false });
   console.log(`[Backup] Writing staged archive ${stagingDirectory}`);
 
   const postgres = await dumpPostgres(stagingDirectory);
   const canvas = await writeCanvasSnapshot(stagingDirectory);
-  const files = [...postgres.files, canvas.filePath];
+  const objects = await captureObjects(stagingDirectory);
+  const files = [...postgres.files, canvas.filePath, objects.filePath];
   const archiveFiles = await Promise.all(files.map(describeFile));
   const manifest: ArchiveManifest = {
     version: 3,
+    objectCount: objects.count,
     captureStartedAt,
     createdAt: new Date().toISOString(),
     databaseArtifacts: postgres.artifacts,
