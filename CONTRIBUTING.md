@@ -47,38 +47,10 @@ Meshwork Studio uses a **dual-runtime modular architecture**:
 
 ## Local Development Setup
 
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/Andiewitz/Meshwork-Studio.git
-cd Meshwork-Studio
-```
-
-### 2. Run Automated Environment Setup
-
-Run the setup script to install dependencies and automatically generate development configuration:
-
-```bash
-npm install
-npm run setup
-```
-
-This creates one valid root `.env` with automatically generated local
-cryptographic keys. The Node app receives an Ed25519 public verification key;
-the Go identity service receives the private signing seed.
-
-### 3. Start Infrastructure Services
-
-Start the complete supported development stack:
-
-```bash
-docker compose up --build
-```
-
-The app is available at `http://localhost:5000`. This path includes the required
-Go identity service. For native Node/Go development, keep the three data
-containers running, run `make -C server/services/auth run`, then run `npm run dev`
-in another terminal.
+Follow the [local setup walkthrough](./docs/getting-started/CONTRIBUTING.md)
+for a Docker-based first run, an example test, troubleshooting, and cleanup.
+It includes the required identity service. The [README](./README.md#option-2-native-nodego-development)
+shows the alternative native Node and Go path for hot reload.
 
 ---
 
@@ -121,7 +93,9 @@ All new features and bug fixes must include tests:
 - **System tests (`tests/system/`)**: Real interaction against local DynamoDB and WebSocket servers.
 - **E2E tests (`tests/e2e/`)**: Playwright browser smoke tests verifying critical user journeys.
 
-Run the test suite before submitting PRs:
+Run these checks before submitting a pull request. The default test run does
+not include system or browser tests; choose any additional tests for your change
+from the [testing guide](./docs/development/TESTING.md):
 
 ```bash
 npm run check
