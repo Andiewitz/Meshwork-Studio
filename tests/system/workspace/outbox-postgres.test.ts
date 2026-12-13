@@ -519,7 +519,11 @@ describe("workspace outbox PostgreSQL ownership", () => {
     });
     const claim = (await store.claim())!;
     await store.fail({ ...claim, attempts: 12 }, new Error("final"));
-    await storage.retryCanvasCopy(destination.id);
+    const results = await Promise.allSettled([
+      storage.retryCanvasCopy(destination.id),
+      storage.retryCanvasCopy(destination.id),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect((await state()).events).toHaveLength(2);
     await storage.deleteWorkspaceAndEnqueueCleanup(destination.id);
     expect((await state()).events).toHaveLength(3);

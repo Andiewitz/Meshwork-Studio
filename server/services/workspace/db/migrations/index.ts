@@ -204,4 +204,16 @@ export const MIGRATIONS: Migration[] = [
         FOR EACH ROW EXECUTE FUNCTION meshwork_bump_owner_epoch();
     `,
   },
+  {
+    version: "0025_unique_active_copy",
+    up: `
+ DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM workspace_outbox_events WHERE event_type='workspace.duplicated' AND processed_at IS NULL AND dead_lettered_at IS NULL GROUP BY payload->>'newId' HAVING count(*)>1) THEN
+ RAISE EXCEPTION 'Resolve duplicate active copy jobs by newId before migrating';
+ END IF;
+ END $$;
+ CREATE UNIQUE INDEX IF NOT EXISTS workspace_active_copy_destination ON workspace_outbox_events ((payload->>'newId'))
+ WHERE event_type='workspace.duplicated' AND processed_at IS NULL AND dead_lettered_at IS NULL;
+`,
+  },
 ];

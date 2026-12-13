@@ -473,8 +473,15 @@ export class WorkspaceDatabaseStorage implements IWorkspaceStorage {
       const [retrying] = await tx
         .update(workspaces)
         .set({ canvasCopyStatus: "copying", updatedAt: new Date() })
-        .where(eq(workspaces.id, id))
+        .where(
+          and(
+            eq(workspaces.id, id),
+            eq(workspaces.canvasCopyStatus, "failed"),
+            eq(workspaces.canvasCopySourceId, workspace.canvasCopySourceId),
+          ),
+        )
         .returning();
+      if (!retrying) throw new Error("Canvas copy is not eligible for retry");
       await tx.insert(workspaceOutboxEvents).values({
         eventType: "workspace.duplicated",
         payload: { originalId: workspace.canvasCopySourceId, newId: id },
