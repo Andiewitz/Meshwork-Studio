@@ -1,7 +1,6 @@
 # Docs — find what you need
 
-> Every page starts with a `Status` line. **Guides** answer "how do I…?" in
-> plain language; **references** keep every technical detail one click away.
+Use these links to find the current guide for a task. Archived plans describe historical decisions and may not reflect the current code.
 
 ## I want to…
 
@@ -40,7 +39,7 @@
 [Recovery](./operations/RECOVERY.md) · [Credential Response](./operations/CREDENTIAL-RESPONSE.md)
 
 **Build it:** [Testing](./development/TESTING.md) ·
-[Documentation rules](./development/DOCUMENTATION.md)
+[Documentation rules](./development/DOCUMENTATION.md) · [Documentation review](./development/DOCUMENTATION-AUDIT.md)
 
 **History (not current guidance):** [`archive/`](./archive/) — old plans,
 the March security audit, incident reports, and the retired cleanup `PLAN.md`.

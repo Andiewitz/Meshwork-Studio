@@ -102,19 +102,10 @@ Permanent bounce/complaint suppression persists until explicitly cleared.
 
 ## Backups and observability
 
-The backup uploader now uses the AWS SDK; neither it nor the runtime config
-loader needs AWS CLI. PostgreSQL dump tools and the instance role are still
-required. Set `BACKUP_S3_URI` from Terraform in `.env` used by the systemd
-backup service. Keep all existing database DSNs and the globals URL. Enable
-PITR on the existing canvas table before running a production backup; this
-root deliberately does not assume ownership of that table.
-
-Run `npm run db:backup`, verify the uploaded manifest, then install the existing
-nightly timer with `scripts/install-backup-timer.sh`. The S3 lifecycle expires
-daily archives after 14 days by default, older overwritten versions after
-seven days, and orphaned multipart uploads after a day. Versioning is not
-immutability. The EC2 role cannot delete or restore archives; use a distinct
-operator role for isolated restore drills.
+For the current backup and restore procedure, including maintenance windows,
+required environment variables, SSM configuration, and isolated drills, use
+[Recovery](../../docs/operations/RECOVERY.md). The AWS resources in this
+directory do not prove that backups or restore drills have succeeded.
 
 The backup monitor runs every six hours and requires the six expected archive
 files plus matching object sizes. It examines the last three days of archives.

@@ -1,6 +1,8 @@
 # Meshwork backup and restore plan
 
-Status: **implementation plan, not a completed backup system**. The existing runner, monitor, and Terraform have not been verified against the live deployment. Do not switch storage buckets, enable a maintenance job, or declare recovery ready based on this document alone.
+Status: **historical design**. This document records the original recovery design and is retained for history.
+Its implementation details below may be outdated. Use the current
+[backup and restore guide](../docs/operations/RECOVERY.md) for procedures.
 
 ## Goal
 

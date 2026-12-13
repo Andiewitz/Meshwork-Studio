@@ -102,7 +102,7 @@ Key auto-search: `$MESHWORK_SSH_KEY` → `ssh-keys/Mesh-EC2.pem` →
 | `npm run dev`                     | Local dev server (`scripts/dev.ts`)                  |
 | `npm run build`                   | Production bundle (`scripts/build.ts` → `dist/`)     |
 | `npm run diagnose`                | 20 config checks for Node + Go auth (run on doubt)   |
-| `npm run db:backup`               | Fail-closed Postgres + DynamoDB archive to S3        |
+| `npm run db:backup`               | Low-level backup runner; see [Recovery](RECOVERY.md) |
 | `npm run db:restore:drill`        | Restore drill into **isolated** targets only         |
 | `scripts/provision-dynamodb.mjs`  | Create the canvas table (local or AWS)               |
 | `scripts/install-backup-timer.sh` | Install systemd backup timer on EC2                  |
@@ -111,5 +111,5 @@ Key auto-search: `$MESHWORK_SSH_KEY` → `ssh-keys/Mesh-EC2.pem` →
 | `scripts/lib/ec2-common.sh`       | Shared SSH + TUI helpers (sourced, never run)        |
 
 GitHub Actions (`deploy-production.yml` / `deploy-staging.yml`) is a separate
-robot path: CI builds, SCPs artifacts, runs `deploy-remote.sh` on the box.
+GitHub Actions stages artifacts and runs `activate-release.sh` under the backup lock. See [Deployment](DEPLOYMENT.md).
 Your local `meshwork-deploy` does the same job by hand for emergencies.

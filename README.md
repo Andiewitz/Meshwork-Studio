@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <strong>A visual architecture design platform with enterprise-grade security, AI-assisted diagramming, and a high-performance canvas engine.</strong>
+  <strong>A visual tool for designing system architecture diagrams.</strong>
 </p>
 
 ---
 
 ## What is Meshwork Studio?
 
-Meshwork Studio lets you design system architecture diagrams by dragging infrastructure components onto an infinite canvas and connecting them. Think of it as Figma for backend engineers — you can visually map out your servers, databases, VPCs, Kubernetes clusters, and more.
+Meshwork Studio lets you design system architecture diagrams by dragging infrastructure components onto an infinite canvas and connecting them. You can map servers, databases, networks, and other infrastructure.
 
 ### Core Features
 
@@ -34,36 +34,18 @@ Meshwork Studio lets you design system architecture diagrams by dragging infrast
 
 ## Architecture
 
-```
-┌────────────────────┐     ┌────────────────────┐     ┌────────────────────┐
-│   CLIENT LAYER     │     │   NGINX GATEWAY    │     │   API SERVER       │
-│   (React + Vite)   │◄───►│   (Host :5000)     │◄───►│   (Express)       │
-│                    │     │                    │     │                    │
-│ • React 18         │     │ • Reverse Proxy    │     │ • Go Auth Service  │
-│ • React Flow       │     │ • Static Assets    │     │ • Drizzle ORM      │
-│ • TanStack Query   │     │ • Gzip + Caching   │     │ • Zod Validation   │
-│ • Tailwind + Radix │     │ • SPA Fallback     │     │ • AES-256 BYOK     │
-└────────────────────┘     └────────────────────┘     └────────┬───────────┘
-                                                               │
-                                          ┌────────────────────┼────────────┐
-                                          │       DATA LAYER   │            │
-                                          │                    ▼            │
-                                          │  ┌──────────────┐  ┌────────┐  │
-                                          │  │  PostgreSQL   │  │ Postgres│  │
-                                          │  │  Auth DB      │  │ Work DB │  │
-                                          │  │  :5433        │  │ :5434   │  │
-                                          │  └──────────────┘  └────────┘  │
-                                          └─────────────────────────────────┘
-```
-
----
+The React client talks to an Express API and a separate Go identity service.
+PostgreSQL holds service data, DynamoDB stores canvases, and Redis supports
+rate limits and live collaboration. NGINX routes traffic in the Docker and host
+deployments. See [the documentation index](docs/README.md) for the system and
+operations guides.
 
 ## Quick Start
 
 ### Prerequisites
 
 - **Docker Desktop** for the supported local stack
-- **Node.js 20.19+** and npm 10+ for repository commands
+- **Node.js 22.12+** and npm 10+ for repository commands
 
 ### Option 1: Docker (Full Stack)
 
@@ -103,7 +85,7 @@ npm run dev
 
 | Technology         | Purpose                               |
 | ------------------ | ------------------------------------- |
-| **React 18**       | UI framework                          |
+| **React**          | UI framework                          |
 | **TypeScript**     | Type safety across the full stack     |
 | **React Flow**     | Node-based visual diagram editor      |
 | **TanStack Query** | Server state management with caching  |
@@ -114,15 +96,15 @@ npm run dev
 
 ### Backend
 
-| Technology      | Purpose                                        |
-| --------------- | ---------------------------------------------- |
-| **Express 5**   | Monolith API server                            |
-| **Go 1.26**     | Auth service: sessions, MFA, OAuth, audit      |
-| **Argon2id**    | Password hashing (transparent bcrypt upgrade)  |
-| **Drizzle ORM** | Type-safe PostgreSQL queries                   |
-| **Zod**         | Runtime schema validation                      |
-| **Redis**       | Session cache, rate limits, pub/sub revocation |
-| **AES-256-GCM** | API key encryption for BYOK AI + MFA secrets   |
+| Technology      | Purpose                                       |
+| --------------- | --------------------------------------------- |
+| **Express 5**   | Monolith API server                           |
+| **Go 1.26**     | Auth service: sessions, MFA, OAuth, audit     |
+| **Argon2id**    | Password hashing (transparent bcrypt upgrade) |
+| **Drizzle ORM** | Type-safe PostgreSQL queries                  |
+| **Zod**         | Runtime schema validation                     |
+| **Redis**       | Rate limits, presence, and pub/sub revocation |
+| **AES-256-GCM** | API key encryption for BYOK AI + MFA secrets  |
 
 ### Infrastructure
 
@@ -147,7 +129,7 @@ npm run check                  # TypeScript type checking
 
 # Testing
 npm run test:run         # Run all tests
-npm run test:system      # DynamoDB/WebSocket tests; requires DynamoDB Local
+npm run test:system      # system tests; see docs/development/TESTING.md for dependencies
 npm run test:coverage    # Generate HTML coverage report
 
 # Production
@@ -155,7 +137,7 @@ npm run build            # Bundle client + server
 npm run start            # Start production server
 
 # Database
-npm run db:backup        # verified Postgres + canvas archive; requires BACKUP_S3_URI
+npm run db:backup        # low-level backup runner; see docs/operations/RECOVERY.md
 npm run diagnose         # Verify required config is present and valid
 
 # Docker
