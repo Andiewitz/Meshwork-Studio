@@ -128,14 +128,36 @@ describe("POST /api/v1/workspaces/:id/import-canvas", () => {
     const app = await buildApp();
     const res = await request(app)
       .post("/api/v1/workspaces/w1/import-canvas")
-      .send({ nodes: [goodNode("a")], edges: [goodEdge("e1")] });
+      .send({ nodes: [goodNode("a"), goodNode("b")], edges: [goodEdge("e1")] });
 
     expect(res.status).toBe(200);
-    expect(res.body.imported).toEqual({ nodes: 1, edges: 1 });
+    expect(res.body.imported).toEqual({ nodes: 2, edges: 1 });
     expect(res.body.dropped).toEqual({ nodes: 0, edges: 0 });
     expect(res.body.warnings).toEqual([]);
   });
 
+  it("drops cyclic subtrees, dangling edges and duplicate IDs", async () => {
+    const app = await buildApp();
+    const res = await request(app)
+      .post("/api/v1/workspaces/w1/import-canvas")
+      .send({
+        baseRevision: 7,
+        nodes: [
+          goodNode("a"),
+          goodNode("b"),
+          goodNode("a"),
+          { ...goodNode("c"), parentId: "c" },
+          { ...goodNode("d"), parentId: "c" },
+        ],
+        edges: [
+          goodEdge("e"),
+          goodEdge("e"),
+          { ...goodEdge("f"), source: "d" },
+        ],
+      });
+    expect(res.body.dropped).toEqual({ nodes: 3, edges: 2 });
+    expect(res.body.imported).toEqual({ nodes: 2, edges: 1 });
+  });
   it("422s files over the item caps", async () => {
     const app = await buildApp();
     const res = await request(app)

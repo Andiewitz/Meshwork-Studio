@@ -16,7 +16,11 @@ import {
 } from "../db/dynamo";
 import { api } from "@shared/routes";
 import type { z } from "zod";
-import { canvasEdgeSchema, canvasNodeSchema } from "@shared/canvas";
+import {
+  canvasEdgeSchema,
+  canvasNodeSchema,
+  canvasSnapshotSyncSchema,
+} from "@shared/canvas";
 import type { CanvasSnapshot } from "../db/model";
 import { csrfProtect } from "../../../auth";
 import { createChildLogger } from "@server/lib/logger";
@@ -307,11 +311,23 @@ export function registerCanvasRoutes(
       };
 
       const validNodes: z.infer<typeof canvasNodeSchema>[] = [];
+      const candidates = new Map<
+        string,
+        { node: z.infer<typeof canvasNodeSchema>; index: number }
+      >();
       let droppedNodes = 0;
       rawNodes.forEach((item, index) => {
         const parsed = canvasNodeSchema.safeParse(item);
         if (parsed.success) {
-          validNodes.push(parsed.data);
+          if (candidates.has(parsed.data.id)) {
+            droppedNodes++;
+            pushWarning({
+              kind: "node",
+              index,
+              id: parsed.data.id,
+              reasons: ["Duplicate node"],
+            });
+          } else candidates.set(parsed.data.id, { node: parsed.data, index });
           return;
         }
         droppedNodes += 1;
@@ -325,11 +341,52 @@ export function registerCanvasRoutes(
         });
       });
 
+      const usable = new Map<string, boolean>();
+      for (const id of candidates.keys()) {
+        const path = new Set<string>();
+        let current: string | null | undefined = id;
+        while (
+          current &&
+          candidates.has(current) &&
+          !path.has(current) &&
+          !usable.has(current)
+        ) {
+          path.add(current);
+          current = candidates.get(current)!.node.parentId;
+        }
+        const valid = !current || usable.get(current) === true;
+        for (const key of path) usable.set(key, valid);
+      }
+      for (const [id, { node, index }] of candidates) {
+        if (usable.get(id)) validNodes.push(node);
+        else {
+          droppedNodes++;
+          pushWarning({
+            kind: "node",
+            index,
+            id,
+            reasons: ["Missing or cyclic parent"],
+          });
+        }
+      }
+      const edgeIds = new Set<string>();
       const validEdges: z.infer<typeof canvasEdgeSchema>[] = [];
       let droppedEdges = 0;
       rawEdges.forEach((item, index) => {
         const parsed = canvasEdgeSchema.safeParse(item);
         if (parsed.success) {
+          const { source, target, id } = parsed.data;
+          if (!usable.get(source) || !usable.get(target) || edgeIds.has(id)) {
+            droppedEdges++;
+            pushWarning({
+              kind: "edge",
+              index,
+              id,
+              reasons: ["Duplicate edge or missing endpoint"],
+            });
+            return;
+          }
+          edgeIds.add(id);
           validEdges.push(parsed.data);
           return;
         }
@@ -364,6 +421,14 @@ export function registerCanvasRoutes(
         );
       }
 
+      if (
+        !canvasSnapshotSyncSchema.safeParse({
+          nodes: validNodes,
+          edges: validEdges,
+          baseRevision: 0,
+        }).success
+      )
+        return fail(req, res, "VALIDATION_FAILED", "Invalid canvas graph");
       const revision = await canvasStorage.getCanvasRevision(id);
       const nextRevision = await canvasStorage.syncCanvas(
         id,
