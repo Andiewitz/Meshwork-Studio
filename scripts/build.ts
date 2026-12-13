@@ -65,6 +65,17 @@ async function buildAll() {
     logLevel: "info",
   });
 
+  console.log("building canvas reconciliation tool...");
+  await esbuild({
+    entryPoints: ["scripts/reconcile-canvas.ts"],
+    platform: "node",
+    bundle: true,
+    format: "cjs",
+    outfile: "dist/recovery/reconcile-canvas.cjs",
+    external: externals,
+    logLevel: "info",
+  });
+
   console.log("copying admin dashboard...");
   await esbuild({
     entryPoints: ["scripts/with-aws-env.ts"],

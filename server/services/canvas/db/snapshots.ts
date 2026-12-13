@@ -843,11 +843,11 @@ export class AtomicCanvasStorage implements ICanvasStorage {
         ],
       }),
     );
-    try {
-      return await upload();
-    } finally {
-      await this.doc.send(new DeleteCommand({ TableName: this.table, Key }));
-    }
+    // A failed request can still have reached S3. Keep its reservation until
+    // an offline reconciliation confirms that in-flight uploads have settled.
+    const result = await upload();
+    await this.doc.send(new DeleteCommand({ TableName: this.table, Key }));
+    return result;
   }
 
   async planBucket(id: string): Promise<string | undefined> {
