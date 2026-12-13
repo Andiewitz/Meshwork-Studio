@@ -120,6 +120,11 @@ export function registerCanvasRoutes(
 
     try {
       let snapshot = await readCachedCanvas(id);
+      if (
+        snapshot &&
+        snapshot.revision !== (await canvasStorage.getCanvasRevision(id))
+      )
+        snapshot = null;
       if (!snapshot) {
         snapshot = await canvasStorage.getCanvas(id);
         await cacheCanvas(id, snapshot);

@@ -254,7 +254,9 @@ export class AtomicCanvasStorage implements ICanvasStorage {
     return (await this.getCanvas(id)).edges;
   }
   async getCanvasRevision(id: string): Promise<number> {
-    return (await this.read(id)).snapshot.revision;
+    const head = await this.head(id);
+    if (head?.deleted) throw new CanvasDeletedError();
+    return head?.revision ?? (await this.read(id)).snapshot.revision;
   }
 
   private async prepare(
