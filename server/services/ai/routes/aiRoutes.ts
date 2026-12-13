@@ -36,7 +36,7 @@ import {
 } from "@server/lib/metrics";
 import { csrfProtect } from "../../../auth";
 
-import { aiChatLimiter, aiFreeTierLimiter } from "../rate-limit/rateLimit";
+import { aiChatLimiter, allowFunding } from "../rate-limit/rateLimit";
 import {
   resolveProviderForRequest,
   ProviderResolutionError,
@@ -374,19 +374,7 @@ export function createAIRoutes(context: AIRouteDependencies) {
             "VALIDATION_FAILED",
             "This provider does not support agent tools.",
           );
-        if (resolved.source === "fallback") {
-          const freeTierAllowed = await new Promise<boolean>((resolve) => {
-            aiFreeTierLimiter(req, res, (err?: unknown) => {
-              if (err) {
-                resolve(false);
-              } else {
-                resolve(!res.headersSent);
-              }
-            });
-          });
-          if (!freeTierAllowed || res.headersSent) return;
-        }
-
+        if (!(await allowFunding(req, res, resolved.source))) return;
         res.on("finish", () => {
           const duration = process.hrtime(start);
           const durationInSeconds = duration[0] + duration[1] / 1e9;
@@ -667,6 +655,7 @@ export function createAIRoutes(context: AIRouteDependencies) {
           throw error;
         }
 
+        if (!(await allowFunding(req, res, resolved.source))) return;
         const { provider, apiKey } = resolved;
 
         const suggestionsModel = resolved.model;
