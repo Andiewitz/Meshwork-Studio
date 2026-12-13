@@ -1,3 +1,4 @@
+import { openAiDeltas } from "./stream";
 import OpenAI from "openai";
 import type { ChatCompletionRequest } from "./types";
 import { toMessageParams } from "./types";
@@ -41,7 +42,7 @@ export async function createOpenRouterChatCompletion(
 export async function* streamOpenRouterChatCompletion(
   apiKey: string,
   request: ChatCompletionRequest,
-): AsyncGenerator<string, void, unknown> {
+): AsyncGenerator<string | object, void, unknown> {
   const openai = new OpenAI({
     apiKey,
     timeout: providerTimeoutMs(),
@@ -64,12 +65,7 @@ export async function* streamOpenRouterChatCompletion(
     { signal: request.signal },
   );
 
-  for await (const chunk of stream) {
-    const content = chunk.choices[0]?.delta?.content;
-    if (content) {
-      yield content;
-    }
-  }
+  yield* openAiDeltas(stream);
 }
 
 export async function validateOpenRouterKey(apiKey: string): Promise<boolean> {

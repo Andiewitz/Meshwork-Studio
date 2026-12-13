@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import { aiCatalog } from "@shared/ai-catalog";
 import { Router, Request, Response } from "express";
 import { ZodError } from "zod";
@@ -97,17 +98,6 @@ function handleResolutionError(
         "AI provider selection failed. Try again.",
       );
   }
-}
-
-function writeSse(
-  res: Response,
-  payload: unknown,
-  eventName?: "error",
-): boolean {
-  if (res.destroyed || res.writableEnded) return false;
-  const eventPrefix = eventName ? `event: ${eventName}\n` : "";
-  res.write(`${eventPrefix}data: ${JSON.stringify(payload)}\n\n`);
-  return !res.destroyed && !res.writableEnded;
 }
 
 export function createAIRoutes(context: AIRouteDependencies) {
@@ -302,6 +292,7 @@ export function createAIRoutes(context: AIRouteDependencies) {
     conditionalCsrf,
     aiChatLimiter,
     async (req: Request, res: Response) => {
+      let failed = false;
       let providerAbortScope: ProviderAbortScope | undefined;
       try {
         const userId = req.user!.id;
@@ -375,10 +366,17 @@ export function createAIRoutes(context: AIRouteDependencies) {
             "This provider does not support agent tools.",
           );
         if (!(await allowFunding(req, res, resolved.source))) return;
-        res.on("finish", () => {
+        let recorded = false;
+        const record = () => {
+          if (recorded) return;
+          recorded = true;
           const duration = process.hrtime(start);
           const durationInSeconds = duration[0] + duration[1] / 1e9;
-          const status = res.statusCode >= 400 ? "error" : "success";
+          const status = !res.writableFinished
+            ? "cancelled"
+            : failed || res.statusCode >= 400
+              ? "error"
+              : "success";
 
           aiChatRequestsTotal
             .labels(resolved.provider, resolved.model, status)
@@ -386,7 +384,9 @@ export function createAIRoutes(context: AIRouteDependencies) {
           aiChatDurationSeconds
             .labels(resolved.provider)
             .observe(durationInSeconds);
-        });
+        };
+        res.once("finish", record);
+        res.once("close", record);
 
         const apiKey = resolved.apiKey;
         const resolvedProvider = resolved.provider;
@@ -412,143 +412,54 @@ export function createAIRoutes(context: AIRouteDependencies) {
           signal: providerAbortScope.signal,
         };
 
-        if (resolvedProvider === "gemini") {
-          const { createGeminiChatCompletion, streamGeminiChatCompletion } =
-            await import("../providers/gemini");
-
-          if (stream) {
-            res.setHeader("Content-Type", "text/event-stream");
-            res.setHeader("Cache-Control", "no-cache");
-            res.setHeader("Connection", "keep-alive");
-
-            const sseStream = streamGeminiChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: true,
-            });
-
-            for await (const chunk of sseStream) {
-              if (typeof chunk === "string") {
-                if (!writeSse(res, { content: chunk })) break;
-              } else {
-                if (!writeSse(res, chunk)) break;
-              }
-            }
-
-            if (!providerAbortScope.signal.aborted && !res.writableEnded) {
-              res.write("data: [DONE]\n\n");
-              res.end();
-            }
-          } else {
-            const response = await createGeminiChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: false,
-            });
-            res.json(response);
+        if (stream) {
+          const streamChat =
+            resolvedProvider === "gemini"
+              ? (await import("../providers/gemini")).streamGeminiChatCompletion
+              : resolvedProvider === "openai"
+                ? (await import("../providers/openai"))
+                    .streamOpenAIChatCompletion
+                : resolvedProvider === "anthropic"
+                  ? (await import("../providers/anthropic"))
+                      .streamAnthropicChatCompletion
+                  : (await import("../providers/openrouter"))
+                      .streamOpenRouterChatCompletion;
+          res.setHeader("Content-Type", "text/event-stream");
+          res.setHeader("Cache-Control", "no-cache");
+          const signal = providerAbortScope.signal;
+          for await (const chunk of streamChat(apiKey, {
+            ...providerRequest,
+            stream: true,
+          })) {
+            signal.throwIfAborted();
+            const data = typeof chunk === "string" ? { content: chunk } : chunk;
+            if (!res.write("data: " + JSON.stringify(data) + "\n\n"))
+              await once(res, "drain", { signal });
           }
-        } else if (resolvedProvider === "openai") {
-          const { createOpenAIChatCompletion } =
-            await import("../providers/openai");
-
-          if (stream) {
-            res.setHeader("Content-Type", "text/event-stream");
-            res.setHeader("Cache-Control", "no-cache");
-            res.setHeader("Connection", "keep-alive");
-
-            const { streamOpenAIChatCompletion } =
-              await import("../providers/openai");
-            const sseStream = streamOpenAIChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: true,
-            });
-
-            for await (const chunk of sseStream) {
-              if (!writeSse(res, { content: chunk })) break;
-            }
-
-            if (!providerAbortScope.signal.aborted && !res.writableEnded) {
-              res.write("data: [DONE]\n\n");
-              res.end();
-            }
-          } else {
-            const response = await createOpenAIChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: false,
-            });
-            res.json(response);
-          }
-        } else if (resolvedProvider === "anthropic") {
-          const {
-            createAnthropicChatCompletion,
-            streamAnthropicChatCompletion,
-          } = await import("../providers/anthropic");
-
-          if (stream) {
-            res.setHeader("Content-Type", "text/event-stream");
-            res.setHeader("Cache-Control", "no-cache");
-            res.setHeader("Connection", "keep-alive");
-
-            const sseStream = streamAnthropicChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: true,
-            });
-
-            for await (const chunk of sseStream) {
-              if (!writeSse(res, { content: chunk })) break;
-            }
-
-            if (!providerAbortScope.signal.aborted && !res.writableEnded) {
-              res.write("data: [DONE]\n\n");
-              res.end();
-            }
-          } else {
-            const response = await createAnthropicChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: false,
-            });
-
-            const data = await response.json();
-            res.json(data);
-          }
-        } else if (resolvedProvider === "openrouter") {
-          const {
-            createOpenRouterChatCompletion,
-            streamOpenRouterChatCompletion,
-          } = await import("../providers/openrouter");
-
-          if (stream) {
-            res.setHeader("Content-Type", "text/event-stream");
-            res.setHeader("Cache-Control", "no-cache");
-            res.setHeader("Connection", "keep-alive");
-
-            const sseStream = streamOpenRouterChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: true,
-            });
-
-            for await (const chunk of sseStream) {
-              if (!writeSse(res, { content: chunk })) break;
-            }
-
-            if (!providerAbortScope.signal.aborted && !res.writableEnded) {
-              res.write("data: [DONE]\n\n");
-              res.end();
-            }
-          } else {
-            const response = await createOpenRouterChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: false,
-            });
-            res.json(response);
-          }
+          signal.throwIfAborted();
+          res.end("data: [DONE]\n\n");
         } else {
-          return fail(
-            req,
-            res,
-            "VALIDATION_FAILED",
-            `Unsupported provider: ${resolvedProvider}`,
-          );
+          const request = { ...providerRequest, stream: false };
+          if (resolvedProvider === "anthropic") {
+            const response = await (
+              await import("../providers/anthropic")
+            ).createAnthropicChatCompletion(apiKey, request);
+            res.json(await response.json());
+          } else {
+            const complete =
+              resolvedProvider === "gemini"
+                ? (await import("../providers/gemini"))
+                    .createGeminiChatCompletion
+                : resolvedProvider === "openai"
+                  ? (await import("../providers/openai"))
+                      .createOpenAIChatCompletion
+                  : (await import("../providers/openrouter"))
+                      .createOpenRouterChatCompletion;
+            res.json(await complete(apiKey, request));
+          }
         }
       } catch (error: unknown) {
+        failed = true;
         const reason = abortReason(providerAbortScope?.signal);
         if (reason instanceof ClientDisconnectedError) {
           log.info({ userId: req.user?.id }, "AI request cancelled by client");
@@ -582,11 +493,16 @@ export function createAIRoutes(context: AIRouteDependencies) {
           : ("PROVIDER_ERROR" as const);
         if (res.headersSent) {
           if (!res.writableEnded && !res.destroyed) {
-            writeSse(res, { code: publicCode, message, requestId }, "error");
+            res.write(
+              "event: error\ndata: " +
+                JSON.stringify({ code: publicCode, message, requestId }) +
+                "\n\n",
+            );
             res.end();
           }
           return;
         }
+        res.removeHeader("Content-Type");
         res
           .status(
             upstreamRateLimited
