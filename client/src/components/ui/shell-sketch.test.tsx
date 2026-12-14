@@ -310,6 +310,10 @@ describe("task 5.1 — workspace shell (R-16, H2)", () => {
       host.querySelector("[data-state='open']") ?? host.querySelector("li");
     expect(toast).not.toBeNull();
     expect(toast!.classList.contains("paper")).toBe(true);
+    expect(toast!.classList.contains("pointer-events-auto")).toBe(true);
+    expect(
+      host.querySelector("ol")?.classList.contains("pointer-events-none"),
+    ).toBe(true);
     expectNoBlurOrGlass(host, "toast");
   });
 });
