@@ -23,17 +23,18 @@ let root: Root;
 let changeNodes: React.Dispatch<React.SetStateAction<Node[]>>;
 let saveState: ReturnType<typeof useCanvasSaveState>;
 let saveNow: () => void;
-function Harness() {
+function Harness({ project = "project" }: { project?: string }) {
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [stack, setStack] = useState<never[]>([]);
   const [transition, setTransition] = useState<"idle" | "entering" | "exiting">(
     "idle",
   );
-  const activeIdRef = useRef("project");
+  const activeIdRef = useRef(project);
+  activeIdRef.current = project;
   const remote = useRef(false);
   const state = useCanvasSaveState({
-    workspaceId: "project",
+    workspaceId: project,
     activeWorkspaceIdRef: activeIdRef,
     cacheOwner: "editor",
   });
@@ -45,7 +46,7 @@ function Harness() {
     graph: { nodes, edges, setNodes, setEdges },
     nested: { stack, transition, setStack, setTransition },
     workspace: {
-      id: "project",
+      id: project,
       cacheOwner: "editor",
       activeIdRef,
       onHydrated: vi.fn(),
@@ -213,5 +214,34 @@ describe("canvas persistence", () => {
       y: 13,
     });
     expect(getCanvasFromLocalCache("project")?.requiresReview).toBe(true);
+  });
+  it("ignores an old save response after switching projects", async () => {
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 8, y: 9 } }]);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    await act(async () => {
+      root.render(createElement(Harness, { project: "other" }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 12, y: 13 } }]);
+    });
+    await act(async () => {
+      sync.mock.calls[0][1].onSuccess({ revision: 99 });
+    });
+    expect(saveState.canvasRevisionRef.current).toBe(2);
+    expect(getCanvasFromLocalCache("other")?.nodes[0].position).toEqual({
+      x: 12,
+      y: 13,
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(sync.mock.calls[1][0].baseRevision).toBe(2);
   });
 });
