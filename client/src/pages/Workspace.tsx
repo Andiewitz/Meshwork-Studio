@@ -154,8 +154,7 @@ function WorkspaceView() {
   const {
     data: canvasData,
     isLoading: isCanvasLoading,
-    sync,
-    isSyncing,
+    syncAsync,
     isError: isCanvasError,
     error: canvasError,
     refetch: refetchCanvas,
@@ -703,7 +702,7 @@ function WorkspaceView() {
 
   const { saveNow: handleSave } = useCanvasPersistence({
     state: canvasSaveState,
-    server: { data: canvasData, sync },
+    server: { data: canvasData, syncAsync },
     graph: { nodes, edges, setNodes, setEdges },
     nested: {
       stack: canvasStack,
@@ -963,7 +962,7 @@ function WorkspaceView() {
       }
       if (command === "save") {
         event.preventDefault();
-        if (!isSyncing) handleSave();
+        handleSave();
         return;
       }
       if (command === "duplicate" && selectedNodeId) {

@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useRef,
   type Dispatch,
   type MutableRefObject,
   type SetStateAction,
@@ -37,7 +38,7 @@ interface CanvasPersistenceOptions<Level extends NestedCanvasLevel> {
   /** Save bookkeeping: status, revisions, draft guard. */
   state: CanvasSaveState;
   /** The server canvas and the call that writes it. */
-  server: Pick<ReturnType<typeof useCanvas>, "data" | "sync">;
+  server: Pick<ReturnType<typeof useCanvas>, "data" | "syncAsync">;
   /** The graph on screen, and the setters that load it. */
   graph: {
     nodes: Node[];
@@ -81,7 +82,7 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
   isRemoteUpdate,
 }: CanvasPersistenceOptions<Level>) {
   const { toast } = useToast();
-  const { data: canvasData, sync } = server;
+  const { data: canvasData, syncAsync } = server;
   const { nodes, edges, setNodes, setEdges } = graph;
   const {
     stack: canvasStack,
@@ -113,6 +114,9 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
     setDraftConflict,
     reportCanvasSaveFailure,
   } = state;
+  const inFlight = useRef(
+    new Map<string, { next?: () => void; fail?: (error: Error) => void }>(),
+  );
 
   useEffect(() => {
     if (canvasData && lastLoadedId.current !== workspaceId) {
@@ -214,6 +218,19 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
     cached: boolean,
     manual: boolean,
   ) {
+    const running = inFlight.current.get(workspaceId);
+    if (running) {
+      running.next = () =>
+        executeSave(persistedCanvas, cacheGeneration, cached, manual);
+      running.fail = (error) =>
+        reportCanvasSaveFailure(
+          error,
+          persistedCanvas,
+          cacheGeneration,
+          cached,
+        );
+      return;
+    }
     const baseline = lastSyncedCanvasRef.current;
     const plan = baseline
       ? planCanvasSave(
@@ -229,45 +246,53 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
       return;
     }
     setSaveStatus("saving");
-    sync(
-      {
-        nodes: persistedCanvas.nodes,
-        edges: persistedCanvas.edges,
-        baseRevision: canvasRevisionRef.current,
-        cacheGeneration,
-        cacheOwner,
-        ...(plan.kind === "delta" ? { changes: plan.changes } : {}),
+    const flight: { next?: () => void; fail?: (error: Error) => void } = {};
+    inFlight.current.set(workspaceId, flight);
+    void syncAsync({
+      nodes: persistedCanvas.nodes,
+      edges: persistedCanvas.edges,
+      baseRevision: canvasRevisionRef.current,
+      cacheGeneration,
+      cacheOwner,
+      ...(plan.kind === "delta" ? { changes: plan.changes } : {}),
+    }).then(
+      ({ revision }) => {
+        inFlight.current.delete(workspaceId);
+        if (
+          activeWorkspaceIdRef.current !== workspaceId ||
+          lastLoadedId.current !== workspaceId
+        )
+          return;
+        if (revision >= canvasRevisionRef.current) {
+          canvasRevisionRef.current = revision;
+          lastSyncedCanvasRef.current = {
+            nodes: persistedCanvas.nodes,
+            edges: persistedCanvas.edges,
+          };
+        }
+        if (flight.next && !draftConflictRef.current) {
+          flight.next();
+          return;
+        }
+        if (cacheGeneration !== saveGenerationRef.current) return;
+        setSaveStatus("saved");
+        if (manual)
+          toast({
+            title: "Project changes saved",
+            description:
+              "Your architecture has been successfully synchronized.",
+          });
       },
-      {
-        onSuccess: ({ revision }) => {
-          if (
-            activeWorkspaceIdRef.current !== workspaceId ||
-            lastLoadedId.current !== workspaceId
-          )
-            return;
-          if (revision >= canvasRevisionRef.current) {
-            canvasRevisionRef.current = revision;
-            lastSyncedCanvasRef.current = {
-              nodes: persistedCanvas.nodes,
-              edges: persistedCanvas.edges,
-            };
-          }
-          if (cacheGeneration !== saveGenerationRef.current) return;
-          setSaveStatus("saved");
-          if (manual)
-            toast({
-              title: "Project changes saved",
-              description:
-                "Your architecture has been successfully synchronized.",
-            });
-        },
-        onError: (error: Error) =>
+      (error: Error) => {
+        inFlight.current.delete(workspaceId);
+        if (flight.fail) flight.fail(error);
+        else
           reportCanvasSaveFailure(
             error,
             persistedCanvas,
             cacheGeneration,
             cached,
-          ),
+          );
       },
     );
   }
@@ -363,7 +388,7 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
     canvasStack,
     canvasTransition,
     workspaceId,
-    sync,
+    syncAsync,
     reportCanvasSaveFailure,
     hydrationEpoch,
     cacheOwner,

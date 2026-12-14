@@ -14,6 +14,10 @@ const first: Node = {
   position: { x: 0, y: 0 },
   data: { label: "one" },
 };
+const syncAsync = (input: unknown) =>
+  new Promise<{ success: boolean; revision: number }>((resolve, reject) =>
+    sync(input, { onSuccess: resolve, onError: reject }),
+  );
 const canvas = { nodes: [first], edges: [] as Edge[], revision: 2 };
 let root: Root;
 let changeNodes: React.Dispatch<React.SetStateAction<Node[]>>;
@@ -37,7 +41,7 @@ function Harness() {
   saveState = state;
   ({ saveNow } = useCanvasPersistence({
     state,
-    server: { data: canvas, sync },
+    server: { data: canvas, syncAsync },
     graph: { nodes, edges, setNodes, setEdges },
     nested: { stack, transition, setStack, setTransition },
     workspace: {
@@ -138,5 +142,76 @@ describe("canvas persistence", () => {
       await vi.advanceTimersByTimeAsync(3000);
     });
     expect(sync.mock.calls[1][0].baseRevision).toBe(3);
+  });
+  it("serializes overlapping writes and uses the acknowledged revision", async () => {
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 8, y: 9 } }]);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 12, y: 13 } }]);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(sync).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      sync.mock.calls[0][1].onSuccess({ revision: 3 });
+    });
+    expect(sync).toHaveBeenCalledTimes(2);
+    expect(sync.mock.calls[1][0].baseRevision).toBe(3);
+    expect(sync.mock.calls[1][0].nodes[0].position).toEqual({ x: 12, y: 13 });
+  });
+  it("queues a manual save behind an active automatic save", async () => {
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 8, y: 9 } }]);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 12, y: 13 } }]);
+    });
+    await act(async () => {
+      saveNow();
+    });
+    expect(sync).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      sync.mock.calls[0][1].onSuccess({ revision: 3 });
+    });
+    expect(sync).toHaveBeenCalledTimes(2);
+    expect(sync.mock.calls[1][0].baseRevision).toBe(3);
+    await act(async () => {
+      sync.mock.calls[1][1].onSuccess({ revision: 4 });
+    });
+    expect(saveState.saveStatus).toBe("saved");
+  });
+  it("preserves the newest queued draft if an earlier write conflicts", async () => {
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 8, y: 9 } }]);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 12, y: 13 } }]);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    await act(async () => {
+      sync.mock.calls[0][1].onError(
+        Object.assign(new Error("conflict"), { status: 409 }),
+      );
+    });
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(saveState.draftConflict).toBe(true);
+    expect(getCanvasFromLocalCache("project")?.nodes[0].position).toEqual({
+      x: 12,
+      y: 13,
+    });
+    expect(getCanvasFromLocalCache("project")?.requiresReview).toBe(true);
   });
 });
