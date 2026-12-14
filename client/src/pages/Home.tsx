@@ -22,7 +22,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { motion, AnimatePresence } from "framer-motion";
 
-const TABS = ["My projects", "Recently viewed"] as const;
+const TABS = ["My projects", "Recently updated"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function Home() {
@@ -114,7 +114,7 @@ export default function Home() {
         ws.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         ws.type.toLowerCase().includes(searchTerm.toLowerCase()),
     );
-    if (activeTab === "Recently viewed") {
+    if (activeTab === "Recently updated") {
       result = [...result].sort((a, b) => {
         const dateA = new Date(a.updatedAt || a.createdAt || 0).getTime();
         const dateB = new Date(b.updatedAt || b.createdAt || 0).getTime();
