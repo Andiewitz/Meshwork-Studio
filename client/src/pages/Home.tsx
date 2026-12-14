@@ -1,10 +1,15 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useLocation } from "wouter";
 import { useWorkspaces, useCreateWorkspace } from "@/hooks/use-workspaces";
 import { useAuth } from "@/hooks/use-auth";
 import { useProjectDeletion } from "@/hooks/use-project-deletion";
-import { secureFetch } from "@/lib/secure-fetch";
+import {
+  PENDING_TEMPLATE_KEY,
+  readPendingTemplate,
+  writePendingTemplate,
+  saveTemplateCanvas,
+} from "@/features/workspace/utils/templateRecovery";
 import { formatUserErrorMessage } from "@/lib/error-utils";
 import { WorkspaceCard } from "@/features/workspace/components/WorkspaceCard";
 import { CreateWorkspaceDialog } from "@/features/workspace/components/CreateWorkspaceDialog";
@@ -35,49 +40,58 @@ export default function Home() {
   const createWorkspace = useCreateWorkspace();
 
   const [isGeneratingBlueprint, setIsGeneratingBlueprint] = useState(false);
+  const [templateError, setTemplateError] = useState("");
+  const [pendingProjectId, setPendingProjectId] = useState<string>();
+  const attemptedTemplate = useRef(false);
+  const templateInFlight = useRef(false);
+
+  async function executeTemplateCreation() {
+    if (!user || templateInFlight.current) return;
+    templateInFlight.current = true;
+    setIsGeneratingBlueprint(true);
+    setTemplateError("");
+    try {
+      let pending = readPendingTemplate(user.id);
+      if (!pending) return;
+      // Claim legacy, unowned pending templates before making any requests.
+      writePendingTemplate(pending);
+      if (!pending.projectId) {
+        const ws = await createWorkspace.mutateAsync({
+          title: pending.template.title,
+          description: pending.template.description,
+          type: "architecture",
+          groups: [],
+          tags: [pending.template.category],
+        });
+        pending = { ...pending, projectId: ws.id };
+        writePendingTemplate(pending);
+      }
+      setPendingProjectId(pending.projectId);
+      await saveTemplateCanvas(pending);
+      localStorage.removeItem(PENDING_TEMPLATE_KEY);
+      setLocation(`/workspace/${pending.projectId}`);
+    } catch (error) {
+      setTemplateError(
+        error instanceof Error
+          ? error.message
+          : "Could not create the project. Try again.",
+      );
+    } finally {
+      templateInFlight.current = false;
+      setIsGeneratingBlueprint(false);
+    }
+  }
 
   useEffect(() => {
-    const pendingTemplateStr = localStorage.getItem(
-      "meshwork_pending_template",
-    );
-    if (pendingTemplateStr && user && !isGeneratingBlueprint) {
-      setIsGeneratingBlueprint(true);
-      const executeTemplateCreation = async () => {
-        try {
-          const template = JSON.parse(pendingTemplateStr);
-          const ws = await createWorkspace.mutateAsync({
-            title: template.title,
-            description: template.description,
-            type: "architecture",
-            groups: [],
-            tags: [template.category],
-          });
-          const normalizedEdges = template.edges.map(
-            (edge: { animated?: boolean; [key: string]: unknown }) => ({
-              ...edge,
-              animated: edge.animated ? 1 : 0,
-            }),
-          );
-          await secureFetch(`/api/v1/workspaces/${ws.id}/canvas`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              nodes: template.nodes,
-              edges: normalizedEdges,
-              baseRevision: 0,
-            }),
-          });
-          localStorage.removeItem("meshwork_pending_template");
-          setLocation(`/workspace/${ws.id}`);
-        } catch (e) {
-          console.error("Failed to generate blueprint:", e);
-          setIsGeneratingBlueprint(false);
-          localStorage.removeItem("meshwork_pending_template");
-        }
-      };
-      executeTemplateCreation();
+    if (
+      user &&
+      !attemptedTemplate.current &&
+      localStorage.getItem(PENDING_TEMPLATE_KEY)
+    ) {
+      attemptedTemplate.current = true;
+      void executeTemplateCreation();
     }
-  }, [user, createWorkspace, setLocation, isGeneratingBlueprint]);
+  }, [user]);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -134,6 +148,32 @@ export default function Home() {
           <span className="text-xs text-primary font-medium">
             Generating Architecture Blueprint... Please wait.
           </span>
+        </div>
+      )}
+
+      {templateError && (
+        <div role="alert" className="p-4 dashboard-ink">
+          <p>{templateError}</p>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => void executeTemplateCreation()}
+          >
+            Retry template
+          </button>
+          {pendingProjectId && (
+            <Link href={`/workspace/${pendingProjectId}`}>Open project</Link>
+          )}
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              localStorage.removeItem(PENDING_TEMPLATE_KEY);
+              setTemplateError("");
+            }}
+          >
+            Discard template
+          </button>
         </div>
       )}
 
