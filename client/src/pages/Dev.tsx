@@ -93,17 +93,17 @@ LLM providers return HTTP 429 and 503 frequently under load. Meshwork handles th
     content: `
 ## API & Validation Boundaries
 
-All HTTP requests route through multi-layered middleware. Helmet.js enforces strict HTTP headers (HSTS, NoSniff, FrameGuard). Authentication state uses \`express-session\` via a Redis store, avoiding stateless JWT vulnerabilities. 
+Requests pass through security middleware. The Go identity service manages cookie sessions, and the Node application verifies signed identity assertions. Helmet sets HTTP security headers. 
 
 State-changing requests require CSRF double-submit validation. Request bodies are mapped against Zod schemas prior to reaching the controller, preventing Prototype Pollution and injection attacks.
 
 ## Rate Limiting & Lockouts
 
-{RATE_LIMITING_COPY}
+${RATE_LIMITING_COPY}
 
 ## Log Sanitization
 
-The application logger uses a recursive redaction transport. Before payloads write to standard output, they are scanned for sensitive keys (e.g., \`password\`, \`token\`, \`email\`, \`apiKey\`). Values are replaced with an irreversible \`[REDACTED]\` string, ensuring zero credentials enter the log pipeline.
+The application logger redacts known sensitive fields, including passwords, tokens, email addresses, and API keys. Avoid logging credentials or complete request bodies. Redaction is a safeguard, and it cannot guarantee that every secret is detected.
     `,
   },
   {
