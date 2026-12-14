@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertWorkspaceSchema } from "@shared/schema";
-import { useCreateWorkspace, useWorkspaces } from "@/hooks/use-workspaces";
+import { useCreateWorkspace } from "@/hooks/use-workspaces";
 import { useAuth } from "@/hooks/use-auth";
 import {
   Dialog,
@@ -28,9 +28,6 @@ import {
 } from "@heroicons/react/24/outline";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { MeshworkLogo } from "@/components/MeshworkLogo";
-
-const FREE_TIER_LIMIT = 3;
 
 const formSchema = insertWorkspaceSchema.pick({
   title: true,
@@ -66,9 +63,6 @@ export function CreateWorkspaceDialog({
   const { user } = useAuth();
   const { toast } = useToast();
   const createWorkspace = useCreateWorkspace();
-  const { data: workspaces } = useWorkspaces();
-
-  const isAtLimit = (workspaces?.length ?? 0) >= FREE_TIER_LIMIT;
 
   const [selectedIcon, setSelectedIcon] = useState("box");
 
@@ -129,170 +123,133 @@ export function CreateWorkspaceDialog({
         <DialogDescription className="sr-only">
           Configure and create a new architecture project.
         </DialogDescription>
-        {isAtLimit ? (
-          /* ── Free tier limit reached ──────────────────────────────────── */
-          <div className="px-6 py-10 flex flex-col items-center text-center gap-5">
-            <div className="w-10 h-10">
-              <MeshworkLogo />
-            </div>
-            <div>
-              <h3
-                className="text-base font-semibold dashboard-ink mb-1.5"
-                style={{ fontFamily: "var(--font-sans)" }}
+        <>
+          {/* ── Preview Card ──────────────────────────────────────────── */}
+          <div className="px-6 pt-6 pb-5">
+            <div className="flex items-start gap-4">
+              {/* Live icon preview */}
+              <div
+                className={cn(
+                  "paper w-12 h-12 rounded-[10px] flex items-center justify-center shrink-0 transition-all duration-300",
+                  "border-[1.5px] dashboard-border",
+                )}
               >
-                Project limit reached
-              </h3>
-              <p className="text-sm dashboard-muted leading-relaxed max-w-xs mx-auto">
-                Free accounts are limited to {FREE_TIER_LIMIT} projects. Delete
-                an existing project to create a new one, or upgrade for
-                unlimited access.
+                <SelectedIconComp className="w-5 h-5 dashboard-secondary" />
+              </div>
+              <div className="flex-1 min-w-0 pt-0.5">
+                <input
+                  {...form.register("title")}
+                  aria-label="Project name"
+                  aria-invalid={Boolean(form.formState.errors.title)}
+                  aria-describedby={
+                    form.formState.errors.title
+                      ? "project-title-error"
+                      : undefined
+                  }
+                  placeholder="Project name"
+                  autoFocus
+                  className={cn(
+                    "w-full bg-transparent border-none p-0 font-sans font-bold text-[17px] dashboard-ink",
+                    "dashboard-placeholder placeholder:font-normal",
+                    "rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500",
+                  )}
+                />
+                <p className="text-[11px] dashboard-muted mt-1 font-body">
+                  {typeof titleValue === "string" && titleValue
+                    ? `${titleValue.length}/16 characters`
+                    : "Give your project a name"}
+                </p>
+              </div>
+            </div>
+
+            {form.formState.errors.title && (
+              <p
+                id="project-title-error"
+                role="alert"
+                className="text-destructive text-xs mt-2 ml-16"
+              >
+                {form.formState.errors.title.message}
               </p>
+            )}
+          </div>
+
+          {/* ── Divider ───────────────────────────────────────────────── */}
+          <div className="h-px dashboard-divider mx-4" />
+
+          {/* ── Icon Selection ────────────────────────────────────────── */}
+          <div className="px-6 py-4">
+            <p className="text-[11px] dashboard-muted font-medium mb-3">Icon</p>
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label="Project icon"
+            >
+              {PROJECT_ICONS.map(({ id, Icon, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-label={label}
+                  aria-pressed={selectedIcon === id}
+                  onClick={() => setSelectedIcon(id)}
+                  className={cn(
+                    "tool w-9 h-9 transition-colors duration-200 cursor-figma-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
+                    selectedIcon === id
+                      ? "dashboard-ink"
+                      : "dashboard-muted dashboard-hover-ink dashboard-hover-tint",
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                </button>
+              ))}
             </div>
-            <div className="flex items-center gap-3 mt-2">
-              <button onClick={handleClose} className="btn text-[12px]">
-                Go back
-              </button>
+          </div>
+
+          {/* ── Divider ───────────────────────────────────────────────── */}
+          <div className="h-px dashboard-divider mx-4" />
+
+          {/* ── Templates link ────────────────────────────────────────── */}
+          <Link href="/templates" onClick={() => onOpenChange(false)}>
+            <div className="mx-4 my-3 flex items-center justify-between px-3 py-2.5 rounded-lg dashboard-hover-tint transition-colors cursor-figma-pointer group">
+              <span className="text-[12px] dashboard-muted dashboard-group-hover-ink transition-colors">
+                Or start from a template
+              </span>
+              <ChevronRightIcon className="w-3.5 h-3.5 dashboard-muted dashboard-group-hover-ink transition-colors" />
+            </div>
+          </Link>
+
+          {/* ── Footer ────────────────────────────────────────────────── */}
+          <div className="flex items-center justify-between gap-2 px-5 py-4 dashboard-dialog-footer border-t dashboard-border">
+            <span />
+            <div className="flex items-center gap-2">
               <button
-                className="btn btn--primary text-[12px] opacity-50 cursor-not-allowed"
-                disabled
+                type="button"
+                onClick={handleClose}
+                className="btn text-[12px] cursor-figma-pointer"
               >
-                Upgrade — Coming soon
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={form.handleSubmit(onSubmit)}
+                disabled={createWorkspace.isPending}
+                className={cn(
+                  "btn btn--primary text-[12px] px-5 flex items-center gap-2 cursor-figma-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
+                  "disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:hover:brightness-100",
+                )}
+              >
+                {createWorkspace.isPending ? (
+                  <>
+                    <ArrowPathIcon className="w-3.5 h-3.5 animate-spin" />
+                    Creating…
+                  </>
+                ) : (
+                  "Create project"
+                )}
               </button>
             </div>
           </div>
-        ) : (
-          <>
-            {/* ── Preview Card ──────────────────────────────────────────── */}
-            <div className="px-6 pt-6 pb-5">
-              <div className="flex items-start gap-4">
-                {/* Live icon preview */}
-                <div
-                  className={cn(
-                    "paper w-12 h-12 rounded-[10px] flex items-center justify-center shrink-0 transition-all duration-300",
-                    "border-[1.5px] dashboard-border",
-                  )}
-                >
-                  <SelectedIconComp className="w-5 h-5 dashboard-secondary" />
-                </div>
-                <div className="flex-1 min-w-0 pt-0.5">
-                  <input
-                    {...form.register("title")}
-                    aria-label="Project name"
-                    aria-invalid={Boolean(form.formState.errors.title)}
-                    aria-describedby={
-                      form.formState.errors.title
-                        ? "project-title-error"
-                        : undefined
-                    }
-                    placeholder="Project name"
-                    autoFocus
-                    className={cn(
-                      "w-full bg-transparent border-none p-0 font-sans font-bold text-[17px] dashboard-ink",
-                      "dashboard-placeholder placeholder:font-normal",
-                      "rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500",
-                    )}
-                  />
-                  <p className="text-[11px] dashboard-muted mt-1 font-body">
-                    {typeof titleValue === "string" && titleValue
-                      ? `${titleValue.length}/16 characters`
-                      : "Give your project a name"}
-                  </p>
-                </div>
-              </div>
-
-              {form.formState.errors.title && (
-                <p
-                  id="project-title-error"
-                  role="alert"
-                  className="text-destructive text-xs mt-2 ml-16"
-                >
-                  {form.formState.errors.title.message}
-                </p>
-              )}
-            </div>
-
-            {/* ── Divider ───────────────────────────────────────────────── */}
-            <div className="h-px dashboard-divider mx-4" />
-
-            {/* ── Icon Selection ────────────────────────────────────────── */}
-            <div className="px-6 py-4">
-              <p className="text-[11px] dashboard-muted font-medium mb-3">
-                Icon
-              </p>
-              <div
-                className="flex flex-wrap gap-1.5"
-                role="group"
-                aria-label="Project icon"
-              >
-                {PROJECT_ICONS.map(({ id, Icon, label }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-label={label}
-                    aria-pressed={selectedIcon === id}
-                    onClick={() => setSelectedIcon(id)}
-                    className={cn(
-                      "tool w-9 h-9 transition-colors duration-200 cursor-figma-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
-                      selectedIcon === id
-                        ? "dashboard-ink"
-                        : "dashboard-muted dashboard-hover-ink dashboard-hover-tint",
-                    )}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* ── Divider ───────────────────────────────────────────────── */}
-            <div className="h-px dashboard-divider mx-4" />
-
-            {/* ── Templates link ────────────────────────────────────────── */}
-            <Link href="/templates" onClick={() => onOpenChange(false)}>
-              <div className="mx-4 my-3 flex items-center justify-between px-3 py-2.5 rounded-lg dashboard-hover-tint transition-colors cursor-figma-pointer group">
-                <span className="text-[12px] dashboard-muted dashboard-group-hover-ink transition-colors">
-                  Or start from a template
-                </span>
-                <ChevronRightIcon className="w-3.5 h-3.5 dashboard-muted dashboard-group-hover-ink transition-colors" />
-              </div>
-            </Link>
-
-            {/* ── Footer ────────────────────────────────────────────────── */}
-            <div className="flex items-center justify-between gap-2 px-5 py-4 dashboard-dialog-footer border-t dashboard-border">
-              <span className="text-[10px] dashboard-muted">
-                {workspaces?.length ?? 0}/{FREE_TIER_LIMIT} projects used
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="btn text-[12px] cursor-figma-pointer"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="button"
-                  onClick={form.handleSubmit(onSubmit)}
-                  disabled={createWorkspace.isPending}
-                  className={cn(
-                    "btn btn--primary text-[12px] px-5 flex items-center gap-2 cursor-figma-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
-                    "disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:hover:brightness-100",
-                  )}
-                >
-                  {createWorkspace.isPending ? (
-                    <>
-                      <ArrowPathIcon className="w-3.5 h-3.5 animate-spin" />
-                      Creating…
-                    </>
-                  ) : (
-                    "Create project"
-                  )}
-                </button>
-              </div>
-            </div>
-          </>
-        )}
+        </>
       </DialogContent>
     </Dialog>
   );
