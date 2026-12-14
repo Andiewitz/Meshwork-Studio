@@ -11,8 +11,6 @@ import {
   createApiKey,
   deleteApiKey,
   getUserApiKeys,
-  getApiKeyWithPlaintext,
-  getActiveKeyForProvider,
   createConversation,
   getConversations,
   getConversationById,
@@ -43,7 +41,6 @@ import { aiChatLimiter, allowFunding } from "../rate-limit/rateLimit";
 import {
   resolveProviderForRequest,
   ProviderResolutionError,
-  DEFAULT_PROVIDER,
 } from "../resolver";
 import type { AIRouteDependencies } from "../dependencies";
 import {

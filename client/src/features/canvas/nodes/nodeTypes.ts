@@ -39,7 +39,6 @@ import {
   ChartBarIcon as BarChart3,
   ChartPieIcon as PieChart,
   Square2StackIcon as Square,
-  HashtagIcon as Type,
   CreditCardIcon as CreditCard,
   ChatBubbleLeftRightIcon as MessageCircle,
   ShoppingCartIcon as ShoppingCart,

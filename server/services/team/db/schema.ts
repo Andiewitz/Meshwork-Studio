@@ -2,7 +2,6 @@ import {
   pgTable,
   text,
   timestamp,
-  integer,
   varchar,
   index,
   uniqueIndex,

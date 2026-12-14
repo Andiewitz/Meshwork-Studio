@@ -7,7 +7,7 @@ import {
   workspaceCollaboratorPermissionSchema,
 } from "./schema/workspace-contract";
 import { canvasSyncSchema } from "./canvas";
-import type { Collection, Workspace } from "./schema";
+import type { Workspace } from "./schema";
 
 // Canonical error envelope (see server/lib/errorEnvelope.ts). Fields beyond
 // `message` are additive so older clients that only read `message` still work.

@@ -13,7 +13,6 @@ import {
   SparklesIcon as Sparkles,
   SwatchIcon as Palette,
   TagIcon as Tag,
-  AdjustmentsHorizontalIcon as Sliders,
   ArrowRightIcon as ArrowRight,
 } from "@heroicons/react/24/outline";
 import {

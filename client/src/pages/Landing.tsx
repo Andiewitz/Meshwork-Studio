@@ -7,7 +7,6 @@ import {
   AnimatePresence,
 } from "framer-motion";
 import {
-  ArrowRightIcon as ArrowRight,
   SparklesIcon as Sparkles,
   CodeBracketIcon as FileCode2,
   GlobeAltIcon as Network,

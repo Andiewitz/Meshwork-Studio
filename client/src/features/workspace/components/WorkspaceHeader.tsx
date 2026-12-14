@@ -22,8 +22,6 @@ import {
   GRID_SIZE_MAX,
   GRID_SIZE_MIN,
   type BgVariant,
-  type EdgeStyle,
-  type EdgeType,
 } from "@/features/workspace/utils/canvasSettings";
 import {
   ArrowPathIcon,

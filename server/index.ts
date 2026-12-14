@@ -1,13 +1,13 @@
 import { request as httpsRequest } from "node:https";
 import "dotenv/config";
 import "./lib/zodLegacyErrors";
-import { logger, createChildLogger } from "./lib/logger";
+import { createChildLogger } from "./lib/logger";
 import { coreReady } from "./lib/readiness";
 import { drainApplication } from "./lib/drain";
 const log = createChildLogger("server");
 log.info("Starting initialization phase 0...");
 
-import express, { type Request, Response, NextFunction } from "express";
+import express from "express";
 import {
   db as workspaceDb,
   pool as workspacePool,

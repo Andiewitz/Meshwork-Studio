@@ -3,7 +3,6 @@ import {
   insertConversationSchema,
   insertMessageSchema,
   insertMemorySchema,
-  insertUserApiKeySchema,
 } from "@services/ai/db/schema";
 
 describe("Jenkos DB Schemas & Zod Validation", () => {
