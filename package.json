@@ -62,7 +62,8 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:fast": "npm run test:client && npm run test:run"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1118.0",
