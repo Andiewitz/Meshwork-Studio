@@ -156,7 +156,16 @@ jobs:
           echo "DynamoDB Local did not become reachable"
           exit 1
       - name: Verify isolated database, document and object restore
-        run: node --import tsx tests/recovery/drill.ts
+        run: |
+          set +e
+          node --import tsx tests/recovery/drill.ts 2>&1 | tee "$RUNNER_TEMP/restore-drill.log"
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            tail -40 "$RUNNER_TEMP/restore-drill.log" | while IFS= read -r line; do
+              echo "::error::${line//%/%25}"
+            done
+          fi
+          exit "$status"
       - run: npm run test:client
       - run: npm run test:coverage
       - name: Run PostgreSQL, DynamoDB and WebSocket system tests
