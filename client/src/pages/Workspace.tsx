@@ -63,7 +63,6 @@ import {
 import {
   canDelete as canDeleteWorkspace,
   canEdit as canEditWorkspace,
-  canManage as canManageWorkspace,
 } from "@shared/permissions";
 import "@xyflow/react/dist/style.css";
 import { useParams } from "wouter";
@@ -220,8 +219,6 @@ function WorkspaceView() {
   } = useDiagramStarter(workspaceId, user?.id);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
-  const [isSimulating, setIsSimulating] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
   const [snapToGrid, setSnapToGrid] = useState(true);
   const { searchOpen, setSearchOpen } = useWorkspaceShortcuts();
   const {
@@ -231,7 +228,6 @@ function WorkspaceView() {
     setIsSettingsOpen,
     isConnectionReviewOpen,
     setIsConnectionReviewOpen,
-    activeTab,
     setActiveTab,
     isSidebarOpen,
     setIsSidebarOpen,
@@ -239,12 +235,6 @@ function WorkspaceView() {
     setIsChatExpanded,
     isChatCollapsed,
     setIsChatCollapsed,
-    sidebarTab,
-    setSidebarTab,
-    sidebarCollapsed,
-    setSidebarCollapsed,
-    activeView,
-    setActiveView,
     collapsedChatRef,
   } = useWorkspacePanels(workspaceId);
 
@@ -309,7 +299,6 @@ function WorkspaceView() {
   } = useWorkspaceRole(workspaceId);
   const userRole = roleData?.role || "none";
   const canEdit = canEditWorkspace(userRole);
-  const canManage = canManageWorkspace(userRole);
   const canDelete = canDeleteWorkspace(userRole);
 
   // ── Export / Import handlers ──
@@ -366,9 +355,6 @@ function WorkspaceView() {
     canvasRevisionRef,
     lastSyncedCanvasRef,
     isInitialLoad,
-    hydrationSerialRef,
-    hydrationEpoch,
-    setHydrationEpoch,
     reportCanvasSaveFailure,
   } = canvasSaveState;
 
@@ -431,7 +417,6 @@ function WorkspaceView() {
 
   const {
     collaborators,
-    isConnected: isPresenceConnected,
     sendCursor,
     sendNodeMove: sendLiveNodeMove,
     sendNodesChange: sendLiveNodesChange,
