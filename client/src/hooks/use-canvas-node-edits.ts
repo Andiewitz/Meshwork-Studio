@@ -105,6 +105,7 @@ export function useCanvasNodeEdits({
 
   const addNode = useCallback(
     (type: string, label: string, position = { x: 100, y: 100 }) => {
+      if (!canEdit || draftConflictRef.current) return;
       takeSnapshot();
       const nodeTypeInfo = nodeTypesList.find((n) => n.type === type);
       const dim = NODE_SIZES[type] || { w: 168, h: 96 };
@@ -133,12 +134,13 @@ export function useCanvasNodeEdits({
       trackNodeUsage(type);
       return newNode;
     },
-    [takeSnapshot, setNodes],
+    [takeSnapshot, setNodes, canEdit, draftConflictRef],
   );
 
   /** Deletes the nodes and every nested child; edges to them go too. */
   const deleteNodes = useCallback(
     (ids: string[]) => {
+      if (!canEdit || draftConflictRef.current) return;
       takeSnapshot();
       const idsToDelete = expandNodeSubtreeIds(nodes, ids);
       setNodes((nds) => nds.filter((node) => !idsToDelete.has(node.id)));
@@ -156,6 +158,8 @@ export function useCanvasNodeEdits({
       nodes,
       setNodes,
       setEdges,
+      canEdit,
+      draftConflictRef,
       selectedNodeId,
       setSelectedNodeId,
     ],
@@ -168,6 +172,7 @@ export function useCanvasNodeEdits({
 
   const updateNodeData = useCallback(
     (id: string, newData: Partial<Record<string, unknown>>) => {
+      if (!canEdit || draftConflictRef.current) return;
       takeSnapshot();
       setNodes((nds) =>
         nds.map((node) => {
@@ -182,7 +187,7 @@ export function useCanvasNodeEdits({
         }),
       );
     },
-    [takeSnapshot, setNodes],
+    [takeSnapshot, setNodes, canEdit, draftConflictRef],
   );
 
   const updateNodeType = useCallback(
@@ -223,6 +228,7 @@ export function useCanvasNodeEdits({
 
   const updateNodeStyle = useCallback(
     (id: string, style: Partial<Record<string, unknown>>) => {
+      if (!canEdit || draftConflictRef.current) return;
       takeSnapshot();
       const snappedStyle: Record<string, unknown> = { ...style };
       const width =
@@ -252,11 +258,12 @@ export function useCanvasNodeEdits({
         }),
       );
     },
-    [takeSnapshot, setNodes],
+    [takeSnapshot, setNodes, canEdit, draftConflictRef],
   );
 
   const duplicateNode = useCallback(
     (id: string) => {
+      if (!canEdit || draftConflictRef.current) return;
       takeSnapshot();
       const timestamp = Date.now();
       const copies = duplicateCanvasSubtrees(
@@ -273,12 +280,12 @@ export function useCanvasNodeEdits({
         eds.concat(copies.edges.map((edge) => ({ ...edge, selected: false }))),
       );
     },
-    [nodes, edges, setNodes, setEdges, takeSnapshot],
+    [nodes, edges, setNodes, setEdges, takeSnapshot, canEdit, draftConflictRef],
   );
 
   const duplicateSelection = useCallback(
     (ids: string[]) => {
-      if (ids.length === 0) return;
+      if (!canEdit || draftConflictRef.current || ids.length === 0) return;
       takeSnapshot();
       const timestamp = Date.now();
       const copies = duplicateCanvasSubtrees(
@@ -294,7 +301,7 @@ export function useCanvasNodeEdits({
       ]);
       setEdges((eds) => [...eds, ...copies.edges]);
     },
-    [nodes, edges, setNodes, setEdges, takeSnapshot],
+    [nodes, edges, setNodes, setEdges, takeSnapshot, canEdit, draftConflictRef],
   );
 
   return {
