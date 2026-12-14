@@ -32,8 +32,8 @@ it.each([
     snapshot = vi.fn(),
     send = vi.fn();
   const setSelectedNodeId = vi.fn(),
-    setSelectedEdgeId = vi.fn(),
-    setActiveTab = vi.fn();
+    setSelectedEdgeId = vi.fn();
+
   const guards = { canEdit, draftConflictRef: { current: conflicted } };
   let nodes!: ReturnType<typeof useCanvasNodeEdits>;
   let edges!: ReturnType<typeof useCanvasEdgeEdits>;
@@ -45,7 +45,6 @@ it.each([
         selectedNodeId: "a",
         setSelectedNodeId,
         setSelectedEdgeId,
-        setActiveTab,
       },
       takeSnapshot: snapshot,
       broadcastSnapshotChange: send,

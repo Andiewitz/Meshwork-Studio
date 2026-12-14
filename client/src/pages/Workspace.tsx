@@ -231,7 +231,6 @@ function WorkspaceView() {
     setIsSettingsOpen,
     isConnectionReviewOpen,
     setIsConnectionReviewOpen,
-    setActiveTab,
     isSidebarOpen,
     setIsSidebarOpen,
     isChatExpanded,
@@ -697,7 +696,6 @@ function WorkspaceView() {
       selectedNodeId,
       setSelectedNodeId,
       setSelectedEdgeId,
-      setActiveTab,
     },
     takeSnapshot,
     broadcastSnapshotChange,
@@ -1010,14 +1008,12 @@ function WorkspaceView() {
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
     setSelectedNodeId(node.id);
     setSelectedEdgeId(null);
-    setActiveTab("properties");
   }, []);
 
   const onNodeDoubleClick = useCallback((_: React.MouseEvent, node: Node) => {
     // Double-click always opens properties for inline editing
     setSelectedNodeId(node.id);
     setSelectedEdgeId(null);
-    setActiveTab("properties");
     setTimeout(() => {
       const input = document.querySelector('[data-property-input="true"]');
       if (input instanceof HTMLElement) {
@@ -1051,7 +1047,6 @@ function WorkspaceView() {
     );
     setSelectedEdgeId(edge.id);
     setSelectedNodeId(null);
-    setActiveTab("properties");
   }, []);
   const onEdgeClick = useCallback(
     (_: React.MouseEvent, edge: Edge) => selectEdge(edge),
@@ -1525,7 +1520,6 @@ function WorkspaceView() {
                             <button
                               onClick={() => {
                                 setSelectedNodeId(menu.id);
-                                setActiveTab("properties");
                               }}
                               className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[12px] transition-colors ws-hover-surface ws-ink ws-hover-ink"
                             >

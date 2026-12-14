@@ -26,7 +26,6 @@ import {
   duplicateCanvasSubtrees,
   expandNodeSubtreeIds,
 } from "@/features/canvas/nodes/containment";
-import type { WorkspaceTab } from "@/hooks/use-workspace-panels";
 import { useToast } from "@/hooks/use-toast";
 
 interface CanvasNodeEditsOptions {
@@ -44,7 +43,6 @@ interface CanvasNodeEditsOptions {
     selectedNodeId: string | null;
     setSelectedNodeId: Dispatch<SetStateAction<string | null>>;
     setSelectedEdgeId: Dispatch<SetStateAction<string | null>>;
-    setActiveTab: Dispatch<SetStateAction<WorkspaceTab>>;
   };
   /** Records the graph before a change, so undo can restore it. */
   takeSnapshot: () => void;
@@ -70,8 +68,7 @@ export function useCanvasNodeEdits({
 }: CanvasNodeEditsOptions) {
   const { nodes, edges, setNodes, setEdges } = graph;
   const { canEdit, draftConflictRef } = guards;
-  const { selectedNodeId, setSelectedNodeId, setSelectedEdgeId, setActiveTab } =
-    selection;
+  const { selectedNodeId, setSelectedNodeId, setSelectedEdgeId } = selection;
   const { toast } = useToast();
   const { fitView } = useReactFlow();
 
@@ -90,17 +87,9 @@ export function useCanvasNodeEdits({
         );
         setSelectedNodeId(nodeId);
         setSelectedEdgeId(null);
-        setActiveTab("properties");
       }
     },
-    [
-      nodes,
-      fitView,
-      setNodes,
-      setSelectedNodeId,
-      setSelectedEdgeId,
-      setActiveTab,
-    ],
+    [nodes, fitView, setNodes, setSelectedNodeId, setSelectedEdgeId],
   );
 
   const addNode = useCallback(
