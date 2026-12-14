@@ -20,6 +20,29 @@ describe("node appearance through React Flow", () => {
   let container: HTMLDivElement;
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private callback: ResizeObserverCallback) {}
+        observe(target: Element) {
+          if (target.classList.contains("sketch-node-portrait")) {
+            queueMicrotask(() =>
+              this.callback(
+                [
+                  {
+                    target,
+                    contentRect: { width: 144, height: 120 },
+                  } as ResizeObserverEntry,
+                ],
+                this as unknown as ResizeObserver,
+              ),
+            );
+          }
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -108,19 +131,17 @@ describe("node appearance through React Flow", () => {
       },
       style,
     });
-    const title = Array.from(container.querySelectorAll("div")).find(
-      (el) => el.textContent === "Orders",
-    );
-    expect(title).toBeTruthy();
-    const surface = title!.parentElement!.parentElement!;
-    expect(surface.style.backgroundColor).toBe("var(--node-layer-background)");
-    expect(surface.style.getPropertyValue("--node-light-background")).toBe(
-      "#dff2e5",
-    );
-    expect(surface.style.getPropertyValue("--node-dark-background")).toBe(
-      "#1a2c25",
-    );
-    expect(surface.querySelector('[aria-hidden="true"]')).not.toBeNull();
+    const surface = container.querySelector<HTMLElement>(
+      ".sketch-node-portrait",
+    )!;
+    expect(surface.dataset.cat).toBe("data");
+    expect(
+      surface.querySelector<SVGPathElement>(".node__paper .sheet-fill")?.style
+        .fill,
+    ).toBe("");
+    expect(
+      surface.querySelector<SVGPathElement>(".node__ink .pencil2")?.style.stroke,
+    ).toBe("");
     expect(style.backgroundColor).toBe("#4169E1");
   });
   it("applies custom background, border, text, size and icon from saved node fields", async () => {
@@ -138,16 +159,21 @@ describe("node appearance through React Flow", () => {
         fontSize: 16,
       },
     });
-    const title = Array.from(container.querySelectorAll("div")).find(
-      (el) => el.textContent === "Orders",
-    ) as HTMLElement;
+    const title = container.querySelector<HTMLElement>(".node__title")!;
     expect(title.style.fontSize).toBe("16px");
     expect(title.parentElement?.style.color).toBe("#112233");
-    const surface = title.parentElement!.parentElement!;
-    expect(surface.style.backgroundColor).toBe("#ddeeff");
-    expect(surface.style.borderColor).toBe("#123456");
-    expect(surface.style.borderRadius).toBe("20px");
-    const customIconPath = surface.querySelector("svg path")?.getAttribute("d");
+    const surface = container.querySelector<HTMLElement>(
+      ".sketch-node-portrait",
+    )!;
+    expect(
+      surface.querySelector<SVGPathElement>(".sheet-fill")?.style.fill,
+    ).toBe("#ddeeff");
+    expect(
+      surface.querySelector<SVGPathElement>(".node__ink .pencil2")?.style.stroke,
+    ).toBe("#123456");
+    const customIconPath = surface
+      .querySelector(".glyph svg path")
+      ?.getAttribute("d");
     expect(customIconPath).toBeTruthy();
     await renderNode({
       id: "db",
@@ -158,7 +184,7 @@ describe("node appearance through React Flow", () => {
       data: { label: "Orders" },
     });
     const defaultIconPath = container
-      .querySelector(".react-flow__node svg path")
+      .querySelector(".glyph svg path")
       ?.getAttribute("d");
     expect(defaultIconPath).toBeTruthy();
     expect(customIconPath).not.toBe(defaultIconPath);
@@ -170,15 +196,12 @@ describe("node appearance through React Flow", () => {
     });
     await renderNode(result.nodes[0]);
     const surface = container.querySelector<HTMLElement>(
-      ".node-layer-surface",
+      ".sketch-node-portrait",
     )!;
-    expect(surface.style.backgroundColor).toBe("var(--node-layer-background)");
-    expect(surface.style.getPropertyValue("--node-light-background")).toBe(
-      "#dff2e5",
-    );
-    expect(surface.style.getPropertyValue("--node-dark-background")).toBe(
-      "#1a2c25",
-    );
+    expect(surface.dataset.cat).toBe("data");
+    expect(
+      surface.querySelector<SVGPathElement>(".sheet-fill")?.style.fill,
+    ).toBe("");
   });
   it("exposes the full description when the canvas node receives keyboard focus", async () => {
     const data = {

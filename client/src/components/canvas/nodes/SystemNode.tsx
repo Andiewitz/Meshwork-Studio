@@ -129,6 +129,7 @@ interface SketchPortraitProps {
   shape: string;
   /** Fills the sheet with this colour instead of the paper gradient (user custom colour, R-9). */
   customFill?: string;
+  customBorder?: string;
   /** Dashed pencil loop (external nodes / trays) instead of a solid sheet edge. */
   dashed?: boolean;
   selected: boolean;
@@ -144,6 +145,7 @@ function SketchPortrait({
   radius,
   shape,
   customFill,
+  customBorder,
   dashed,
   selected,
   lifted,
@@ -222,11 +224,13 @@ function SketchPortrait({
             <path
               d={layers.sheet.a}
               className="pencil"
+              style={customBorder ? { stroke: customBorder } : undefined}
               {...(dashed ? { strokeDasharray: "9 8" } : {})}
             />
             <path
               d={layers.sheet.b}
               className="pencil2"
+              style={customBorder ? { stroke: customBorder } : undefined}
               {...(dashed ? { strokeDasharray: "9 8" } : {})}
             />
           </svg>
@@ -815,6 +819,7 @@ export function SystemNode({
       (shape === "pill" ? 999 : shape === "database" ? 30 : 16),
     shape,
     customFill: customBg,
+    customBorder,
     selected: selected ?? false,
     lifted: isLifted,
   };
