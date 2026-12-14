@@ -5,27 +5,27 @@ import {
   type SetStateAction,
 } from "react";
 import { useReactFlow, type Edge, type Node } from "@xyflow/react";
-import { nodeBrands } from "@/components/canvas/nodes/SystemNode";
+import { nodeBrands } from "@/features/canvas/nodes/SystemNode";
 import {
   legacyFallbackBrand,
   prepareLegacyNodeForEdit,
-} from "@/components/canvas/nodes/legacyNodeAppearance";
-import { mapNodeType } from "@/features/workspace/utils/unknownNode";
+} from "@/features/canvas/nodes/legacyNodeAppearance";
+import { mapNodeType } from "@/features/canvas/nodes/unknownNode";
 import {
   CONTAINER_TYPES,
   NODE_SIZES,
   VALID_TYPES,
-} from "@/features/workspace/utils/nodeRegistry";
+} from "@/features/canvas/nodes/nodeRegistry";
 import {
   NODE_DESCRIPTIONS,
   nodeTypesList,
   trackNodeUsage,
-} from "@/features/workspace/utils/nodeTypes";
-import { withNodeDimensions } from "@/features/workspace/utils/nodeGeometry";
+} from "@/features/canvas/nodes/nodeTypes";
+import { withNodeDimensions } from "@/features/canvas/nodes/nodeGeometry";
 import {
   duplicateCanvasSubtrees,
   expandNodeSubtreeIds,
-} from "@/features/workspace/utils/containment";
+} from "@/features/canvas/nodes/containment";
 import type { WorkspaceTab } from "@/hooks/use-workspace-panels";
 import { useToast } from "@/hooks/use-toast";
 

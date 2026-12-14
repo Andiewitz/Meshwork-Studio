@@ -10,21 +10,21 @@ import {
 import {
   CONTAINER_TYPES,
   EXPANDABLE_TYPES,
-} from "@/features/workspace/utils/nodeRegistry";
-import { getNodeMinimumDimensions } from "@/features/workspace/utils/nodeGeometry";
+} from "@/features/canvas/nodes/nodeRegistry";
+import { getNodeMinimumDimensions } from "@/features/canvas/nodes/nodeGeometry";
 import { fireEnterNode } from "@/features/workspace/utils/canvasEvents";
 import type { NodeData } from "@/types/canvas";
 import {
   hasLegacyDefaultAppearance,
   legacyFallbackBrand,
-} from "./legacyNodeAppearance";
+} from "@/features/canvas/nodes/legacyNodeAppearance";
 import {
   nodePresentation,
   nodeSubtitle,
   nodeTextColor,
   sketchCategory,
   type SketchCategory,
-} from "./nodePresentation";
+} from "@/features/canvas/nodes/nodePresentation";
 import { Sketch } from "@/lib/sketch/sketch";
 import { getSketchiness, useSketchiness } from "@/lib/sketch/sketchSettings";
 import "./node-layer-colors.css";
@@ -77,7 +77,7 @@ import {
   SiAmazondynamodb,
   SiKubernetes,
 } from "react-icons/si";
-import { K8sLogo } from "../icons/KubernetesIcons";
+import { K8sLogo } from "@/features/canvas/nodes/icons/KubernetesIcons";
 
 // ─────────────────────────────────────────────────────────────
 // Sketch portrait layers (R-8, R-11, plan D4)

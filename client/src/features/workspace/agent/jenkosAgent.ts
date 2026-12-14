@@ -1,8 +1,8 @@
 import { agentSelection } from "@shared/ai-catalog";
 import type { Node, Edge } from "@xyflow/react";
 import { secureFetch } from "@/lib/secure-fetch";
-import { NODE_DEFINITIONS } from "@/features/workspace/utils/nodeRegistry";
-import { getNodeIdentity } from "@/features/workspace/utils/nodeIdentity";
+import { NODE_DEFINITIONS } from "@/features/canvas/nodes/nodeRegistry";
+import { getNodeIdentity } from "@/features/canvas/nodes/nodeIdentity";
 import {
   assertSelectionOperation,
   assertSelectionResult,

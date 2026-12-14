@@ -56,7 +56,7 @@ Every draggable component on the canvas is a **Node**. Meshwork Studio ships wit
 | **Annotations** | `note`, `annotation`, `text`                 | Documentation overlays |
 
 Default node frames live in
-[`nodeRegistry.ts`](../../client/src/features/workspace/utils/nodeRegistry.ts).
+[`nodeRegistry.ts`](../../client/src/features/canvas/nodes/nodeRegistry.ts).
 For example, a VPC defaults to `600×408px` and a logic node (including a
 Lambda-style function) defaults to `120×72px`. Defaults apply when a node has
 no stored size; user-resized frames are preserved. The durable canvas lives in
@@ -83,7 +83,7 @@ This behavior is enforced by dynamically toggling React Flow's `nodesDraggable` 
 
 ## Spatial Containment
 
-This is the logic that makes dragging an EC2 instance into a VPC actually **nest** it inside that VPC. It lives in `client/src/features/workspace/utils/containment.ts`.
+This is the logic that makes dragging an EC2 instance into a VPC actually **nest** it inside that VPC. It lives in `client/src/features/canvas/nodes/containment.ts`.
 
 ### How It Works
 
@@ -337,9 +337,9 @@ User drags node ──► React Flow fires onNodeDragStop
 
 | File                                                  | Purpose                                           |
 | ----------------------------------------------------- | ------------------------------------------------- |
-| `client/src/features/workspace/utils/containment.ts`  | Spatial containment math                          |
-| `client/src/features/workspace/utils/nodeRegistry.ts` | Authoritative node types, aliases, and defaults   |
-| `client/src/features/workspace/utils/nodeTypes.ts`    | Node component registry                           |
+| `client/src/features/canvas/nodes/containment.ts`  | Spatial containment math                          |
+| `client/src/features/canvas/nodes/nodeRegistry.ts` | Authoritative node types, aliases, and defaults   |
+| `client/src/features/canvas/nodes/nodeTypes.ts`    | Node component registry                           |
 | `client/src/features/workspace/utils/templates.ts`    | 4 built-in architecture templates                 |
 | `client/src/features/canvas/persistence/canvas-cache.ts`                      | localStorage persistence utilities                |
 | `client/src/features/canvas/persistence/use-canvas.ts`                      | React Query canvas reads and writes |

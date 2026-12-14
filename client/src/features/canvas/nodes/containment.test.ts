@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Node } from "@xyflow/react";
-import { CONTAINER_TYPES } from "./nodeRegistry";
+import { CONTAINER_TYPES } from "@/features/canvas/nodes/nodeRegistry";
 import {
   calculateContainment,
   calculateGlobalPosition,
@@ -8,7 +8,7 @@ import {
   expandNodeSubtreeIds,
   getAbsoluteNodePosition,
   orderNodesByHierarchy,
-} from "./containment";
+} from "@/features/canvas/nodes/containment";
 
 const containerType = [...CONTAINER_TYPES][0];
 

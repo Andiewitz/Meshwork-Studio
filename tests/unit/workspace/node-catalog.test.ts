@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { NODE_DEFINITIONS } from "@/features/workspace/utils/nodeRegistry";
+import { NODE_DEFINITIONS } from "@/features/canvas/nodes/nodeRegistry";
 import {
   nodeTypes,
   nodeTypesList,
   NODE_DESCRIPTIONS,
   searchNodeCatalog,
-} from "@/features/workspace/utils/nodeTypes";
+} from "@/features/canvas/nodes/nodeTypes";
 
 describe("node catalog consistency", () => {
   it("registers a renderer for every persisted type", () => {

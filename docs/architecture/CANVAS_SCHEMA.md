@@ -82,7 +82,7 @@ When the Meshwork AI generates new nodes, the viewport center is injected into t
 
 Node types control which SVG icon, colour accent, and layout renderer is used.
 All types are lowercase or kebab-case strings. The executable registry is
-[`nodeRegistry.ts`](../../client/src/features/workspace/utils/nodeRegistry.ts);
+[`nodeRegistry.ts`](../../client/src/features/canvas/nodes/nodeRegistry.ts);
 this table is a human-readable snapshot and must be updated with that registry.
 
 #### Compute
@@ -576,7 +576,7 @@ dimensions are retained.
 | File                                                                                                                                           | Purpose                                                            |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | [`client/src/lib/ai-canvas-utils.ts`](../../client/src/lib/ai-canvas-utils.ts)                                                                 | Runtime type normalisation, repair, and ID deduplication           |
-| [`client/src/features/workspace/utils/nodeRegistry.ts`](../../client/src/features/workspace/utils/nodeRegistry.ts)                             | Authoritative node types, aliases, and default sizes               |
+| [`client/src/features/canvas/nodes/nodeRegistry.ts`](../../client/src/features/canvas/nodes/nodeRegistry.ts)                             | Authoritative node types, aliases, and default sizes               |
 | [`server/shared/schema/index.ts`](../../server/shared/schema/index.ts)                                                                         | Client/server contract types                                       |
 | [`server/services/canvas/db/dynamo.ts`](../../server/services/canvas/db/dynamo.ts)                                                             | `syncCanvas()` — legacy item writes or document CAS/S3 persistence |
 | [`client/src/features/workspace/components/WorkspaceLeftSidebar.tsx`](../../client/src/features/workspace/components/WorkspaceLeftSidebar.tsx) | Jenkos AI drawer and canvas actions                                |

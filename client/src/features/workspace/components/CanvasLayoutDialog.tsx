@@ -12,8 +12,8 @@ import {
   type LayoutScope,
   type LayoutStrategy,
 } from "../utils/canvasLayout";
-import { getNodeDimensions } from "../utils/nodeGeometry";
-import { getAbsoluteNodePosition } from "../utils/containment";
+import { getNodeDimensions } from "@/features/canvas/nodes/nodeGeometry";
+import { getAbsoluteNodePosition } from "@/features/canvas/nodes/containment";
 
 export function layoutFingerprint(
   nodes: Node[],

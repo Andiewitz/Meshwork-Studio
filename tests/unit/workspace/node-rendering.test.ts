@@ -3,8 +3,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ReactFlow, type Node } from "@xyflow/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SystemNode } from "@/components/canvas/nodes/SystemNode";
-import { nodeAccessibleLabel } from "@/components/canvas/nodes/nodePresentation";
+import { SystemNode } from "@/features/canvas/nodes/SystemNode";
+import { nodeAccessibleLabel } from "@/features/canvas/nodes/nodePresentation";
 import { executeEditCanvas } from "@/features/workspace/agent/tools/canvasToolExecutor";
 
 const nodeTypes = {

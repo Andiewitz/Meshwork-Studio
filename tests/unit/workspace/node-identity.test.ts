@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getNodeIdentity } from "@/features/workspace/utils/nodeIdentity";
+import { getNodeIdentity } from "@/features/canvas/nodes/nodeIdentity";
 import {
   mapNodeType,
   nodeForRendering,
-} from "@/features/workspace/utils/unknownNode";
-import { nodeSubtitle } from "@/components/canvas/nodes/nodePresentation";
+} from "@/features/canvas/nodes/unknownNode";
+import { nodeSubtitle } from "@/features/canvas/nodes/nodePresentation";
 import { executeEditCanvas } from "@/features/workspace/agent/tools/canvasToolExecutor";
 
 describe("node roles and technologies", () => {

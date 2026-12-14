@@ -9,7 +9,7 @@ import {
 import {
   nodeTypesList,
   searchNodeCatalog,
-} from "@/features/workspace/utils/nodeTypes";
+} from "@/features/canvas/nodes/nodeTypes";
 
 describe("diagram starters", () => {
   it.each([

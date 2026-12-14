@@ -5,9 +5,9 @@ import {
   NODE_SIZES,
   TYPE_ALIASES,
   VALID_TYPES,
-} from "@/features/workspace/utils/nodeRegistry";
-import { getNodeDimensions } from "@/features/workspace/utils/nodeGeometry";
-import { getAbsoluteNodePosition } from "@/features/workspace/utils/containment";
+} from "@/features/canvas/nodes/nodeRegistry";
+import { getNodeDimensions } from "@/features/canvas/nodes/nodeGeometry";
+import { getAbsoluteNodePosition } from "@/features/canvas/nodes/containment";
 
 export { NODE_SIZES, TYPE_ALIASES, VALID_TYPES };
 

@@ -1,7 +1,7 @@
 import React from "react";
-import { SystemNode } from "@/components/canvas/nodes/SystemNode";
-import { NODE_DEFINITIONS } from "./nodeRegistry";
-export { EXPANDABLE_TYPES } from "./nodeRegistry";
+import { SystemNode } from "@/features/canvas/nodes/SystemNode";
+import { NODE_DEFINITIONS } from "@/features/canvas/nodes/nodeRegistry";
+export { EXPANDABLE_TYPES } from "@/features/canvas/nodes/nodeRegistry";
 import {
   K8sPodIcon,
   K8sDeployIcon,
@@ -17,7 +17,7 @@ import {
   K8sCronJobIcon,
   K8sHPAIcon,
   K8sNamespaceIcon,
-} from "@/components/canvas/icons/KubernetesIcons";
+} from "@/features/canvas/nodes/icons/KubernetesIcons";
 
 import {
   ServerIcon as Server,

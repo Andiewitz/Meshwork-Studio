@@ -3,7 +3,7 @@ import type { Edge, Node } from "@xyflow/react";
 import {
   duplicateCanvasSubtrees,
   expandNodeSubtreeIds,
-} from "@/features/workspace/utils/containment";
+} from "@/features/canvas/nodes/containment";
 
 const nodes: Node[] = [
   {

@@ -5,7 +5,7 @@ import {
   normalizeNodeDimensions,
   withNodeDimensions,
   getNodeMinimumDimensions,
-} from "@/features/workspace/utils/nodeGeometry";
+} from "@/features/canvas/nodes/nodeGeometry";
 
 const legacyNode: Node = {
   id: "legacy-vpc",

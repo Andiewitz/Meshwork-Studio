@@ -5,7 +5,7 @@ import {
   calculateGlobalPosition,
   getAbsoluteNodePosition,
   orderNodesByHierarchy,
-} from "@/features/workspace/utils/containment";
+} from "@/features/canvas/nodes/containment";
 
 function node(
   id: string,

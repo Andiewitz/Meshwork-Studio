@@ -1,6 +1,6 @@
 import type { Node } from "@xyflow/react";
-import { resolveNodeType, VALID_TYPES } from "./nodeRegistry";
-import { getNodeIdentity } from "./nodeIdentity";
+import { resolveNodeType, VALID_TYPES } from "@/features/canvas/nodes/nodeRegistry";
+import { getNodeIdentity } from "@/features/canvas/nodes/nodeIdentity";
 
 /** Supply a renderer without rewriting the persisted type or metadata. */
 export function nodeForRendering(node: Node): Node {

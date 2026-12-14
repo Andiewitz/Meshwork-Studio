@@ -1,4 +1,4 @@
-import { resolveNodeType } from "./nodeRegistry";
+import { resolveNodeType } from "@/features/canvas/nodes/nodeRegistry";
 
 /** Legacy product-specific types retain their renderer while exposing a role. */
 const productRoles: Record<string, { role: string; technology: string }> = {

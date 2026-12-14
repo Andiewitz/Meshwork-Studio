@@ -1,5 +1,5 @@
 import { matchWorkspaceShortcut } from "@/features/canvas/shortcuts/shortcuts";
-import { expandNodeSubtreeIds } from "@/features/workspace/utils/containment";
+import { expandNodeSubtreeIds } from "@/features/canvas/nodes/containment";
 import { useTheme } from "@/components/ThemeProvider";
 import { DefaultLoading } from "@/components/loading-states";
 import { ActionSearchBar } from "@/components/ui/action-searchbar";
@@ -32,9 +32,9 @@ import React, {
 import { Helmet } from "react-helmet-async";
 
 import { DeleteProjectDialog } from "@/features/projects/components/DeleteProjectDialog";
-import { edgeTypes } from "@/features/workspace/edges/SketchEdge";
+import { edgeTypes } from "@/features/canvas/edges/SketchEdge";
 import { canvasChangeMessages } from "@/features/workspace/utils/canvasChangeMessages";
-import { nodeForRendering } from "@/features/workspace/utils/unknownNode";
+import { nodeForRendering } from "@/features/canvas/nodes/unknownNode";
 import { useAuth } from "@/hooks/use-auth";
 import {
   clearCanvasLocalCache,
@@ -71,7 +71,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { useParams } from "wouter";
 
-import { nodeAccessibleLabel } from "@/components/canvas/nodes/nodePresentation";
+import { nodeAccessibleLabel } from "@/features/canvas/nodes/nodePresentation";
 import { type ConnectionPreset } from "@/features/workspace/utils/connectionStyles";
 
 import { CollaboratorCursors } from "@/components/canvas/CollaboratorCursors";
@@ -95,7 +95,7 @@ import {
 import {
   calculateContainment,
   calculateGlobalPosition,
-} from "@/features/workspace/utils/containment";
+} from "@/features/canvas/nodes/containment";
 import {
   DIAGRAM_CONTEXTS,
   STARTER_RECOMMENDATIONS,
@@ -108,12 +108,12 @@ import {
   getNodeDimensions,
   normalizeNodeDimensions,
   withNodeDimensions,
-} from "@/features/workspace/utils/nodeGeometry";
+} from "@/features/canvas/nodes/nodeGeometry";
 import {
   nodeTypes,
   nodeTypesList,
   searchNodeCatalog,
-} from "@/features/workspace/utils/nodeTypes";
+} from "@/features/canvas/nodes/nodeTypes";
 import { generateTemplate } from "@/features/workspace/utils/templates";
 import { useCanvasEdgeEdits } from "@/features/canvas/editing/use-canvas-edge-edits";
 import { useCanvasExport } from "@/features/canvas/editing/use-canvas-export";

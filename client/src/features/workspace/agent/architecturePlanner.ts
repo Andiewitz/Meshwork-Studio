@@ -9,7 +9,7 @@ import { formatCanvasContext } from "./jenkosAgent";
 import {
   CONTAINER_TYPES,
   resolveNodeType,
-} from "@/features/workspace/utils/nodeRegistry";
+} from "@/features/canvas/nodes/nodeRegistry";
 
 export function canvasFingerprint(nodes: Node[], edges: Edge[]): string {
   return JSON.stringify({

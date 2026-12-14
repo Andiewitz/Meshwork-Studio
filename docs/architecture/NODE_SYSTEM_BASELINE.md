@@ -5,9 +5,9 @@ describes the code as inspected on 2026-11-15, not a performance guarantee.
 
 ## Existing contracts
 
-- `client/src/features/workspace/utils/nodeRegistry.ts` defines persisted node
+- `client/src/features/canvas/nodes/nodeRegistry.ts` defines persisted node
   sizes, aliases, container types, and the generic fallback for unknown types.
-- `client/src/features/workspace/utils/nodeTypes.ts` separately defines the
+- `client/src/features/canvas/nodes/nodeTypes.ts` separately defines the
   React Flow renderer mapping, palette, and expandable node types.
 - `client/src/types/canvas.ts` describes common node and edge data, including
   nested canvases. Unknown metadata is allowed.
