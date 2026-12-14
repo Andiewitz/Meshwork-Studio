@@ -28,11 +28,7 @@ import {
 } from "@/components/ui/context-menu";
 import { useLocation } from "wouter";
 import { useState, useRef, useEffect } from "react";
-import {
-  useUpdateWorkspace,
-  useDuplicateWorkspace,
-  useRetryCanvasCopy,
-} from "@/features/projects/api/use-workspaces";
+import { useProjectMutations } from "@/features/projects/actions/use-project-mutations";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -61,9 +57,7 @@ export function WorkspaceCard({
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { user } = useAuth();
-  const updateWorkspace = useUpdateWorkspace();
-  const duplicateWorkspace = useDuplicateWorkspace();
-  const retryCanvasCopy = useRetryCanvasCopy();
+  const projectActions = useProjectMutations(workspace.id);
   const isShared =
     workspace.userId !== null &&
     user?.id !== undefined &&
@@ -93,62 +87,18 @@ export function WorkspaceCard({
       setTitle(workspace.title);
       return;
     }
-    try {
-      await updateWorkspace.mutateAsync({
-        id: workspace.id,
-        title: title.trim(),
-      });
-      setIsRenaming(false);
-    } catch {
-      toast({
-        title: "Error",
-        description: "Failed to rename project.",
-        variant: "destructive",
-      });
-    }
+    if (await projectActions.rename(title.trim())) setIsRenaming(false);
   };
 
-  const handleDuplicate = async () => {
-    try {
-      await duplicateWorkspace.mutateAsync({
-        id: workspace.id,
-      });
-    } catch {
-      toast({
-        title: "Error",
-        description: "Failed to duplicate project.",
-        variant: "destructive",
-      });
-    }
+  const handleDuplicate = () => {
+    void projectActions.duplicate();
   };
-
-  const handleRetryCanvasCopy = async () => {
-    try {
-      await retryCanvasCopy.mutateAsync(workspace.id);
-      toast({ title: "Canvas copy retrying" });
-    } catch {
-      toast({
-        title: "Retry failed",
-        description: "The canvas copy could not be queued.",
-        variant: "destructive",
-      });
-    }
+  const handleRetryCanvasCopy = () => {
+    void projectActions.retryCopy();
   };
-
-  const handleToggleFavorite = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      await updateWorkspace.mutateAsync({
-        id: workspace.id,
-        isFavorite: !workspace.isFavorite,
-      });
-    } catch {
-      toast({
-        title: "Error",
-        description: "Failed to update favorite.",
-        variant: "destructive",
-      });
-    }
+  const handleToggleFavorite = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    void projectActions.favorite(!workspace.isFavorite);
   };
 
   const displayDate = workspace.updatedAt

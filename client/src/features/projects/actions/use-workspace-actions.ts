@@ -1,79 +1,29 @@
-import { useCallback } from "react";
 import { useLocation } from "wouter";
-import {
-  useDuplicateWorkspace,
-  useUpdateWorkspace,
-} from "@/features/projects/api/use-workspaces";
-import { useToast } from "@/hooks/use-toast";
 import { useProjectDeletion } from "./use-project-deletion";
+import { useProjectMutations } from "./use-project-mutations";
 
-interface WorkspaceActionsOptions {
-  workspaceId: string;
-  title?: string;
-}
-
-/**
- * The three actions in the project menu that change the workspace itself, not
- * its canvas: duplicate, delete and rename.
- *
- * `updateWorkspace` is returned as well, because the settings form saves with
- * the same mutation instance. Two instances would keep two pending states for
- * one request.
- */
 export function useWorkspaceActions({
   workspaceId,
   title,
-}: WorkspaceActionsOptions) {
-  const { toast } = useToast();
+}: {
+  workspaceId: string;
+  title?: string;
+}) {
   const [, setLocation] = useLocation();
   const deletion = useProjectDeletion();
-  const updateWorkspace = useUpdateWorkspace();
-  const duplicateWorkspace = useDuplicateWorkspace();
-
-  const handleDuplicate = useCallback(() => {
-    duplicateWorkspace.mutate(
-      { id: workspaceId },
-      {
-        onSuccess: (ws: { title?: string }) => {
-          toast({ title: `Duplicated as "${ws.title}"` });
-        },
-        onError: () => {
-          toast({ title: "Duplicate failed", variant: "destructive" });
-        },
-      },
-    );
-  }, [workspaceId, title, duplicateWorkspace, toast]);
-
-  /** Asks first, then deletes and returns to the project list. */
-  const handleDeleteWorkspace = () => {
-    deletion.requestDeletion(workspaceId, title || "Untitled", () =>
-      setLocation("/home"),
-    );
-  };
-
-  const handleRename = useCallback(
-    (newTitle: string) => {
-      updateWorkspace.mutate(
-        { id: workspaceId, title: newTitle },
-        {
-          onSuccess: () => toast({ title: "Renamed project" }),
-          onError: (e: Error) =>
-            toast({
-              title: "Rename failed",
-              description: e.message,
-              variant: "destructive",
-            }),
-        },
-      );
-    },
-    [workspaceId, updateWorkspace, toast],
-  );
-
+  const project = useProjectMutations(workspaceId);
   return {
-    handleDuplicate,
-    handleDeleteWorkspace,
+    handleDuplicate: () => {
+      void project.duplicate();
+    },
+    handleDeleteWorkspace: () =>
+      deletion.requestDeletion(workspaceId, title || "Untitled", () =>
+        setLocation("/home"),
+      ),
     deletion,
-    handleRename,
-    updateWorkspace,
+    handleRename: (name: string) => {
+      void project.rename(name);
+    },
+    updateWorkspace: project.updateWorkspace,
   };
 }
