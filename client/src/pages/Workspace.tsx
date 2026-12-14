@@ -36,11 +36,7 @@ import { edgeTypes } from "@/features/canvas/edges/SketchEdge";
 import { canvasChangeMessages } from "@/features/workspace/utils/canvasChangeMessages";
 import { nodeForRendering } from "@/features/canvas/nodes/unknownNode";
 import { useAuth } from "@/hooks/use-auth";
-import {
-  clearCanvasLocalCache,
-  getCanvasFromLocalCache,
-  useCanvas,
-} from "@/features/canvas/persistence/use-canvas";
+import { useCanvas } from "@/features/canvas/persistence/use-canvas";
 import { useToast } from "@/hooks/use-toast";
 import { useWorkspaceActions } from "@/features/projects/actions/use-workspace-actions";
 import {
@@ -343,7 +339,6 @@ function WorkspaceView() {
     draftConflict,
     draftConflictRef,
     lastLoadedId,
-    saveGenerationRef,
     isInitialLoad,
   } = canvasSaveState;
 
@@ -516,6 +511,8 @@ function WorkspaceView() {
     setViewport,
     fitView,
   });
+  const canvasTransitionRef = useRef(canvasTransition);
+  canvasTransitionRef.current = canvasTransition;
 
   useEffect(() => {
     const updateMousePosition = (ev: PointerEvent) => {
@@ -1273,30 +1270,12 @@ function WorkspaceView() {
                     "local-draft",
                   );
                 }}
-                onLoadSaved={async () => {
-                  const generation = saveGenerationRef.current;
-                  const cache = getCanvasFromLocalCache(workspaceId);
-                  const result = await refetchCanvas();
-                  if (result.isError || !result.data)
-                    return "Could not reach the saved version. Your draft is still here; try again when connected.";
-                  if (
-                    activeWorkspaceIdRef.current !== workspaceId ||
-                    generation !== saveGenerationRef.current ||
-                    canvasTransition !== "idle"
+                onLoadSaved={() =>
+                  canvasSaveState.loadSavedCanvas(
+                    refetchCanvas,
+                    () => canvasTransitionRef.current === "idle",
                   )
-                    return "The draft changed while checking. Review it and try again.";
-                  if (
-                    cache &&
-                    !clearCanvasLocalCache(
-                      workspaceId,
-                      cache.generation,
-                      cacheOwner,
-                    )
-                  )
-                    return "The draft changed in another editor. Export it and close the other editor before reloading.";
-                  window.location.reload();
-                  return null;
-                }}
+                }
               />
             )}
             {/* ── Canvas transition overlay ── */}

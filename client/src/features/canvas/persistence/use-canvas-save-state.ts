@@ -7,6 +7,7 @@ import {
 } from "react";
 import type { Edge, Node } from "@xyflow/react";
 import {
+  clearCanvasLocalCache,
   getCanvasFromLocalCache,
   saveCanvasToLocalCache,
 } from "@/features/canvas/persistence/use-canvas";
@@ -154,6 +155,49 @@ export function useCanvasSaveState({
     [workspaceId, cacheOwner, toast],
   );
 
+  const loadSavedCanvas = useCallback(
+    async (
+      refetch: () => Promise<{ isError: boolean; data?: unknown }>,
+      isTransitionIdle: () => boolean,
+      reload: () => void = () => window.location.reload(),
+    ): Promise<string | null> => {
+      const generation = saveGenerationRef.current;
+      const cache = getCanvasFromLocalCache(workspaceId);
+      let result: { isError: boolean; data?: unknown };
+      try {
+        result = await refetch();
+      } catch {
+        return "Could not reach the saved version. Your draft is still here; try again when connected.";
+      }
+      if (result.isError || !result.data)
+        return "Could not reach the saved version. Your draft is still here; try again when connected.";
+      if (
+        activeWorkspaceIdRef.current !== workspaceId ||
+        generation !== saveGenerationRef.current ||
+        !isTransitionIdle()
+      )
+        return "The draft changed while checking. Review it and try again.";
+      const current = getCanvasFromLocalCache(workspaceId);
+      if (
+        (cache === null) !== (current === null) ||
+        (cache &&
+          current &&
+          (cache.timestamp !== current.timestamp ||
+            cache.generation !== current.generation ||
+            cache.owner !== current.owner))
+      )
+        return "The draft changed in another editor. Export it and close the other editor before reloading.";
+      if (
+        cache &&
+        !clearCanvasLocalCache(workspaceId, cache.generation, cacheOwner)
+      )
+        return "The draft changed in another editor. Export it and close the other editor before reloading.";
+      reload();
+      return null;
+    },
+    [activeWorkspaceIdRef, workspaceId, cacheOwner],
+  );
+
   return {
     saveStatus,
     setSaveStatus,
@@ -174,6 +218,7 @@ export function useCanvasSaveState({
     setHydrationEpoch,
     reportCanvasSaveFailure,
     markConnectionGap,
+    loadSavedCanvas,
   };
 }
 

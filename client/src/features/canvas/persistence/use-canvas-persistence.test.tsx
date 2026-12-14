@@ -4,7 +4,10 @@ import type { Edge, Node } from "@xyflow/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCanvasPersistence } from "@/features/canvas/persistence/use-canvas-persistence";
 import { useCanvasSaveState } from "@/features/canvas/persistence/use-canvas-save-state";
-import { getCanvasFromLocalCache } from "@/features/canvas/persistence/canvas-cache";
+import {
+  getCanvasFromLocalCache,
+  saveCanvasToLocalCache,
+} from "@/features/canvas/persistence/canvas-cache";
 const { toast, sync } = vi.hoisted(() => ({ toast: vi.fn(), sync: vi.fn() }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
@@ -73,6 +76,56 @@ afterEach(() => {
   localStorage.clear();
 });
 describe("canvas persistence", () => {
+  it("keeps a draft when the saved canvas cannot be fetched", async () => {
+    saveCanvasToLocalCache("project", [first], [], 4, 2, true, "editor");
+    const reload = vi.fn();
+    const result = await saveState.loadSavedCanvas(
+      async () => {
+        throw new Error("offline");
+      },
+      () => true,
+      reload,
+    );
+    expect(result).toContain("Could not reach");
+    expect(getCanvasFromLocalCache("project")).not.toBeNull();
+    expect(reload).not.toHaveBeenCalled();
+  });
+  it("does not clear a draft written by another editor during a fetch", async () => {
+    saveCanvasToLocalCache("project", [first], [], 4, 2, true, "editor");
+    let finish!: (value: { isError: boolean; data: unknown }) => void;
+    const refetch = () =>
+      new Promise<{ isError: boolean; data: unknown }>((resolve) => {
+        finish = resolve;
+      });
+    const reload = vi.fn();
+    const pending = saveState.loadSavedCanvas(refetch, () => true, reload);
+    saveCanvasToLocalCache(
+      "project",
+      [first],
+      [],
+      5,
+      2,
+      true,
+      "another-editor",
+    );
+    finish({ isError: false, data: canvas });
+    expect(await pending).toContain("another editor");
+    expect(getCanvasFromLocalCache("project")?.owner).toBe("another-editor");
+    expect(reload).not.toHaveBeenCalled();
+  });
+  it("clears only its unchanged draft after a successful fetch", async () => {
+    saveCanvasToLocalCache("project", [first], [], 4, 2, true, "editor");
+    const reload = vi.fn();
+    expect(
+      await saveState.loadSavedCanvas(
+        async () => ({ isError: false, data: canvas }),
+        () => true,
+        reload,
+      ),
+    ).toBeNull();
+    expect(getCanvasFromLocalCache("project")).toBeNull();
+    expect(reload).toHaveBeenCalledOnce();
+  });
   it("preserves the current draft and pauses saving after a connection gap", async () => {
     const changed = { ...first, position: { x: 7, y: 9 } };
     await act(async () => {
