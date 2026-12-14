@@ -15,7 +15,12 @@ import {
   workspaceAccess,
   workspaceRoleResolver,
 } from "@server/lib/workspace-access";
-import { canEditWorkspace, canDeleteWorkspace } from "@server/lib/permissions";
+import {
+  canEditWorkspace,
+  canDeleteWorkspace,
+  canDuplicateWorkspace,
+  canRetryWorkspaceCopy,
+} from "@server/lib/permissions";
 import { workspaceOutbox } from "../outbox-service";
 import {
   lookupCollaboratorIdentity,
@@ -506,7 +511,7 @@ export function registerWorkspaceRoutes(
 
       const userId = getUserId(req);
       const role = await resolveRole(existing, userId);
-      if (!canDeleteWorkspace(role)) {
+      if (!canDuplicateWorkspace(role)) {
         return fail(
           req,
           res,
@@ -557,7 +562,7 @@ export function registerWorkspaceRoutes(
       const role = isWorkspaceOwner(workspace, userId)
         ? "workspace-owner"
         : await access.getWorkspaceRole(id, userId);
-      if (!canDeleteWorkspace(role)) {
+      if (!canRetryWorkspaceCopy(role)) {
         return fail(
           req,
           res,

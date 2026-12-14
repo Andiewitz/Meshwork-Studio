@@ -18,6 +18,14 @@ export function canDelete(role: WorkspaceRole): boolean {
   return rank(role) >= ROLE_RANK.admin;
 }
 
+export function canDuplicate(role: WorkspaceRole): boolean {
+  return rank(role) >= ROLE_RANK.admin;
+}
+
+export function canRetryCopy(role: WorkspaceRole): boolean {
+  return rank(role) >= ROLE_RANK.admin;
+}
+
 export function canManage(role: WorkspaceRole): boolean {
   return rank(role) >= ROLE_RANK.admin;
 }
