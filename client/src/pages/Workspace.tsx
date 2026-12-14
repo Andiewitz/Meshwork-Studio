@@ -31,7 +31,7 @@ import React, {
 } from "react";
 import { Helmet } from "react-helmet-async";
 
-import { DeleteProjectDialog } from "@/features/workspace/components/DeleteProjectDialog";
+import { DeleteProjectDialog } from "@/features/projects/components/DeleteProjectDialog";
 import { edgeTypes } from "@/features/workspace/edges/SketchEdge";
 import { canvasChangeMessages } from "@/features/workspace/utils/canvasChangeMessages";
 import { nodeForRendering } from "@/features/workspace/utils/unknownNode";
@@ -43,8 +43,11 @@ import {
   useCanvas,
 } from "@/hooks/use-canvas";
 import { useToast } from "@/hooks/use-toast";
-import { useWorkspaceActions } from "@/hooks/use-workspace-actions";
-import { useWorkspace, useWorkspaceRole } from "@/hooks/use-workspaces";
+import { useWorkspaceActions } from "@/features/projects/actions/use-workspace-actions";
+import {
+  useWorkspace,
+  useWorkspaceRole,
+} from "@/features/projects/api/use-workspaces";
 import { formatUserErrorMessage } from "@/lib/error-utils";
 import { boardLod } from "@/lib/sketch/lod";
 import {

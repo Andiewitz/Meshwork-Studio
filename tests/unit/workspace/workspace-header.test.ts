@@ -6,10 +6,10 @@ import {
   WorkspaceHeader,
   type WorkspaceHeaderProps,
 } from "@/features/workspace/components/WorkspaceHeader";
-vi.mock("@/features/workspace/components/WorkspaceMembers", () => ({
+vi.mock("@/features/projects/sharing/WorkspaceMembers", () => ({
   WorkspaceMembers: () => null,
 }));
-vi.mock("@/features/workspace/components/CollaboratorsDialog", () => ({
+vi.mock("@/features/projects/sharing/CollaboratorsDialog", () => ({
   CollaboratorsDialog: () => null,
 }));
 afterEach(() => {

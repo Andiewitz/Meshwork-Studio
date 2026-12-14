@@ -32,7 +32,7 @@ import {
   useUpdateWorkspace,
   useDuplicateWorkspace,
   useRetryCanvasCopy,
-} from "@/hooks/use-workspaces";
+} from "@/features/projects/api/use-workspaces";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";

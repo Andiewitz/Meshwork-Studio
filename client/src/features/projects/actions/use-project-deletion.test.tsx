@@ -6,10 +6,10 @@ const { mutateAsync, toast } = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
   toast: vi.fn(),
 }));
-vi.mock("./use-workspaces", () => ({
+vi.mock("@/features/projects/api/use-workspaces", () => ({
   useDeleteWorkspace: () => ({ mutateAsync, isPending: false }),
 }));
-vi.mock("./use-toast", () => ({ useToast: () => ({ toast }) }));
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 let root: ReturnType<typeof createRoot>;
 function renderHook() {

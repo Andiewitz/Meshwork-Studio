@@ -6,9 +6,9 @@ import {
   type UpdateWorkspaceRequest,
 } from "@shared/schema";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError } from "../lib/error-utils";
-import { secureFetch } from "../lib/secure-fetch";
-import { useAuth } from "./use-auth";
+import { ApiError } from "@/lib/error-utils";
+import { secureFetch } from "@/lib/secure-fetch";
+import { useAuth } from "@/hooks/use-auth";
 
 const rawApiUrl = (import.meta.env.VITE_API_URL as string) || "";
 const API_BASE_URL = rawApiUrl.includes("railway") ? "" : rawApiUrl;

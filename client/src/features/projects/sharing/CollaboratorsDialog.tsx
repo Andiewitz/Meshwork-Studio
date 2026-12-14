@@ -9,7 +9,7 @@ import {
 import {
   useCollaborators,
   type CollaboratorPermission,
-} from "@/hooks/use-collaborators";
+} from "@/features/projects/sharing/use-collaborators";
 
 interface Props {
   workspaceId: string;

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { useDeleteWorkspace } from "./use-workspaces";
-import { useToast } from "./use-toast";
+import { useDeleteWorkspace } from "@/features/projects/api/use-workspaces";
+import { useToast } from "@/hooks/use-toast";
 
 interface DeletionRequest {
   id: string;

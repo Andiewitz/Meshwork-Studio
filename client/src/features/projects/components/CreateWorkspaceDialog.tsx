@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertWorkspaceSchema } from "@shared/schema";
-import { useCreateWorkspace } from "@/hooks/use-workspaces";
+import { useCreateWorkspace } from "@/features/projects/api/use-workspaces";
 import { useAuth } from "@/hooks/use-auth";
 import {
   Dialog,

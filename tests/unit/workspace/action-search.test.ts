@@ -5,7 +5,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock("wouter", () => ({ useLocation: () => ["/home", mocks.navigate] }));
-vi.mock("@/hooks/use-workspaces", () => ({
+vi.mock("@/features/projects/api/use-workspaces", () => ({
   useWorkspaces: () => ({
     data: [
       {

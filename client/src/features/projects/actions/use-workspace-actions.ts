@@ -3,8 +3,8 @@ import { useLocation } from "wouter";
 import {
   useDuplicateWorkspace,
   useUpdateWorkspace,
-} from "@/hooks/use-workspaces";
-import { useToast } from "./use-toast";
+} from "@/features/projects/api/use-workspaces";
+import { useToast } from "@/hooks/use-toast";
 import { useProjectDeletion } from "./use-project-deletion";
 
 interface WorkspaceActionsOptions {

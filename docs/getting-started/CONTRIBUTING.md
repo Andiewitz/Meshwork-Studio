@@ -93,7 +93,7 @@ native development with hot reload.
 | Task | Start here |
 | --- | --- |
 | Dashboard and project list | `client/src/pages/Home.tsx` |
-| Project creation and sharing | `client/src/features/workspace/components/` |
+| Project creation and sharing | `client/src/features/projects/` |
 | Canvas editor | `client/src/pages/Workspace.tsx` |
 | Canvas saving and recovery | `client/src/hooks/use-canvas-persistence.ts` |
 | Project API and access | `server/services/workspace/routes/workspaceRoutes.ts` |

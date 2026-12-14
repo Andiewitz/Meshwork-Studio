@@ -5,7 +5,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useCollaborators } from "@/hooks/use-collaborators";
+import { useCollaborators } from "@/features/projects/sharing/use-collaborators";
 
 interface Props {
   workspaceId: string;

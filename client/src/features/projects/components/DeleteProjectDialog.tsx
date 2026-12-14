@@ -8,7 +8,7 @@ import {
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import type { ProjectDeletion } from "@/hooks/use-project-deletion";
+import type { ProjectDeletion } from "@/features/projects/actions/use-project-deletion";
 
 export function DeleteProjectDialog({
   deletion,

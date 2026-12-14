@@ -1,19 +1,22 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useLocation } from "wouter";
-import { useWorkspaces, useCreateWorkspace } from "@/hooks/use-workspaces";
+import {
+  useWorkspaces,
+  useCreateWorkspace,
+} from "@/features/projects/api/use-workspaces";
 import { useAuth } from "@/hooks/use-auth";
-import { DeleteProjectDialog } from "@/features/workspace/components/DeleteProjectDialog";
-import { useProjectDeletion } from "@/hooks/use-project-deletion";
+import { DeleteProjectDialog } from "@/features/projects/components/DeleteProjectDialog";
+import { useProjectDeletion } from "@/features/projects/actions/use-project-deletion";
 import {
   PENDING_TEMPLATE_KEY,
   readPendingTemplate,
   writePendingTemplate,
   saveTemplateCanvas,
-} from "@/features/workspace/utils/templateRecovery";
+} from "@/features/projects/templates/templateRecovery";
 import { formatUserErrorMessage } from "@/lib/error-utils";
-import { WorkspaceCard } from "@/features/workspace/components/WorkspaceCard";
-import { CreateWorkspaceDialog } from "@/features/workspace/components/CreateWorkspaceDialog";
+import { WorkspaceCard } from "@/features/projects/components/WorkspaceCard";
+import { CreateWorkspaceDialog } from "@/features/projects/components/CreateWorkspaceDialog";
 import {
   MagnifyingGlassIcon as Search,
   Squares2X2Icon as LayoutGrid,

@@ -17,7 +17,7 @@ import {
   GiftIcon as Gift,
 } from "@heroicons/react/24/outline";
 import { useAuth } from "@/hooks/use-auth";
-import { useWorkspaces } from "@/hooks/use-workspaces";
+import { useWorkspaces } from "@/features/projects/api/use-workspaces";
 import { MeshworkLogo } from "@/components/MeshworkLogo";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";

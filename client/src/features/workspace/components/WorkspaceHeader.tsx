@@ -51,8 +51,8 @@ import {
 import React, { useRef, useState } from "react";
 import { LuPanelLeft } from "react-icons/lu";
 import { Link } from "wouter";
-import { CollaboratorsDialog } from "./CollaboratorsDialog";
-import { WorkspaceMembers } from "./WorkspaceMembers";
+import { CollaboratorsDialog } from "@/features/projects/sharing/CollaboratorsDialog";
+import { WorkspaceMembers } from "@/features/projects/sharing/WorkspaceMembers";
 
 export interface WorkspaceHeaderProps {
   theme: "dark" | "light";
