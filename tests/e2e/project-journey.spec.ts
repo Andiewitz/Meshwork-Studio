@@ -117,6 +117,26 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     await expect(
       page.locator(".react-flow__node .node__ink .pencil2"),
     ).toHaveCSS("stroke", "rgb(18, 52, 86)");
+    const theme = page
+      .getByText("Visual Theme")
+      .locator("..")
+      .locator("select");
+    await theme.selectOption("glass");
+    await expect(page.locator(".react-flow__node .node__paper")).toHaveCSS(
+      "opacity",
+      "0.45",
+    );
+    await theme.selectOption("minimal");
+    await expect(page.locator(".react-flow__node .node__paper")).toHaveCSS(
+      "opacity",
+      "0",
+    );
+    await theme.selectOption("neon");
+    await expect(page.locator(".react-flow__node .node__ink")).toHaveCSS(
+      "filter",
+      /drop-shadow/,
+    );
+    await theme.selectOption("default");
     await page.locator(".react-flow__node").first().click();
     await page.keyboard.press("Control+d");
     await expect(page.locator(".react-flow__node")).toHaveCount(2);

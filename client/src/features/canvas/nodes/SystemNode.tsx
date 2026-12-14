@@ -130,6 +130,8 @@ interface SketchPortraitProps {
   /** Fills the sheet with this colour instead of the paper gradient (user custom colour, R-9). */
   customFill?: string;
   customBorder?: string;
+  theme: string;
+  glowColor: string;
   /** Dashed pencil loop (external nodes / trays) instead of a solid sheet edge. */
   dashed?: boolean;
   selected: boolean;
@@ -146,6 +148,8 @@ function SketchPortrait({
   shape,
   customFill,
   customBorder,
+  theme,
+  glowColor,
   dashed,
   selected,
   lifted,
@@ -193,6 +197,8 @@ function SketchPortrait({
       className={className}
       data-cat={category}
       data-sketch-id={id}
+      data-node-theme={theme}
+      style={{ "--node-theme-glow": glowColor } as React.CSSProperties}
     >
       {layers && (
         <>
@@ -735,32 +741,8 @@ export function SystemNode({
   const customTheme = data.theme || storedStyle?.theme || "default";
 
   const finalBorderColor = customBorder || finalBorder;
-  const finalRadius =
-    customRadius !== undefined ? `${customRadius}px` : undefined;
   const finalFontSize =
     customFontSize !== undefined ? `${customFontSize}px` : undefined;
-
-  let themeStyles: React.CSSProperties = {};
-  if (customTheme === "neon") {
-    themeStyles = {
-      boxShadow: `0 0 20px ${finalBorderColor}50, inset 0 1px 0 rgba(255,255,255,0.15)`,
-      border: `1.5px solid ${finalBorderColor}`,
-    };
-  } else if (customTheme === "glass") {
-    themeStyles = {
-      background: "rgba(255, 255, 255, 0.03)",
-      backdropFilter: "blur(20px)",
-      border: "1px solid rgba(255, 255, 255, 0.08)",
-      boxShadow: "0 8px 32px rgba(0, 0, 0, 0.2)",
-    };
-  } else if (customTheme === "minimal") {
-    themeStyles = {
-      background: "transparent",
-      border: `1px solid rgba(255,255,255,0.15)`,
-      boxShadow: "none",
-      backdropFilter: "none",
-    };
-  }
 
   // ── Junction Point — Sketch pencil dot (R-10 source dot language) ──
   if (type === "junction") {
@@ -820,6 +802,8 @@ export function SystemNode({
     shape,
     customFill: customBg,
     customBorder,
+    theme: customTheme,
+    glowColor: finalBorderColor,
     selected: selected ?? false,
     lifted: isLifted,
   };
@@ -934,12 +918,11 @@ export function SystemNode({
   const showStatus = isKubernetes && !!k8sStatus;
   const textColor =
     customFontColor ||
-    (customBg
-      ? nodeTextColor(
-          customBg,
-          customTheme === "glass" || customTheme === "minimal",
-        )
-      : "var(--workspace-node-text)");
+    (customTheme === "glass" || customTheme === "minimal"
+      ? "var(--workspace-node-text)"
+      : customBg
+        ? nodeTextColor(customBg)
+        : "var(--workspace-node-text)");
   const metadata = isKubernetes
     ? [
         data.replicas ? `${String(data.replicas)} replicas` : null,
@@ -1046,7 +1029,11 @@ export function SystemNode({
                 fontFamily: "var(--font-hand)",
                 color:
                   customFontColor ||
-                  (customBg ? nodeTextColor(customBg, false) : "var(--ink)"),
+                  (customBg &&
+                  customTheme !== "glass" &&
+                  customTheme !== "minimal"
+                    ? nodeTextColor(customBg)
+                    : "var(--ink)"),
                 fontSize:
                   finalFontSize ||
                   `${Math.max(14, Math.floor((width || 192) / 12))}px`,
