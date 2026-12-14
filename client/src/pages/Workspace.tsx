@@ -1324,6 +1324,7 @@ function WorkspaceView() {
               onSelectionContextMenu={onSelectionContextMenu}
               onEdgeContextMenu={onEdgeContextMenu}
               onPaneContextMenu={onPaneContextMenu}
+              onPointerMove={handlePaneMouseMove}
               deleteKeyCode={null}
               onNodesDelete={() => takeSnapshot()}
               onEdgesDelete={() => takeSnapshot()}

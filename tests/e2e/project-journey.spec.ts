@@ -159,6 +159,27 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     await editor.goto(projectURL);
     await editor.getByRole("button", { name: "Essential only" }).click();
     await expect(editor.locator(".react-flow__node")).toHaveCount(1);
+    const canvasPoint = await editor.locator(".react-flow").evaluate((flow) => {
+      const rect = flow.getBoundingClientRect();
+      for (let y = rect.top + 80; y < rect.bottom - 80; y += 80)
+        for (let x = rect.left + 80; x < rect.right - 80; x += 80) {
+          const target = document.elementFromPoint(x, y);
+          if (target?.classList.contains("react-flow__pane")) return { x, y };
+        }
+      return null;
+    });
+    expect(canvasPoint).toBeTruthy();
+    let offset = 0;
+    await expect
+      .poll(
+        async () => {
+          offset = (offset + 8) % 40;
+          await editor.mouse.move(canvasPoint!.x + offset, canvasPoint!.y);
+          return page.locator("[data-collaborator-cursor]").count();
+        },
+        { timeout: 15000 },
+      )
+      .toBe(1);
     await editor.getByRole("button", { name: "Project menu" }).click();
     await expect(
       editor.getByRole("button", { name: "Duplicate Project" }),
