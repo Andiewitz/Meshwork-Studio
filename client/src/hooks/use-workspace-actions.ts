@@ -26,7 +26,7 @@ export function useWorkspaceActions({
 }: WorkspaceActionsOptions) {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
-  const { deleteProject } = useProjectDeletion();
+  const deletion = useProjectDeletion();
   const updateWorkspace = useUpdateWorkspace();
   const duplicateWorkspace = useDuplicateWorkspace();
 
@@ -45,10 +45,11 @@ export function useWorkspaceActions({
   }, [workspaceId, title, duplicateWorkspace, toast]);
 
   /** Asks first, then deletes and returns to the project list. */
-  const handleDeleteWorkspace = useCallback(async () => {
-    if (await deleteProject(workspaceId, title || "Untitled"))
-      setLocation("/home");
-  }, [workspaceId, title, deleteProject, setLocation]);
+  const handleDeleteWorkspace = () => {
+    deletion.requestDeletion(workspaceId, title || "Untitled", () =>
+      setLocation("/home"),
+    );
+  };
 
   const handleRename = useCallback(
     (newTitle: string) => {
@@ -71,6 +72,7 @@ export function useWorkspaceActions({
   return {
     handleDuplicate,
     handleDeleteWorkspace,
+    deletion,
     handleRename,
     updateWorkspace,
   };

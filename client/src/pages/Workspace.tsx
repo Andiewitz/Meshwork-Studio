@@ -40,6 +40,7 @@ import {
 } from "@xyflow/react";
 
 import "@xyflow/react/dist/style.css";
+import { DeleteProjectDialog } from "@/features/workspace/components/DeleteProjectDialog";
 import { useWorkspaceActions } from "@/hooks/use-workspace-actions";
 import {
   useCanvas,
@@ -324,6 +325,7 @@ function WorkspaceView() {
   const {
     handleDuplicate,
     handleDeleteWorkspace,
+    deletion,
     handleRename,
     updateWorkspace,
   } = useWorkspaceActions({ workspaceId, title: workspace?.title });
@@ -2230,6 +2232,7 @@ function WorkspaceView() {
             void fitView({ nodes: endpoints, duration: 300, padding: 0.4 });
         }}
       />
+      <DeleteProjectDialog deletion={deletion} />
       <WorkspaceSettingsDialog
         open={isSettingsOpen}
         onOpenChange={setIsSettingsOpen}

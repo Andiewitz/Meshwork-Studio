@@ -3,6 +3,7 @@ import { Helmet } from "react-helmet-async";
 import { Link, useLocation } from "wouter";
 import { useWorkspaces, useCreateWorkspace } from "@/hooks/use-workspaces";
 import { useAuth } from "@/hooks/use-auth";
+import { DeleteProjectDialog } from "@/features/workspace/components/DeleteProjectDialog";
 import { useProjectDeletion } from "@/hooks/use-project-deletion";
 import {
   PENDING_TEMPLATE_KEY,
@@ -36,7 +37,8 @@ export default function Home() {
     isFetching: isWorkspacesFetching,
     refetch: refetchWorkspaces,
   } = useWorkspaces();
-  const { deleteProject, isDeleting } = useProjectDeletion();
+  const deletion = useProjectDeletion();
+  const { isDeleting } = deletion;
   const createWorkspace = useCreateWorkspace();
 
   const [isGeneratingBlueprint, setIsGeneratingBlueprint] = useState(false);
@@ -108,7 +110,7 @@ export default function Home() {
 
   const handleDelete = (id: string) => {
     const project = workspaces?.find((item) => item.id === id);
-    if (project) void deleteProject(id, project.title || "Untitled");
+    if (project) deletion.requestDeletion(id, project.title || "Untitled");
   };
 
   const firstName = user?.firstName || user?.email?.split("@")[0] || "there";
@@ -412,6 +414,7 @@ export default function Home() {
         </div>
       </div>
 
+      <DeleteProjectDialog deletion={deletion} />
       <CreateWorkspaceDialog
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
