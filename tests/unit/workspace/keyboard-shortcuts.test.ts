@@ -1,108 +1,63 @@
-import { describe, it, expect } from 'vitest';
+// @vitest-environment happy-dom
+import { describe, expect, it } from "vitest";
 import {
-    SHORTCUTS,
-    SHORTCUT_CATEGORIES,
-    getShortcutsByCategory,
-    type ShortcutDefinition,
-} from '@/features/workspace/utils/shortcuts';
-
-describe('Keyboard Shortcuts', () => {
-
-    // ─── Data integrity ────────────────────────────────────────────
-
-    it('has at least 10 shortcuts defined', () => {
-        expect(SHORTCUTS.length).toBeGreaterThanOrEqual(10);
-    });
-
-    it('has no duplicate key combos', () => {
-        const keys = SHORTCUTS.map(s => s.key);
-        const unique = new Set(keys);
-        expect(unique.size).toBe(keys.length);
-    });
-
-    it('has no duplicate labels', () => {
-        const labels = SHORTCUTS.map(s => s.label);
-        const unique = new Set(labels);
-        expect(unique.size).toBe(labels.length);
-    });
-
-    it('every shortcut has a non-empty key', () => {
-        SHORTCUTS.forEach(s => {
-            expect(s.key.trim().length).toBeGreaterThan(0);
-        });
-    });
-
-    it('every shortcut has a non-empty label', () => {
-        SHORTCUTS.forEach(s => {
-            expect(s.label.trim().length).toBeGreaterThan(0);
-        });
-    });
-
-    it('every shortcut belongs to a valid category', () => {
-        SHORTCUTS.forEach(s => {
-            expect(SHORTCUT_CATEGORIES).toContain(s.category);
-        });
-    });
-
-    // ─── Category definitions ──────────────────────────────────────
-
-    it('has exactly 4 categories', () => {
-        expect(SHORTCUT_CATEGORIES).toHaveLength(4);
-    });
-
-    it('includes Navigation, Editing, Canvas, View', () => {
-        expect(SHORTCUT_CATEGORIES).toContain('Navigation');
-        expect(SHORTCUT_CATEGORIES).toContain('Editing');
-        expect(SHORTCUT_CATEGORIES).toContain('Canvas');
-        expect(SHORTCUT_CATEGORIES).toContain('View');
-    });
-
-    // ─── Grouping ──────────────────────────────────────────────────
-
-    it('getShortcutsByCategory returns all categories', () => {
-        const grouped = getShortcutsByCategory();
-        for (const cat of SHORTCUT_CATEGORIES) {
-            expect(grouped[cat]).toBeDefined();
-            expect(Array.isArray(grouped[cat])).toBe(true);
-        }
-    });
-
-    it('grouped shortcuts total matches SHORTCUTS length', () => {
-        const grouped = getShortcutsByCategory();
-        const total = Object.values(grouped).reduce((sum, arr) => sum + arr.length, 0);
-        expect(total).toBe(SHORTCUTS.length);
-    });
-
-    it('each category has at least 2 shortcuts', () => {
-        const grouped = getShortcutsByCategory();
-        for (const cat of SHORTCUT_CATEGORIES) {
-            expect(grouped[cat].length).toBeGreaterThanOrEqual(2);
-        }
-    });
-
-    // ─── Specific key mappings ─────────────────────────────────────
-
-    it('? key is mapped to show shortcuts', () => {
-        const found = SHORTCUTS.find(s => s.key === '?');
-        expect(found).toBeDefined();
-        expect(found!.label.toLowerCase()).toContain('shortcut');
-    });
-
-    it('F11 is mapped to fullscreen', () => {
-        const found = SHORTCUTS.find(s => s.key === 'F11');
-        expect(found).toBeDefined();
-        expect(found!.label.toLowerCase()).toContain('fullscreen');
-    });
-
-    it('Ctrl+Z is mapped to undo', () => {
-        const found = SHORTCUTS.find(s => s.key === 'Ctrl+Z');
-        expect(found).toBeDefined();
-        expect(found!.label.toLowerCase()).toContain('undo');
-    });
-
-    it('Ctrl+S is mapped to save', () => {
-        const found = SHORTCUTS.find(s => s.key === 'Ctrl+S');
-        expect(found).toBeDefined();
-        expect(found!.label.toLowerCase()).toContain('save');
-    });
+  matchWorkspaceShortcut,
+  SHORTCUTS,
+} from "@/features/workspace/utils/shortcuts";
+describe("workspace shortcuts", () => {
+  it("has a single displayed definition per command", () => {
+    expect(new Set(SHORTCUTS.map((item) => item.command)).size).toBe(
+      SHORTCUTS.length,
+    );
+    expect(SHORTCUTS.every((item) => item.key && item.label)).toBe(true);
+  });
+  it.each([
+    ["k", { ctrlKey: true }, "search"],
+    ["z", { metaKey: true }, "undo"],
+    ["Z", { metaKey: true, shiftKey: true }, "redo"],
+    ["y", { ctrlKey: true }, "redo"],
+    ["s", { ctrlKey: true }, "save"],
+    ["0", { metaKey: true }, "fit"],
+    ["+", { ctrlKey: true, shiftKey: true }, "zoomIn"],
+    ["-", { ctrlKey: true }, "zoomOut"],
+    ["Delete", {}, "delete"],
+    ["d", { metaKey: true }, "duplicate"],
+    ["Escape", {}, "escape"],
+  ])("recognizes %s", (key, options, expected) => {
+    expect(
+      matchWorkspaceShortcut(new KeyboardEvent("keydown", { key, ...options })),
+    ).toBe(expected);
+  });
+  it("ignores browser and unsupported modifier combinations", () => {
+    expect(
+      matchWorkspaceShortcut(
+        new KeyboardEvent("keydown", { key: "d", altKey: true, ctrlKey: true }),
+      ),
+    ).toBeUndefined();
+    expect(
+      matchWorkspaceShortcut(new KeyboardEvent("keydown", { key: "F11" })),
+    ).toBeUndefined();
+  });
+  it.each(["input", "textarea", "select", "dialog", "editable"])(
+    "ignores keystrokes originating in %s",
+    (kind) => {
+      const parent = document.createElement("div");
+      const target = document.createElement(
+        kind === "dialog" || kind === "editable" ? "div" : kind,
+      );
+      if (kind === "dialog") parent.setAttribute("role", "dialog");
+      if (kind === "editable") target.setAttribute("contenteditable", "true");
+      parent.append(target);
+      document.body.append(parent);
+      let result: ReturnType<typeof matchWorkspaceShortcut>;
+      target.addEventListener("keydown", (event) => {
+        result = matchWorkspaceShortcut(event);
+      });
+      target.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "z", ctrlKey: true }),
+      );
+      expect(result).toBeUndefined();
+      parent.remove();
+    },
+  );
 });

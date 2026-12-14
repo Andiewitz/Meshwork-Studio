@@ -1,3 +1,4 @@
+import { SHORTCUTS } from "@/features/workspace/utils/shortcuts";
 import {
   Dialog,
   DialogContent,
@@ -639,16 +640,7 @@ export function WorkspaceHeader({
             </DialogDescription>
           </DialogHeader>
           <dl className="space-y-3 pt-2 text-sm">
-            {[
-              ["Search", "Ctrl/⌘ K"],
-              ["Undo", "Ctrl/⌘ Z"],
-              ["Redo", "Ctrl/⌘ Shift Z"],
-              ["Save", "Ctrl/⌘ S"],
-              ["Fit canvas", "Ctrl/⌘ 0"],
-              ["Zoom in or out", "Ctrl/⌘ + / −"],
-              ["Delete selection", "Delete"],
-              ["Exit nested canvas", "Esc"],
-            ].map(([label, key]) => (
+            {SHORTCUTS.map(({ label, key }) => (
               <div key={label} className="flex justify-between gap-4">
                 <dt className="ws-muted">{label}</dt>
                 <dd className="ws-ink">{key}</dd>

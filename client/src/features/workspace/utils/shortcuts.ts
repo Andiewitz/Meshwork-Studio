@@ -1,47 +1,102 @@
-// Keyboard shortcut definitions for the workspace
-// Each shortcut has a key combo, label, and category for display
-
-export const SHORTCUT_CATEGORIES = ['Navigation', 'Editing', 'Canvas', 'View'] as const;
-export type ShortcutCategory = typeof SHORTCUT_CATEGORIES[number];
-
+/** Commands shown in the editor and recognized by its keyboard listener. */
+export type WorkspaceCommand =
+  | "search"
+  | "undo"
+  | "redo"
+  | "save"
+  | "fit"
+  | "zoomIn"
+  | "zoomOut"
+  | "delete"
+  | "duplicate"
+  | "escape";
 export interface ShortcutDefinition {
-    key: string;        // Display string, e.g. "Ctrl+Z"
-    label: string;      // Human-readable action
-    category: ShortcutCategory;
+  command: WorkspaceCommand;
+  label: string;
+  key: string;
+  matches: (event: KeyboardEvent) => boolean;
 }
-
+const mod = (event: KeyboardEvent) =>
+  (event.ctrlKey || event.metaKey) && !event.altKey;
+const plain = (event: KeyboardEvent) =>
+  !event.ctrlKey && !event.metaKey && !event.altKey;
+const keyIs = (event: KeyboardEvent, key: string) =>
+  event.key.toLowerCase() === key;
 export const SHORTCUTS: ShortcutDefinition[] = [
-    // Navigation
-    { key: 'V', label: 'Select mode', category: 'Navigation' },
-    { key: 'H', label: 'Pan mode', category: 'Navigation' },
-    { key: 'A', label: 'Annotation mode', category: 'Navigation' },
-    { key: 'I', label: 'Infrastructure mode', category: 'Navigation' },
-
-    // Editing
-    { key: 'Ctrl+Z', label: 'Undo', category: 'Editing' },
-    { key: 'Ctrl+Shift+Z', label: 'Redo', category: 'Editing' },
-    { key: 'Ctrl+S', label: 'Save', category: 'Editing' },
-    { key: 'Delete', label: 'Delete selected', category: 'Editing' },
-    { key: 'Ctrl+D', label: 'Duplicate selected', category: 'Editing' },
-    { key: 'Ctrl+A', label: 'Select all', category: 'Editing' },
-
-    // Canvas
-    { key: 'Ctrl++', label: 'Zoom in', category: 'Canvas' },
-    { key: 'Ctrl+-', label: 'Zoom out', category: 'Canvas' },
-    { key: 'Ctrl+0', label: 'Fit view', category: 'Canvas' },
-
-    // View
-    { key: 'F11', label: 'Toggle fullscreen', category: 'View' },
-    { key: '?', label: 'Show shortcuts', category: 'View' },
+  {
+    command: "search",
+    label: "Search",
+    key: "Ctrl/⌘ K",
+    matches: (e) => mod(e) && !e.shiftKey && keyIs(e, "k"),
+  },
+  {
+    command: "undo",
+    label: "Undo",
+    key: "Ctrl/⌘ Z",
+    matches: (e) => mod(e) && !e.shiftKey && keyIs(e, "z"),
+  },
+  {
+    command: "redo",
+    label: "Redo",
+    key: "Ctrl/⌘ Shift Z or Ctrl/⌘ Y",
+    matches: (e) =>
+      mod(e) &&
+      ((e.shiftKey && keyIs(e, "z")) || (!e.shiftKey && keyIs(e, "y"))),
+  },
+  {
+    command: "save",
+    label: "Save",
+    key: "Ctrl/⌘ S",
+    matches: (e) => mod(e) && !e.shiftKey && keyIs(e, "s"),
+  },
+  {
+    command: "fit",
+    label: "Fit canvas",
+    key: "Ctrl/⌘ 0",
+    matches: (e) => mod(e) && !e.shiftKey && keyIs(e, "0"),
+  },
+  {
+    command: "zoomIn",
+    label: "Zoom in",
+    key: "Ctrl/⌘ +",
+    matches: (e) => mod(e) && (keyIs(e, "=") || keyIs(e, "+")),
+  },
+  {
+    command: "zoomOut",
+    label: "Zoom out",
+    key: "Ctrl/⌘ −",
+    matches: (e) => mod(e) && !e.shiftKey && keyIs(e, "-"),
+  },
+  {
+    command: "delete",
+    label: "Delete selection",
+    key: "Delete or Backspace",
+    matches: (e) => plain(e) && (keyIs(e, "delete") || keyIs(e, "backspace")),
+  },
+  {
+    command: "duplicate",
+    label: "Duplicate selected node",
+    key: "Ctrl/⌘ D",
+    matches: (e) => mod(e) && !e.shiftKey && keyIs(e, "d"),
+  },
+  {
+    command: "escape",
+    label: "Exit nested canvas",
+    key: "Esc",
+    matches: (e) => plain(e) && keyIs(e, "escape"),
+  },
 ];
-
-/**
- * Returns shortcuts grouped by category in display order.
- */
-export function getShortcutsByCategory(): Record<ShortcutCategory, ShortcutDefinition[]> {
-    const grouped = {} as Record<ShortcutCategory, ShortcutDefinition[]>;
-    for (const cat of SHORTCUT_CATEGORIES) {
-        grouped[cat] = SHORTCUTS.filter(s => s.category === cat);
-    }
-    return grouped;
+export function matchWorkspaceShortcut(
+  event: KeyboardEvent,
+): WorkspaceCommand | undefined {
+  const target = event.target;
+  if (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      target.closest(
+        'input, textarea, select, [contenteditable="true"], [role="dialog"], [role="alertdialog"]',
+      ))
+  )
+    return undefined;
+  return SHORTCUTS.find((shortcut) => shortcut.matches(event))?.command;
 }

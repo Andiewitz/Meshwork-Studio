@@ -1,3 +1,5 @@
+import { matchWorkspaceShortcut } from "@/features/workspace/utils/shortcuts";
+import { expandNodeSubtreeIds } from "@/features/workspace/utils/containment";
 import { useTheme } from "@/components/ThemeProvider";
 import { DefaultLoading } from "@/components/loading-states";
 import { ActionSearchBar } from "@/components/ui/action-searchbar";
@@ -667,34 +669,6 @@ function WorkspaceView() {
     redoFrom,
   ]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-          target.closest("input, textarea, select, [contenteditable='true']"))
-      )
-        return;
-      if (!canEdit || draftConflictRef.current || canvasTransition !== "idle")
-        return;
-      if (e.ctrlKey || e.metaKey) {
-        if (e.key.toLowerCase() === "z" && !e.shiftKey) {
-          e.preventDefault();
-          undo();
-        } else if (
-          e.key.toLowerCase() === "y" ||
-          (e.key.toLowerCase() === "z" && e.shiftKey)
-        ) {
-          e.preventDefault();
-          redo();
-        }
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [undo, redo, canEdit, canvasTransition]);
-
   const [menu, setMenu] = useState<{
     id: string;
     top: number;
@@ -1043,55 +1017,92 @@ function WorkspaceView() {
   );
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (document.activeElement?.closest('[role="dialog"]')) return;
-      const isEditing =
-        document.activeElement?.tagName === "INPUT" ||
-        document.activeElement?.tagName === "TEXTAREA";
-
-      // Escape — exit nested canvas or deselect
-      if (e.key === "Escape") {
-        if (isEditing) return;
-        if (canvasStack.length > 0) {
-          exitToLevel(canvasStack.length - 1);
-          return;
-        }
-        setSelectedNodeId(null);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const command = matchWorkspaceShortcut(event);
+      if (!command) return;
+      if (command === "search") {
+        event.preventDefault();
+        setSearchOpen((value) => !value);
         return;
       }
-
-      if (e.key === "Delete" || e.key === "Backspace") {
-        if (isEditing) return;
-        if (selectedNodeId) {
-          deleteNode(selectedNodeId);
-        } else if (selectedEdgeId) {
-          deleteEdge(selectedEdgeId);
+      if (command === "escape") {
+        if (canvasStack.length) exitToLevel(canvasStack.length - 1);
+        else {
+          setSelectedNodeId(null);
+          setSelectedEdgeId(null);
         }
+        return;
       }
-      if (e.ctrlKey || e.metaKey) {
-        if (e.key === "s") {
-          e.preventDefault();
-          if (!isSyncing) {
-            handleSave();
-          }
-        } else if (e.key === "=" || e.key === "+") {
-          e.preventDefault();
-          zoomIn();
-        } else if (e.key === "-") {
-          e.preventDefault();
-          zoomOut();
-        } else if (e.key === "0") {
-          e.preventDefault();
-          fitView({ duration: 400 });
-        } else if (e.key === "d" && selectedNodeId) {
-          e.preventDefault();
-          duplicateNode(selectedNodeId);
-        }
+      if (command === "fit") {
+        event.preventDefault();
+        void fitView({ duration: 400 });
+        return;
+      }
+      if (command === "zoomIn") {
+        event.preventDefault();
+        void zoomIn();
+        return;
+      }
+      if (command === "zoomOut") {
+        event.preventDefault();
+        void zoomOut();
+        return;
+      }
+      if (!canEdit || draftConflictRef.current || canvasTransition !== "idle")
+        return;
+      if (command === "undo") {
+        event.preventDefault();
+        undo();
+        return;
+      }
+      if (command === "redo") {
+        event.preventDefault();
+        redo();
+        return;
+      }
+      if (command === "save") {
+        event.preventDefault();
+        if (!isSyncing) handleSave();
+        return;
+      }
+      if (command === "duplicate" && selectedNodeId) {
+        event.preventDefault();
+        duplicateNode(selectedNodeId);
+        return;
+      }
+      if (command === "delete") {
+        const current = { nodes: getNodes(), edges: getEdges() };
+        const ids = current.nodes
+          .filter((node) => node.selected || node.id === selectedNodeId)
+          .map((node) => node.id);
+        const removed = expandNodeSubtreeIds(current.nodes, ids);
+        const next = {
+          nodes: current.nodes.filter((node) => !removed.has(node.id)),
+          edges: current.edges.filter(
+            (edge) =>
+              !edge.selected &&
+              edge.id !== selectedEdgeId &&
+              !removed.has(edge.source) &&
+              !removed.has(edge.target),
+          ),
+        };
+        if (
+          next.nodes.length === current.nodes.length &&
+          next.edges.length === current.edges.length
+        )
+          return;
+        event.preventDefault();
+        takeSnapshot(current);
+        setNodes(next.nodes);
+        setEdges(next.edges);
+        setSelectedNodeId(null);
+        setSelectedEdgeId(null);
+        broadcastSnapshotChange(current, next);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedNodeId, deleteNode, isSyncing, nodes, edges]);
+  });
 
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
     setSelectedNodeId(node.id);
@@ -1520,6 +1531,7 @@ function WorkspaceView() {
               onSelectionContextMenu={onSelectionContextMenu}
               onEdgeContextMenu={onEdgeContextMenu}
               onPaneContextMenu={onPaneContextMenu}
+              deleteKeyCode={null}
               onNodesDelete={() => takeSnapshot()}
               onEdgesDelete={() => takeSnapshot()}
               onPaneClick={onPaneClick}
