@@ -218,17 +218,26 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
     cached: boolean,
     manual: boolean,
   ) {
+    const visit = hydrationSerialRef.current;
+    const isCurrentVisit = () =>
+      activeWorkspaceIdRef.current === workspaceId &&
+      lastLoadedId.current === workspaceId &&
+      hydrationSerialRef.current === visit;
     const running = inFlight.current.get(workspaceId);
     if (running) {
-      running.next = () =>
-        executeSave(persistedCanvas, cacheGeneration, cached, manual);
-      running.fail = (error) =>
-        reportCanvasSaveFailure(
-          error,
-          persistedCanvas,
-          cacheGeneration,
-          cached,
-        );
+      running.next = () => {
+        if (isCurrentVisit() && !draftConflictRef.current)
+          executeSave(persistedCanvas, cacheGeneration, cached, manual);
+      };
+      running.fail = (error) => {
+        if (isCurrentVisit())
+          reportCanvasSaveFailure(
+            error,
+            persistedCanvas,
+            cacheGeneration,
+            cached,
+          );
+      };
       return;
     }
     const baseline = lastSyncedCanvasRef.current;
@@ -258,11 +267,10 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
     }).then(
       ({ revision }) => {
         inFlight.current.delete(workspaceId);
-        if (
-          activeWorkspaceIdRef.current !== workspaceId ||
-          lastLoadedId.current !== workspaceId
-        )
+        if (!isCurrentVisit()) {
+          flight.next?.();
           return;
+        }
         if (revision >= canvasRevisionRef.current) {
           canvasRevisionRef.current = revision;
           lastSyncedCanvasRef.current = {
@@ -285,6 +293,10 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
       },
       (error: Error) => {
         inFlight.current.delete(workspaceId);
+        if (!isCurrentVisit()) {
+          flight.next?.();
+          return;
+        }
         if (flight.fail) flight.fail(error);
         else
           reportCanvasSaveFailure(

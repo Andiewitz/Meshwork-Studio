@@ -244,5 +244,34 @@ describe("canvas persistence", () => {
     });
     expect(sync.mock.calls[1][0].baseRevision).toBe(2);
   });
-
+  it("does not apply a save response from an earlier visit to the same project", async () => {
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 8, y: 9 } }]);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    await act(async () => {
+      root.render(createElement(Harness, { project: "other" }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    await act(async () => {
+      root.render(createElement(Harness, { project: "project" }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 12, y: 13 } }]);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    await act(async () => {
+      sync.mock.calls[0][1].onSuccess({ revision: 3 });
+    });
+    expect(sync.mock.calls[1][0].baseRevision).toBe(2);
+  });
 });
