@@ -47,7 +47,7 @@ Traffic mix: 45% canvas reads, 15% workspace lists, 20% canvas saves,
 
 ## 1. The big one: canvas save triggers a full re-read
 
-`client/src/hooks/use-canvas.ts:58` — after a successful save the mutation
+`client/src/features/canvas/persistence/use-canvas.ts:58` — after a successful save the mutation
 invalidates `[url]`, and React Query immediately refetches the full canvas
 (nodes + edges + revision = 3 DDB calls, one PG row, access check). The save
 response already contains the new `revision` and the client just persisted the

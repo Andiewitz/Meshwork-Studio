@@ -20,7 +20,7 @@ import {
   createConnections,
   type ConnectionPreset,
 } from "@/features/workspace/utils/connectionStyles";
-import { useToast } from "./use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 interface CanvasEdgeEditsOptions {
   graph: {

@@ -11,21 +11,21 @@ import {
   saveCanvasToLocalCache,
   getCanvasFromLocalCache,
   clearCanvasLocalCache,
-} from "./use-canvas";
-import { isCanvasDraftCurrent } from "@/lib/canvas-cache";
-import { planCanvasSave } from "@/lib/canvas-delta";
+} from "@/features/canvas/persistence/use-canvas";
+import { isCanvasDraftCurrent } from "@/features/canvas/persistence/canvas-cache";
+import { planCanvasSave } from "@/features/canvas/persistence/canvas-delta";
 import {
   canvasSaveDelay,
   scheduleCanvasSave,
-} from "@/lib/canvas-save-scheduler";
+} from "@/features/canvas/persistence/canvas-save-scheduler";
 import {
   materializeRootCanvas,
   type NestedCanvasLevel,
 } from "@/features/workspace/utils/nestedCanvas";
 import { normalizeNodeDimensions } from "@/features/workspace/utils/nodeGeometry";
 import { orderNodesByHierarchy } from "@/features/workspace/utils/containment";
-import { useToast } from "./use-toast";
-import type { CanvasSaveState } from "./use-canvas-save-state";
+import { useToast } from "@/hooks/use-toast";
+import type { CanvasSaveState } from "@/features/canvas/persistence/use-canvas-save-state";
 
 type CanvasTransition = "idle" | "entering" | "exiting";
 

@@ -13,7 +13,7 @@ import {
 } from "@/features/workspace/utils/exportCanvas";
 import { normalizeNodeDimensions } from "@/features/workspace/utils/nodeGeometry";
 import { orderNodesByHierarchy } from "@/features/workspace/utils/containment";
-import { useToast } from "./use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 interface CanvasExportOptions {
   rfInstance: ReactFlowInstance;

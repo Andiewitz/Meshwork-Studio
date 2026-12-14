@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   canvasSaveDelay,
   scheduleCanvasSave,
-} from "@/lib/canvas-save-scheduler";
+} from "@/features/canvas/persistence/canvas-save-scheduler";
 
 describe("canvas save scheduling", () => {
   let page: EventTarget & { visibilityState: string };

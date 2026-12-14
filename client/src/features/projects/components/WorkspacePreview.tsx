@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useCanvas } from "@/hooks/use-canvas";
+import { useCanvas } from "@/features/canvas/persistence/use-canvas";
 import { getAbsoluteNodePosition } from "@/features/workspace/utils/containment";
 import { getNodeDimensions } from "@/features/workspace/utils/nodeGeometry";
 import { nodePresentation } from "@/components/canvas/nodes/nodePresentation";

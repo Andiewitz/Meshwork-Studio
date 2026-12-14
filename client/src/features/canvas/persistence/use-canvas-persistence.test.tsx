@@ -2,11 +2,11 @@ import { act, createElement, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { Edge, Node } from "@xyflow/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useCanvasPersistence } from "./use-canvas-persistence";
-import { useCanvasSaveState } from "./use-canvas-save-state";
-import { getCanvasFromLocalCache } from "@/lib/canvas-cache";
+import { useCanvasPersistence } from "@/features/canvas/persistence/use-canvas-persistence";
+import { useCanvasSaveState } from "@/features/canvas/persistence/use-canvas-save-state";
+import { getCanvasFromLocalCache } from "@/features/canvas/persistence/canvas-cache";
 const { toast, sync } = vi.hoisted(() => ({ toast: vi.fn(), sync: vi.fn() }));
-vi.mock("./use-toast", () => ({ useToast: () => ({ toast }) }));
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 const first: Node = {
   id: "one",
@@ -244,4 +244,5 @@ describe("canvas persistence", () => {
     });
     expect(sync.mock.calls[1][0].baseRevision).toBe(2);
   });
+
 });

@@ -5,7 +5,7 @@ import {
   clearCanvasLocalCache,
   CANVAS_CACHE_PREFIX,
   isCanvasDraftCurrent,
-} from "@/lib/canvas-cache";
+} from "@/features/canvas/persistence/canvas-cache";
 // type imports removed to circumvent test runner plugin crash
 
 describe("Canvas Caching Utilities (Unit)", () => {

@@ -1,4 +1,4 @@
-import { SHORTCUTS } from "@/features/workspace/utils/shortcuts";
+import { SHORTCUTS } from "@/features/canvas/shortcuts/shortcuts";
 import {
   Dialog,
   DialogContent,

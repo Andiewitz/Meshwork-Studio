@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react";
 import type { Edge, Node } from "@xyflow/react";
-import { useToast } from "./use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 /** One point in the canvas undo history. */
 export interface CanvasSnapshot {

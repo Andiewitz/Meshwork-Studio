@@ -1,8 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { useCanvasNodeEdits } from "./use-canvas-node-edits";
-import { useCanvasEdgeEdits } from "./use-canvas-edge-edits";
+import { useCanvasNodeEdits } from "@/features/canvas/editing/use-canvas-node-edits";
+import { useCanvasEdgeEdits } from "@/features/canvas/editing/use-canvas-edge-edits";
 
 vi.mock("@xyflow/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@xyflow/react")>()),

@@ -11,7 +11,7 @@ import {
   dashForStyle,
 } from "@/features/workspace/utils/connectionStyles";
 import { canvasSnapshotSyncSchema } from "@shared/canvas";
-import { planCanvasSave } from "@/lib/canvas-delta";
+import { planCanvasSave } from "@/features/canvas/persistence/canvas-delta";
 
 const nodes: Node[] = [
   { id: "client", type: "app", position: { x: 0, y: 0 }, data: {} },

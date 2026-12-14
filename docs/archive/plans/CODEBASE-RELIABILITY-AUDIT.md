@@ -98,7 +98,7 @@ reliability iterations. `P2` is important hardening after the data path is safe.
 25-item batch once and discards the response. DynamoDB documents that a batch is
 not atomic and may return failed writes in `UnprocessedItems` while the request
 itself succeeds. The current route then returns success and
-[`use-canvas.ts`](../../../client/src/hooks/use-canvas.ts) lines 41–43 deletes the local
+[`use-canvas.ts`](../../../client/src/features/canvas/persistence/use-canvas.ts) lines 41–43 deletes the local
 recovery copy.
 
 Repair:
@@ -170,7 +170,7 @@ Acceptance: root IDs and all nested edits survive every navigation/save sequence
 [`syncCanvas`](../../../server/services/canvas/db/dynamo.ts) lines 221–255 is an
 eventually consistent read-modify-write with no version check. Independent tabs
 can both read revision N; the last save silently wins. Separately,
-[`use-canvas.ts`](../../../client/src/hooks/use-canvas.ts) clears the one local cache on
+[`use-canvas.ts`](../../../client/src/features/canvas/persistence/use-canvas.ts) clears the one local cache on
 any mutation success, even when a newer edit generation is already cached.
 
 Repair:

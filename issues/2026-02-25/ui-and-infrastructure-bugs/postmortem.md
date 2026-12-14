@@ -299,7 +299,7 @@ const normalizedEdges = edges.map((edge) => ({
 const res = await apiRequest("POST", url, { nodes, edges: normalizedEdges });
 ```
 
-**Files Changed:** `client/src/hooks/use-canvas.ts`
+**Files Changed:** `client/src/features/canvas/persistence/use-canvas.ts`
 
 ---
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   matchWorkspaceShortcut,
   SHORTCUTS,
-} from "@/features/workspace/utils/shortcuts";
+} from "@/features/canvas/shortcuts/shortcuts";
 describe("workspace shortcuts", () => {
   it("has a single displayed definition per command", () => {
     expect(new Set(SHORTCUTS.map((item) => item.command)).size).toBe(

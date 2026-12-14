@@ -95,7 +95,7 @@ native development with hot reload.
 | Dashboard and project list | `client/src/pages/Home.tsx` |
 | Project creation and sharing | `client/src/features/projects/` |
 | Canvas editor | `client/src/pages/Workspace.tsx` |
-| Canvas saving and recovery | `client/src/hooks/use-canvas-persistence.ts` |
+| Canvas saving and recovery | `client/src/features/canvas/persistence/use-canvas-persistence.ts` |
 | Project API and access | `server/services/workspace/routes/workspaceRoutes.ts` |
 | Account and sign-in | `server/services/auth/` |
 | Service migrations | `server/services/<service>/db/migrations/` |

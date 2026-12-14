@@ -1,4 +1,4 @@
-import { matchWorkspaceShortcut } from "@/features/workspace/utils/shortcuts";
+import { matchWorkspaceShortcut } from "@/features/canvas/shortcuts/shortcuts";
 import { expandNodeSubtreeIds } from "@/features/workspace/utils/containment";
 import { useTheme } from "@/components/ThemeProvider";
 import { DefaultLoading } from "@/components/loading-states";
@@ -41,7 +41,7 @@ import {
   getCanvasFromLocalCache,
   saveCanvasToLocalCache,
   useCanvas,
-} from "@/hooks/use-canvas";
+} from "@/features/canvas/persistence/use-canvas";
 import { useToast } from "@/hooks/use-toast";
 import { useWorkspaceActions } from "@/features/projects/actions/use-workspace-actions";
 import {
@@ -115,24 +115,24 @@ import {
   searchNodeCatalog,
 } from "@/features/workspace/utils/nodeTypes";
 import { generateTemplate } from "@/features/workspace/utils/templates";
-import { useCanvasEdgeEdits } from "@/hooks/use-canvas-edge-edits";
-import { useCanvasExport } from "@/hooks/use-canvas-export";
+import { useCanvasEdgeEdits } from "@/features/canvas/editing/use-canvas-edge-edits";
+import { useCanvasExport } from "@/features/canvas/editing/use-canvas-export";
 import {
   useCanvasHistory,
   type CanvasSnapshot,
-} from "@/hooks/use-canvas-history";
-import { useCanvasNodeEdits } from "@/hooks/use-canvas-node-edits";
-import { useCanvasPersistence } from "@/hooks/use-canvas-persistence";
+} from "@/features/canvas/editing/use-canvas-history";
+import { useCanvasNodeEdits } from "@/features/canvas/editing/use-canvas-node-edits";
+import { useCanvasPersistence } from "@/features/canvas/persistence/use-canvas-persistence";
 import {
   useCanvasSaveState,
   type CanvasSaveState,
-} from "@/hooks/use-canvas-save-state";
+} from "@/features/canvas/persistence/use-canvas-save-state";
 import { useDiagramStarter } from "@/hooks/use-diagram-starter";
-import { useNestedCanvas } from "@/hooks/use-nested-canvas";
+import { useNestedCanvas } from "@/features/canvas/navigation/use-nested-canvas";
 import { usePresence } from "@/hooks/use-presence";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
 import { useWorkspaceSettingsForm } from "@/hooks/use-workspace-settings-form";
-import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
+import { useWorkspaceShortcuts } from "@/features/canvas/shortcuts/use-workspace-shortcuts";
 
 import {
   type BgVariant,

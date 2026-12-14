@@ -6,8 +6,8 @@ import {
   type MutableRefObject,
 } from "react";
 import type { Edge, Node } from "@xyflow/react";
-import { saveCanvasToLocalCache } from "./use-canvas";
-import { useToast } from "./use-toast";
+import { saveCanvasToLocalCache } from "@/features/canvas/persistence/use-canvas";
+import { useToast } from "@/hooks/use-toast";
 
 export type SaveStatus = "saved" | "saving" | "unsaved" | "offline_saved";
 

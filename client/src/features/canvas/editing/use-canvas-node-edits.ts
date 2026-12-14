@@ -27,7 +27,7 @@ import {
   expandNodeSubtreeIds,
 } from "@/features/workspace/utils/containment";
 import type { WorkspaceTab } from "@/hooks/use-workspace-panels";
-import { useToast } from "./use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 interface CanvasNodeEditsOptions {
   /** The graph on screen, and the setters that change it. */

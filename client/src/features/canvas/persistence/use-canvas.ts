@@ -1,15 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
-import { apiRequest } from "../lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { Node, Edge } from "@xyflow/react";
 
-export * from "../lib/canvas-cache";
-import { clearCanvasLocalCache } from "../lib/canvas-cache";
+export * from "@/features/canvas/persistence/canvas-cache";
+import { clearCanvasLocalCache } from "@/features/canvas/persistence/canvas-cache";
 import {
   normalizeCanvasEdge,
   type CanvasSaveChanges,
-} from "../lib/canvas-delta";
-import { useAuth } from "./use-auth";
+} from "@/features/canvas/persistence/canvas-delta";
+import { useAuth } from "@/hooks/use-auth";
 
 export interface CanvasSyncInput {
   nodes: Node[];
