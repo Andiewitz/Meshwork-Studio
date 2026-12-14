@@ -33,8 +33,8 @@ Under the hood, this is powered by **four layers** working together:
 │  LOCAL CACHE (Fail-safe Persistence)                          │
 │  Instantly saves every change to localStorage — zero network  │
 ├──────────────────────────────────────────────────────────────┤
-│  UPSERT SYNC (Long-term Persistence)                          │
-│  Efficiently saves only what changed to PostgreSQL            │
+│  CANVAS SYNC (Long-term Persistence)                          │
+│  Saves validated snapshots to DynamoDB            │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -274,9 +274,7 @@ COMMIT;
 | Add 1 new node                      | 16,000 row ops          | 1 row op            |
 | No changes (idle save)              | 16,000 row ops          | 0 row ops           |
 
-The current implementation lives in `server/services/canvas/db/dynamo.ts` in
-`DynamoCanvasStorage.syncCanvas()`. It preserves the same diffing goal while
-writing changed canvas items to DynamoDB.
+Current saves publish atomic snapshots through `server/services/canvas/db/snapshots.ts`. Clients can send deltas, which the server applies and validates before publication.
 
 ---
 
@@ -344,7 +342,7 @@ User drags node ──► React Flow fires onNodeDragStop
 | `client/src/features/workspace/utils/nodeTypes.ts`    | Node component registry                           |
 | `client/src/features/workspace/utils/templates.ts`    | 4 built-in architecture templates                 |
 | `client/src/lib/canvas-cache.ts`                      | localStorage persistence utilities                |
-| `client/src/hooks/use-canvas.ts`                      | React Query hook + debounced sync + normalization |
-| `server/services/canvas/db/dynamo.ts`                 | DynamoDB diff sync + database operations          |
+| `client/src/hooks/use-canvas.ts`                      | React Query canvas reads and writes |
+| `server/services/canvas/db/dynamo.ts`                 | DynamoDB client and storage configuration          |
 | `server/services/canvas/routes/canvasRoutes.ts`       | Canvas API endpoints                              |
 | `server/shared/schema/index.ts`                       | Client/server canvas contract types               |
