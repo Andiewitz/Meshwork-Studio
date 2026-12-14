@@ -157,6 +157,7 @@ jobs:
           exit 1
       - name: Verify isolated database, document and object restore
         run: node --import tsx tests/recovery/drill.ts
+      - run: npm run test:client
       - run: npm run test:coverage
       - name: Run PostgreSQL, DynamoDB and WebSocket system tests
         run: npm run test:system -- --maxWorkers=2 --hookTimeout=90000

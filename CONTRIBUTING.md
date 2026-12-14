@@ -64,7 +64,8 @@ shows the alternative native Node and Go path for hot reload.
 | `npm run lint:fix`      | Automatically fixes fixable ESLint issues              |
 | `npm run format`        | Checks code formatting with Prettier                   |
 | `npm run format:fix`    | Formats files with Prettier                            |
-| `npm run test:run`      | Runs fast unit and integration tests                   |
+| `npm run test:fast`     | Runs client, unit, and integration tests               |
+| `npm run test:run`      | Runs unit and integration tests                         |
 | `npm run test:unit`     | Runs unit test suite                                   |
 | `npm run test:coverage` | Runs tests and generates V8 coverage report            |
 | `npm run test:system`   | Runs system tests (see Testing guide for dependencies) |
@@ -100,7 +101,7 @@ from the [testing guide](./docs/development/TESTING.md):
 ```bash
 npm run check
 npm run lint
-npm run test:run
+npm run test:fast
 ```
 
 ## Documentation changes
@@ -158,7 +159,7 @@ test(canvas): add spatial containment collision tests
 2. Write clean, readable code with descriptive variable names.
 3. Verify that all automated checks pass locally:
    ```bash
-   npm run check && npm run lint && npm run test:run
+   npm run check && npm run lint && npm run test:fast
    ```
 4. Push your branch and open a Pull Request using the provided template.
 5. Provide a clear description of the problem solved, architectural implications, and manual verification steps.

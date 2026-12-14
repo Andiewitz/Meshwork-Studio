@@ -23,7 +23,7 @@
 
 - [ ] `npm run check` (TypeScript compilation clean)
 - [ ] `npm run lint` (ESLint clean)
-- [ ] `npm run test:run` (Unit and integration tests pass)
+- [ ] `npm run test:fast` (Client, unit and integration tests pass)
 - [ ] Architecture boundaries verified (`tests/unit/arch/boundaries.test.ts`)
 - [ ] Manual testing performed locally
 
