@@ -1,6 +1,7 @@
 import type { Express, Request } from "express";
 import { workspaceStorage } from "../db/storage";
 import { api } from "@shared/routes";
+import { defaultCopyTitle } from "@shared/schema/workspace-contract";
 import { z } from "zod";
 import { csrfProtect } from "../../../auth";
 import { createChildLogger } from "@server/lib/logger";
@@ -521,7 +522,16 @@ export function registerWorkspaceRoutes(
           "CONFLICT",
           "Wait for the source copy to complete.",
         );
-      const { title } = req.body;
+      const parsed = api.workspaces.duplicate.input.safeParse(req.body ?? {});
+      if (!parsed.success)
+        return fail(
+          req,
+          res,
+          "VALIDATION_FAILED",
+          firstIssueMessage(parsed.error),
+          { issues: zodIssues(parsed.error) },
+        );
+      const title = parsed.data.title ?? defaultCopyTitle(existing.title);
       const duplicated =
         await workspaceStorage.duplicateWorkspaceAndEnqueueCanvasCopy(
           id,

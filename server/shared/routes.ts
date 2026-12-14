@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { insertWorkspaceSchema } from "./schema";
+import { workspaceTitleSchema } from "./schema/workspace-contract";
 import { canvasSyncSchema } from "./canvas";
 import type { Collection, Workspace } from "./schema";
 
@@ -80,7 +81,7 @@ export const api = {
     duplicate: {
       method: "POST" as const,
       path: "/api/v1/workspaces/:id/duplicate" as const,
-      input: z.object({ title: z.string().optional() }),
+      input: z.object({ title: workspaceTitleSchema.optional() }),
       responses: {
         201: z.custom<Workspace>(),
         404: errorSchemas.notFound,

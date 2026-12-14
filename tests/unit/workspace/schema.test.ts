@@ -1,3 +1,7 @@
+import {
+  defaultCopyTitle,
+  workspaceTitleSchema,
+} from "@shared/schema/workspace-contract";
 import { describe, it, expect } from "vitest";
 import {
   insertWorkspaceSchema,
@@ -141,4 +145,15 @@ describe("Workspace Schema (Unit)", () => {
       ).toBe(false);
     });
   });
+});
+
+describe("default copy titles", () => {
+  it.each(["Checkout Service", "Shop", "😀", "legacy (copy)", "a".repeat(200)])(
+    "creates a valid name from %s",
+    (source) => {
+      expect(
+        workspaceTitleSchema.safeParse(defaultCopyTitle(source)).success,
+      ).toBe(true);
+    },
+  );
 });

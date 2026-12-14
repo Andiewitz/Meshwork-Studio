@@ -32,7 +32,7 @@ export function useWorkspaceActions({
 
   const handleDuplicate = useCallback(() => {
     duplicateWorkspace.mutate(
-      { id: workspaceId, title: `Copy of ${title || "Untitled"}` },
+      { id: workspaceId },
       {
         onSuccess: (ws: { title?: string }) => {
           toast({ title: `Duplicated as "${ws.title}"` });

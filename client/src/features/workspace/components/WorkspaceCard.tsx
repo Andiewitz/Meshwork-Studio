@@ -112,7 +112,6 @@ export function WorkspaceCard({
     try {
       await duplicateWorkspace.mutateAsync({
         id: workspace.id,
-        title: `${workspace.title} (Copy)`,
       });
     } catch {
       toast({
