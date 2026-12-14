@@ -10,6 +10,7 @@ import type { WorkspaceRouteDependencies } from "@services/workspace/dependencie
 const mockGetWorkspace = vi.fn();
 const mockUpdateWorkspace = vi.fn();
 const mockGetWorkspaces = vi.fn();
+const mockDuplicateWorkspace = vi.fn();
 
 // We mock the storage module directly
 vi.mock("@services/workspace/db/storage", () => ({
@@ -17,8 +18,14 @@ vi.mock("@services/workspace/db/storage", () => ({
     getWorkspaces: (...args: any[]) => mockGetWorkspaces(...args),
     getWorkspace: (...args: any[]) => mockGetWorkspace(...args),
     updateWorkspace: (...args: any[]) => mockUpdateWorkspace(...args),
+    duplicateWorkspaceAndEnqueueCanvasCopy: (...args: any[]) =>
+      mockDuplicateWorkspace(...args),
   },
   WorkspaceDatabaseStorage: vi.fn(),
+}));
+
+vi.mock("@services/workspace/outbox-service", () => ({
+  workspaceOutbox: { wake: vi.fn() },
 }));
 
 const mockGetWorkspaceRole = vi.fn();
@@ -97,6 +104,36 @@ const setupTestApp = () => {
 };
 
 describe("Workspace route handlers (IDOR & Zod)", () => {
+  it("generates a valid duplicate title and rejects invalid supplied titles", async () => {
+    mockGetWorkspace.mockResolvedValue({
+      id: "1",
+      title: "Checkout Service",
+      userId: "owner",
+      canvasCopyStatus: "ready",
+    });
+    mockDuplicateWorkspace.mockResolvedValue({
+      id: "copy",
+      title: "Copy of Checkout",
+    });
+    const app = setupTestApp();
+    const copied = await request(app)
+      .post("/api/v1/workspaces/1/duplicate")
+      .set("x-test-user-id", "owner")
+      .send({});
+    expect(copied.status).toBe(201);
+    expect(mockDuplicateWorkspace).toHaveBeenCalledWith(
+      "1",
+      "Copy of Checkout",
+      undefined,
+    );
+    mockDuplicateWorkspace.mockClear();
+    const invalid = await request(app)
+      .post("/api/v1/workspaces/1/duplicate")
+      .set("x-test-user-id", "owner")
+      .send({ title: "Bad (Copy)" });
+    expect(invalid.status).toBe(400);
+    expect(mockDuplicateWorkspace).not.toHaveBeenCalled();
+  });
   it("returns a dependency error instead of an empty list when sharing lookup fails", async () => {
     mockGetWorkspaces.mockRejectedValueOnce(new Error("sharing unavailable"));
     const response = await request(setupTestApp())
