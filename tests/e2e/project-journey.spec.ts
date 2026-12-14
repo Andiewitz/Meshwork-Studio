@@ -200,6 +200,54 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     expect(denied.status()).toBe(403);
     await page.reload();
     await expect(page.locator(".react-flow__node")).toHaveCount(2);
+
+    // Copies use a valid title and retain their canvas. Confirmed deletion
+    // should remove the copy without affecting the original project.
+    await page.getByRole("button", { name: "Project menu" }).click();
+    const duplicateResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        /\/api\/v1\/workspaces\/[^/]+\/duplicate$/.test(
+          new URL(response.url()).pathname,
+        ),
+    );
+    await page.getByRole("button", { name: "Duplicate Project" }).click();
+    const duplicated = await duplicateResponse;
+    expect(duplicated.status()).toBe(201);
+    const copy = (await duplicated.json()) as { id: string; title: string };
+    expect(copy.title.length).toBeLessThanOrEqual(16);
+    expect(copy.title).toMatch(/^[a-zA-Z0-9\-_\s]+$/);
+    await expect
+      .poll(
+        async () => {
+          const response = await page.request.get(
+            `/api/v1/workspaces/${copy.id}/canvas`,
+          );
+          if (!response.ok()) return -1;
+          const value = (await response.json()) as { nodes: unknown[] };
+          return value.nodes.length;
+        },
+        { timeout: 20000 },
+      )
+      .toBe(2);
+    await page.goto(`/workspace/${copy.id}`);
+    await expect(page.locator(".react-flow__node")).toHaveCount(2);
+    await page.getByRole("button", { name: "Project menu" }).click();
+    await page.getByRole("button", { name: "Delete Project" }).click();
+    const confirmedDelete = page.waitForResponse(
+      (response) =>
+        response.request().method() === "DELETE" &&
+        new URL(response.url()).pathname === `/api/v1/workspaces/${copy.id}`,
+    );
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete project" })
+      .click();
+    expect((await confirmedDelete).status()).toBe(204);
+    await expect(page).toHaveURL(/\/home$/);
+    expect(deleteRequests).toBe(1);
+    await page.goto(projectURL);
+    await expect(page.locator(".react-flow__node")).toHaveCount(2);
   } finally {
     await editorContext.close();
   }
