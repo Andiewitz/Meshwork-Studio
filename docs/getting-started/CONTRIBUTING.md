@@ -44,26 +44,67 @@ run `docker compose logs --tail=100` in the second. Check Docker is running and
 that local ports 5000, 5434, 6379, and 8000 are available. Do not stop an
 unrelated service to free a port without understanding its use.
 
-Account creation or verification can require email configuration. If sign-in
-is blocked, check the identity logs and the configuration of your local email
-provider; the generated configuration alone does not establish email delivery.
-Once signed in, try [your first project](USING-MESHWORK.md).
+### Verify a local account
 
-## 3. Make a small change and run a check
-
-Create a branch using your normal Git workflow, edit a file, and inspect your
-changes with `git diff`. To run one example test from the repository root:
+Create an account at `http://localhost:5000/register`. With the configuration
+created by `npm run setup` and no SMTP host, the identity service writes the
+verification email to its local log. In a second terminal, run:
 
 ```bash
-npm run test:run -- tests/unit/scripts/check-release.test.ts
+docker compose logs --tail=100 meshwork-auth
 ```
 
-A passing run reports the test file and test counts. Choose tests relevant to
-your own change using [Run the tests](../development/TESTING.md). That guide
-also explains the additional disposable services needed for system tests.
-See [Contributing](../../CONTRIBUTING.md) for project conventions and the pull
-request process. Some changes need additional checks; one passing test does not
-verify the entire application.
+Find the `email (dev console transport)` entry for the address you registered
+and open its verification link in your browser. The link contains a private,
+short-lived token. Do not share the log. If SMTP is configured, check that
+mailbox instead. Once signed in, try [your first project](USING-MESHWORK.md).
+
+## 3. Make a visible change and run a check
+
+The dashboard calls a saved diagram a project. In the code and API, a project
+is called a workspace. Its canvas is the diagram itself. A collaborator is a
+person granted access, and a collection is a private folder. The Go identity
+service owns accounts and sign-in.
+
+Create a branch with your normal Git workflow. Open `client/src/pages/Home.tsx`
+and find `Recently updated`. Change the two occurrences to `Updated recently`.
+The second occurrence controls sorting, so both must match. Inspect the change:
+
+```bash
+git diff
+npm run test:client -- client/src/components/ui/shell-sketch.test.tsx
+npm run check
+```
+
+A passing test reports a test file and its test count. Compose serves a built
+frontend, so rebuild it to see the change:
+
+```bash
+docker compose up -d --build meshwork-frontend
+```
+
+Refresh `http://localhost:5000/home`. The project list tab should now say
+**Updated recently**. If it does not, check `docker compose ps` and the build
+output. A browser refresh alone cannot rebuild the image. See the README for
+native development with hot reload.
+
+## Where do I change something?
+
+| Task | Start here |
+| --- | --- |
+| Dashboard and project list | `client/src/pages/Home.tsx` |
+| Project creation and sharing | `client/src/features/workspace/components/` |
+| Canvas editor | `client/src/pages/Workspace.tsx` |
+| Canvas saving and recovery | `client/src/hooks/use-canvas-persistence.ts` |
+| Project API and access | `server/services/workspace/routes/workspaceRoutes.ts` |
+| Account and sign-in | `server/services/auth/` |
+| Service migrations | `server/services/<service>/db/migrations/` |
+
+Run `npm run test:fast` for client, unit and integration tests. The
+[testing guide](../development/TESTING.md) covers focused commands and the
+additional services needed for system tests. See
+[Contributing](../../CONTRIBUTING.md) for the pull request process. One passing
+test does not verify the entire application.
 
 ## Stop the local stack
 
