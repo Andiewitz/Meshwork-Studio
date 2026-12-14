@@ -1,0 +1,104 @@
+import { act, createElement, useRef, useState } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import type { Edge, Node } from "@xyflow/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useCanvasPersistence } from "./use-canvas-persistence";
+import { useCanvasSaveState } from "./use-canvas-save-state";
+import { getCanvasFromLocalCache } from "@/lib/canvas-cache";
+const { toast, sync } = vi.hoisted(() => ({ toast: vi.fn(), sync: vi.fn() }));
+vi.mock("./use-toast", () => ({ useToast: () => ({ toast }) }));
+(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+const first: Node = {
+  id: "one",
+  type: "default",
+  position: { x: 0, y: 0 },
+  data: { label: "one" },
+};
+const canvas = { nodes: [first], edges: [] as Edge[], revision: 2 };
+let root: Root;
+let changeNodes: React.Dispatch<React.SetStateAction<Node[]>>;
+let saveState: ReturnType<typeof useCanvasSaveState>;
+function Harness() {
+  const [nodes, setNodes] = useState<Node[]>([]);
+  const [edges, setEdges] = useState<Edge[]>([]);
+  const [stack, setStack] = useState<never[]>([]);
+  const [transition, setTransition] = useState<"idle" | "entering" | "exiting">(
+    "idle",
+  );
+  const activeIdRef = useRef("project");
+  const remote = useRef(false);
+  const state = useCanvasSaveState({
+    workspaceId: "project",
+    activeWorkspaceIdRef: activeIdRef,
+    cacheOwner: "editor",
+  });
+  changeNodes = setNodes;
+  saveState = state;
+  useCanvasPersistence({
+    state,
+    server: { data: canvas, sync },
+    graph: { nodes, edges, setNodes, setEdges },
+    nested: { stack, transition, setStack, setTransition },
+    workspace: {
+      id: "project",
+      cacheOwner: "editor",
+      activeIdRef,
+      onHydrated: vi.fn(),
+    },
+    isRemoteUpdate: remote,
+  });
+  return null;
+}
+beforeEach(async () => {
+  vi.useFakeTimers();
+  localStorage.clear();
+  vi.clearAllMocks();
+  root = createRoot(document.createElement("div"));
+  await act(async () => {
+    root.render(createElement(Harness));
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(500);
+  });
+});
+afterEach(() => {
+  act(() => root.unmount());
+  vi.useRealTimers();
+  localStorage.clear();
+});
+describe("canvas persistence", () => {
+  it("caches changes immediately and saves after the debounce", async () => {
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 8, y: 9 } }]);
+    });
+    expect(getCanvasFromLocalCache("project")?.nodes[0].position).toEqual({
+      x: 8,
+      y: 9,
+    });
+    expect(sync).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(sync.mock.calls[0][0].baseRevision).toBe(2);
+  });
+  it("retains a local draft and pauses saving after a conflict", async () => {
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 8, y: 9 } }]);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    const error = Object.assign(new Error("conflict"), { status: 409 });
+    await act(async () => {
+      sync.mock.calls[0][1].onError(error);
+    });
+    expect(saveState.draftConflict).toBe(true);
+    expect(getCanvasFromLocalCache("project")?.requiresReview).toBe(true);
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 10, y: 10 } }]);
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(sync).toHaveBeenCalledTimes(1);
+  });
+});
