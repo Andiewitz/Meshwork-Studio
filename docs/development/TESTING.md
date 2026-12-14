@@ -18,6 +18,29 @@ Run commands from the repository root after `npm ci`. Use Node 22.12 or later an
 
 `npm run test:run` uses the default Vitest configuration and excludes `tests/system`. Passing it does not mean the system, browser, AWS recovery, or load tests passed. `npm run test:coverage` measures the default suite.
 
+## Run the two-person browser journey
+
+CI runs `tests/e2e/project-journey.spec.ts` against disposable Node, identity,
+PostgreSQL, Redis, and DynamoDB services. It registers and verifies two test
+accounts, creates and edits a project in the browser, then shares it with the
+second account and checks both users can see the saved changes. It also changes
+the second account to view-only and checks that local controls and server writes
+block edits.
+
+The identity service must run with `NODE_ENV=test` and its development email
+transport (no SMTP host). Set `E2E_AUTH_LOG` to its local log file and `BASE_URL`
+to the local Node server, then run:
+
+```bash
+npm run test:e2e -- tests/e2e/project-journey.spec.ts
+```
+
+The test reads verification links from that log and only runs against a
+localhost URL. Use disposable accounts and data services; the development log
+contains test verification links. Without `E2E_AUTH_LOG`, local runs skip this
+journey. In CI, missing configuration fails the test. See the Browser Smoke Test
+job in [CI](../../.github/workflows/ci.yml) for its setup.
+
 ## Run system tests
 
 The system tests create and delete test data and schemas. Use dedicated disposable services, never production URLs. Start PostgreSQL, Redis and DynamoDB Local, then set:

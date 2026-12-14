@@ -1,0 +1,180 @@
+import { readFile } from "node:fs/promises";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from "@playwright/test";
+
+const baseURL = process.env.BASE_URL || "http://localhost:5000";
+const authLog = process.env.E2E_AUTH_LOG;
+
+test.skip(
+  !authLog && !process.env.CI,
+  "requires a disposable identity service with its development email log",
+);
+
+async function register(page: Page, email: string) {
+  const request: APIRequestContext = page.request;
+  const csrf = await request.get("/api/v1/auth/csrf-token");
+  expect(csrf.status()).toBe(200);
+  const { csrfToken } = (await csrf.json()) as { csrfToken: string };
+  const headers = { Origin: baseURL, "X-CSRF-Token": csrfToken };
+  const response = await request.post("/api/v1/auth/register", {
+    headers,
+    data: {
+      email,
+      password: `Journey-${Date.now()}-password!`,
+      firstName: "Journey",
+      lastName: "Tester",
+    },
+  });
+  expect(response.status(), await response.text()).toBe(200);
+  let verificationUrl = "";
+  await expect
+    .poll(
+      async () => {
+        const log = await readFile(authLog!, "utf8");
+        for (const line of log.split("\n")) {
+          try {
+            const entry = JSON.parse(line) as { to?: string; body?: string };
+            if (entry.to === email)
+              verificationUrl =
+                entry.body?.match(
+                  /https?:\/\/\S+\/verify-email\?token=\S+/,
+                )?.[0] || "";
+          } catch {
+            /* Ignore non-JSON startup messages. */
+          }
+        }
+        return !!verificationUrl;
+      },
+      { timeout: 15000 },
+    )
+    .toBe(true);
+  const token = new URL(verificationUrl).searchParams.get("token");
+  expect(token).toBeTruthy();
+  const verified = await request.post("/api/v1/auth/verify-email", {
+    headers,
+    data: { token },
+  });
+  expect(verified.status(), await verified.text()).toBe(200);
+}
+
+test("@authenticated creates, saves, shares, and enforces viewer access", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  expect(process.env.NODE_ENV).toBe("test");
+  expect(authLog).toBeTruthy();
+  expect(["localhost", "127.0.0.1"]).toContain(new URL(baseURL).hostname);
+  const suffix = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
+  const ownerEmail = `owner-${suffix}@example.test`;
+  const editorEmail = `editor-${suffix}@example.test`;
+  const editorContext = await browser.newContext({ baseURL });
+  const editor = await editorContext.newPage();
+  try {
+    await register(page, ownerEmail);
+    await register(editor, editorEmail);
+    await page.goto("/home");
+    await page.getByRole("button", { name: "New project" }).first().click();
+    const title = `P${suffix.slice(-10)}`;
+    await page.getByRole("textbox", { name: "Project name" }).fill(title);
+    await page.getByRole("button", { name: "Create project" }).click();
+    await expect(page).toHaveURL(/\/workspace\//);
+    const createdToast = page
+      .getByRole("status")
+      .filter({ hasText: "Project created" });
+    await createdToast
+      .getByRole("button", { name: "Dismiss notification" })
+      .click();
+    await page.getByRole("button", { name: "Essential only" }).click();
+    const projectURL = page.url();
+    const blank = page.getByRole("button", { name: "Start blank" });
+    if (await blank.isVisible()) await blank.click();
+    await expect(
+      page.getByRole("region", { name: "Notifications (F8)" }).locator("ol"),
+    ).toHaveCSS("pointer-events", "none");
+    const ownerSave = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        /\/api\/v1\/workspaces\/[^/]+\/canvas$/.test(
+          new URL(response.url()).pathname,
+        ) &&
+        response.status() === 200,
+    );
+    await page.getByRole("button", { name: "Add sticky note" }).click();
+    await ownerSave;
+    await expect(page.locator(".react-flow__node")).toHaveCount(1);
+    await expect(
+      page.getByRole("status", { name: "All changes saved" }),
+    ).toBeVisible({
+      timeout: 15000,
+    });
+    await page.reload();
+    await expect(page.locator(".react-flow__node")).toHaveCount(1);
+    await page.getByRole("button", { name: "Share project" }).click();
+    await page.getByLabel("Email address").fill(editorEmail);
+    await page.getByLabel("Access for new collaborator").selectOption("edit");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByText(editorEmail)).toBeVisible();
+    await editor.goto(projectURL);
+    await editor.getByRole("button", { name: "Essential only" }).click();
+    await expect(editor.locator(".react-flow__node")).toHaveCount(1);
+    const editorSave = editor.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        /\/api\/v1\/workspaces\/[^/]+\/canvas$/.test(
+          new URL(response.url()).pathname,
+        ) &&
+        response.status() === 200,
+    );
+    await editor.getByRole("button", { name: "Add sticky note" }).click();
+    await editorSave;
+    await expect(editor.locator(".react-flow__node")).toHaveCount(2);
+    await expect(
+      editor.getByRole("status", { name: "All changes saved" }),
+    ).toBeVisible({
+      timeout: 15000,
+    });
+    await page.reload();
+    await expect(page.locator(".react-flow__node")).toHaveCount(2);
+
+    // Changing an editor to a viewer must block further changes on both sides.
+    await page.getByRole("button", { name: "Share project" }).click();
+    const collaborator = page
+      .getByRole("listitem")
+      .filter({ hasText: editorEmail });
+    await collaborator.getByRole("combobox").selectOption("view");
+    await expect(collaborator.getByRole("combobox")).toHaveValue("view");
+    await editor.reload();
+    await expect(editor.locator(".react-flow__node")).toHaveCount(2);
+    await expect(
+      editor.getByRole("button", { name: "Add sticky note" }),
+    ).toBeDisabled();
+    await expect(
+      editor.getByRole("button", { name: "Infrastructure zone" }),
+    ).toBeDisabled();
+    await expect(
+      editor.getByRole("button", { name: "Annotation tool" }),
+    ).toBeDisabled();
+    await editor.locator(".react-flow__node").first().click();
+    await editor.keyboard.press("Delete");
+    await expect(editor.locator(".react-flow__node")).toHaveCount(2);
+    const viewerToken = (await (
+      await editor.request.get("/api/v1/auth/csrf-token")
+    ).json()) as { csrfToken: string };
+    const canvasPath = `/api/v1/workspaces/${new URL(projectURL).pathname.split("/").pop()}/canvas`;
+    const canvas = await (await editor.request.get(canvasPath)).json();
+    const denied = await editor.request.post(canvasPath, {
+      headers: { Origin: baseURL, "X-CSRF-Token": viewerToken.csrfToken },
+      data: { nodes: [], edges: [], baseRevision: canvas.revision },
+    });
+    expect(denied.status()).toBe(403);
+    await page.reload();
+    await expect(page.locator(".react-flow__node")).toHaveCount(2);
+  } finally {
+    await editorContext.close();
+  }
+});

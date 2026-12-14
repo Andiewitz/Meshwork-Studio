@@ -251,7 +251,7 @@ jobs:
           cat "$RUNNER_TEMP/identity.log"
           exit 1
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- --grep "@smoke|@authenticated"
+      - run: E2E_AUTH_LOG="$RUNNER_TEMP/identity.log" npm run test:e2e -- --grep "@smoke|@authenticated"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
