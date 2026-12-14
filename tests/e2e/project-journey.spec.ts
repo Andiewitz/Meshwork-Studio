@@ -107,12 +107,33 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     await page.getByRole("button", { name: "Add sticky note" }).click();
     await ownerSave;
     await expect(page.locator(".react-flow__node")).toHaveCount(1);
+    await page.locator(".react-flow__node").first().click();
+    await page.keyboard.press("Control+d");
+    await expect(page.locator(".react-flow__node")).toHaveCount(2);
+    await page.keyboard.press("Control+z");
+    await expect(page.locator(".react-flow__node")).toHaveCount(1);
+    await page.keyboard.press("Control+s");
     await expect(
       page.getByRole("status", { name: "All changes saved" }),
     ).toBeVisible({
       timeout: 15000,
     });
     await page.reload();
+    await expect(page.locator(".react-flow__node")).toHaveCount(1);
+    let deleteRequests = 0;
+    page.on("request", (request) => {
+      if (
+        request.method() === "DELETE" &&
+        /\/api\/v1\/workspaces\/[^/]+$/.test(new URL(request.url()).pathname)
+      )
+        deleteRequests++;
+    });
+    await page.getByRole("button", { name: "Project menu" }).click();
+    await page.getByRole("button", { name: "Delete Project" }).click();
+    const deleteDialog = page.getByRole("alertdialog");
+    await expect(deleteDialog).toContainText(title);
+    await deleteDialog.getByRole("button", { name: "Cancel" }).click();
+    expect(deleteRequests).toBe(0);
     await expect(page.locator(".react-flow__node")).toHaveCount(1);
     await page.getByRole("button", { name: "Share project" }).click();
     await page.getByLabel("Email address").fill(editorEmail);
@@ -122,6 +143,11 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     await editor.goto(projectURL);
     await editor.getByRole("button", { name: "Essential only" }).click();
     await expect(editor.locator(".react-flow__node")).toHaveCount(1);
+    await editor.getByRole("button", { name: "Project menu" }).click();
+    await expect(
+      editor.getByRole("button", { name: "Duplicate Project" }),
+    ).toHaveCount(0);
+    await editor.keyboard.press("Escape");
     const editorSave = editor.waitForResponse(
       (response) =>
         response.request().method() === "POST" &&
