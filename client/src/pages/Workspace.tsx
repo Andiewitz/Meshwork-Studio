@@ -79,7 +79,7 @@ import { CanvasRecoveryNotice } from "@/features/workspace/components/CanvasReco
 import { ConnectionReviewDialog } from "@/features/workspace/components/ConnectionReviewDialog";
 import { DiagramStarterChooser } from "@/features/workspace/components/DiagramStarterChooser";
 import { WorkspaceHeader } from "@/features/workspace/components/WorkspaceHeader";
-import { WorkspaceLeftSidebar } from "@/features/workspace/components/WorkspaceLeftSidebar";
+import { WorkspaceChatOverlay } from "@/features/workspace/components/WorkspaceChatOverlay";
 import { WorkspacePropertiesPane } from "@/features/workspace/components/WorkspacePropertiesPane";
 import { WorkspaceSettingsDialog } from "@/features/workspace/components/WorkspaceSettingsDialog";
 import { WorkspaceToolbar } from "@/features/workspace/components/WorkspaceToolbar";
@@ -1186,60 +1186,25 @@ function WorkspaceView() {
             data-lod={boardDetail}
             style={{ cursor: drawingMode === "pan" ? "grab" : undefined }}
           >
-            <div
-              id="workspace-ai-chat"
-              aria-hidden={!isSidebarOpen || !canEdit}
-              className={`workspace-chat-overlay absolute left-0 z-50 max-w-[calc(100%-16px)] transition-[width] duration-200 ease-out motion-reduce:transition-none ${isChatCollapsed ? "top-[56px]" : "top-[56px] bottom-0"} ${isSidebarOpen && canEdit ? "" : "hidden"}`}
-              style={{
-                width: isChatCollapsed ? 160 : isChatExpanded ? 720 : 395,
-              }}
-            >
-              {isChatCollapsed && (
-                <button
-                  ref={collapsedChatRef}
-                  type="button"
-                  className="assistant-minimized"
-                  aria-label="Open AI chat"
-                  onClick={() => {
-                    setIsChatCollapsed(false);
-                    requestAnimationFrame(() =>
-                      document
-                        .querySelector<HTMLTextAreaElement>(
-                          '#workspace-ai-chat textarea[aria-label="Message Jenkos"]',
-                        )
-                        ?.focus(),
-                    );
-                  }}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="assistant-minimized-dot"
-                  />
-                  Jenkos{" "}
-                  <span className="assistant-minimized-action">Open</span>
-                </button>
-              )}
-              <div className={isChatCollapsed ? "hidden" : "h-full"}>
-                <WorkspaceLeftSidebar
-                  isOpen={isSidebarOpen && canEdit && !isChatCollapsed}
-                  onClose={() => setIsSidebarOpen(false)}
-                  onCollapse={() => setIsChatCollapsed(true)}
-                  expanded={isChatExpanded}
-                  onToggleExpand={() =>
-                    setIsChatExpanded((expanded) => !expanded)
-                  }
-                  workspaceId={workspaceId}
-                  planDisabled={!canEdit || draftConflict}
-                  onBeforePlanApply={takeSnapshot}
-                  onPlanApplied={(result, oldNodes, oldEdges) =>
-                    broadcastSnapshotChange(
-                      { nodes: oldNodes, edges: oldEdges },
-                      result,
-                    )
-                  }
-                />
-              </div>
-            </div>
+            <WorkspaceChatOverlay
+              visible={isSidebarOpen && canEdit}
+              collapsed={isChatCollapsed}
+              expanded={isChatExpanded}
+              collapsedRef={collapsedChatRef}
+              onClose={() => setIsSidebarOpen(false)}
+              onCollapse={() => setIsChatCollapsed(true)}
+              onExpand={() => setIsChatCollapsed(false)}
+              onToggleWidth={() => setIsChatExpanded((expanded) => !expanded)}
+              workspaceId={workspaceId}
+              planDisabled={!canEdit || draftConflict}
+              onBeforePlanApply={takeSnapshot}
+              onPlanApplied={(result, oldNodes, oldEdges) =>
+                broadcastSnapshotChange(
+                  { nodes: oldNodes, edges: oldEdges },
+                  result,
+                )
+              }
+            />
             {roleError && (
               <div
                 role="alert"
