@@ -178,16 +178,11 @@ export function registerWorkspaceRoutes(
   );
 
   // Direct collaborator grants are managed only by the workspace owner.
-  const collaboratorInput = z.object({
-    email: z.string().trim().email().max(320),
-    permission: z.enum(["view", "edit"]),
-  });
-  const permissionInput = z.object({ permission: z.enum(["view", "edit"]) });
   const ownerWorkspace = async (req: Request) => {
     const workspace = await workspaceStorage.getWorkspace(getParamId(req));
     return workspace?.userId === getUserId(req) ? workspace : undefined;
   };
-  app.get("/api/v1/workspaces/:id/role", isAuthenticated, async (req, res) => {
+  app.get(api.workspaces.role.path, isAuthenticated, async (req, res) => {
     try {
       const id = getParamId(req);
       const workspace = await workspaceStorage.getWorkspace(id);
@@ -211,7 +206,7 @@ export function registerWorkspaceRoutes(
     }
   });
   app.get(
-    "/api/v1/workspaces/:id/collaborators",
+    api.workspaces.collaborators.path,
     isAuthenticated,
     async (req, res) => {
       if (!(await ownerWorkspace(req)))
@@ -240,13 +235,13 @@ export function registerWorkspaceRoutes(
     },
   );
   app.post(
-    "/api/v1/workspaces/:id/collaborators",
+    api.workspaces.addCollaborator.path,
     csrfProtect,
     isAuthenticated,
     async (req, res) => {
       if (!(await ownerWorkspace(req)))
         return fail(req, res, "FORBIDDEN", "Forbidden");
-      const parsed = collaboratorInput.safeParse(req.body);
+      const parsed = api.workspaces.addCollaborator.input.safeParse(req.body);
       if (!parsed.success)
         return fail(req, res, "VALIDATION_FAILED", "Invalid collaborator");
       const { user } = await lookupCollaboratorIdentity(parsed.data.email, {
@@ -273,13 +268,15 @@ export function registerWorkspaceRoutes(
     },
   );
   app.patch(
-    "/api/v1/workspaces/:id/collaborators/:userId",
+    api.workspaces.updateCollaborator.path,
     csrfProtect,
     isAuthenticated,
     async (req, res) => {
       if (!(await ownerWorkspace(req)))
         return fail(req, res, "FORBIDDEN", "Forbidden");
-      const parsed = permissionInput.safeParse(req.body);
+      const parsed = api.workspaces.updateCollaborator.input.safeParse(
+        req.body,
+      );
       if (!parsed.success)
         return fail(req, res, "VALIDATION_FAILED", "Invalid permission");
       const target = getParamId(req, "userId");
@@ -300,7 +297,7 @@ export function registerWorkspaceRoutes(
     },
   );
   app.delete(
-    "/api/v1/workspaces/:id/collaborators/:userId",
+    api.workspaces.removeCollaborator.path,
     csrfProtect,
     isAuthenticated,
     async (req, res) => {

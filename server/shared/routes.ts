@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { insertWorkspaceSchema } from "./schema";
-import { workspaceTitleSchema } from "./schema/workspace-contract";
+import {
+  workspaceTitleSchema,
+  addWorkspaceCollaboratorSchema,
+  updateWorkspaceCollaboratorPermissionSchema,
+  workspaceCollaboratorPermissionSchema,
+} from "./schema/workspace-contract";
 import { canvasSyncSchema } from "./canvas";
 import type { Collection, Workspace } from "./schema";
 
@@ -25,8 +30,43 @@ export const errorSchemas = {
   forbidden: errorEnvelope,
 };
 
+const collaboratorProfile = z.object({
+  id: z.string(),
+  email: z.string(),
+  name: z.string(),
+  profileImageUrl: z.string().nullable(),
+});
+const collaborator = z.object({
+  userId: z.string(),
+  permission: workspaceCollaboratorPermissionSchema,
+  profile: collaboratorProfile.nullable(),
+});
+
 export const api = {
   workspaces: {
+    role: {
+      method: "GET" as const,
+      path: "/api/v1/workspaces/:id/role" as const,
+    },
+    collaborators: {
+      method: "GET" as const,
+      path: "/api/v1/workspaces/:id/collaborators" as const,
+      responses: { 200: z.object({ collaborators: z.array(collaborator) }) },
+    },
+    addCollaborator: {
+      method: "POST" as const,
+      path: "/api/v1/workspaces/:id/collaborators" as const,
+      input: addWorkspaceCollaboratorSchema,
+    },
+    updateCollaborator: {
+      method: "PATCH" as const,
+      path: "/api/v1/workspaces/:id/collaborators/:userId" as const,
+      input: updateWorkspaceCollaboratorPermissionSchema,
+    },
+    removeCollaborator: {
+      method: "DELETE" as const,
+      path: "/api/v1/workspaces/:id/collaborators/:userId" as const,
+    },
     list: {
       method: "GET" as const,
       path: "/api/v1/workspaces" as const,

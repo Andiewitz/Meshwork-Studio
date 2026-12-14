@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, buildUrl } from "@shared/routes";
+import type { WorkspaceCollaboratorPermission } from "@shared/schema/workspace-contract";
 import { secureFetch } from "@/lib/secure-fetch";
 
-export type CollaboratorPermission = "view" | "edit";
+export type CollaboratorPermission = WorkspaceCollaboratorPermission;
 export interface Collaborator {
   userId: string;
   permission: CollaboratorPermission;
@@ -31,7 +33,9 @@ async function request(path: string, init?: RequestInit) {
 export function useCollaborators(workspaceId: string, enabled: boolean) {
   const queryClient = useQueryClient();
   const key = ["workspace-collaborators", workspaceId];
-  const path = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/collaborators`;
+  const path = buildUrl(api.workspaces.collaborators.path, {
+    id: encodeURIComponent(workspaceId),
+  });
   const query = useQuery<{ collaborators: Collaborator[] }>({
     queryKey: key,
     enabled: enabled && Boolean(workspaceId),

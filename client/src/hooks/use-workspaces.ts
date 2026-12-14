@@ -282,7 +282,11 @@ export function useWorkspaceRole(workspaceId: string | null | undefined) {
     queryKey: ["workspace-role", workspaceId],
     queryFn: async () => {
       const res = await secureFetch(
-        getApiUrl(`/api/v1/workspaces/${workspaceId}/role`),
+        getApiUrl(
+          buildUrl(api.workspaces.role.path, {
+            id: encodeURIComponent(workspaceId!),
+          }),
+        ),
         { credentials: "include" },
       );
       if (!res.ok) throw new Error("Could not load workspace access");

@@ -53,6 +53,12 @@ export type WorkspaceCollaboratorPermission = z.infer<
 export const workspaceAccessSchema = z.enum(["owner", "edit", "view", "none"]);
 export type WorkspaceAccess = z.infer<typeof workspaceAccessSchema>;
 
+/** Public input resolves an existing verified account by email. */
+export const addWorkspaceCollaboratorSchema = z.object({
+  email: z.string().trim().email().max(320),
+  permission: workspaceCollaboratorPermissionSchema,
+});
+
 /**
  * Storage-level collaborator grant. Public routes intentionally do not use
  * this contract yet: they will resolve an account email through the auth
