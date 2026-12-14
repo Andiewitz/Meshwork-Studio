@@ -92,7 +92,7 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     await page.getByRole("button", { name: "Essential only" }).click();
     const projectURL = page.url();
     const blank = page.getByRole("button", { name: "Start blank" });
-    if (await blank.isVisible()) await blank.click();
+    await blank.click();
     await expect(
       page.getByRole("region", { name: "Notifications (F8)" }).locator("ol"),
     ).toHaveCSS("pointer-events", "none");

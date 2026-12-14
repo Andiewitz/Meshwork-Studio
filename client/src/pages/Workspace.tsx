@@ -1759,7 +1759,7 @@ function WorkspaceView() {
                 preset={connectionPreset}
                 setPreset={setConnectionPreset}
                 dark={workspaceTheme === "dark"}
-                canEdit={canEdit}
+                canEdit={canEdit && starterReadyWorkspaceId === workspaceId}
                 onUpdateSelected={updateSelectedConnections}
                 fitView={fitView}
                 onAddNote={() => {
