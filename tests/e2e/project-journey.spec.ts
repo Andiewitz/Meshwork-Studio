@@ -101,11 +101,12 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
         response.request().method() === "POST" &&
         /\/api\/v1\/workspaces\/[^/]+\/canvas$/.test(
           new URL(response.url()).pathname,
-        ) &&
-        response.status() === 200,
+        ),
+      { timeout: 15000 },
     );
     await page.getByRole("button", { name: "Add sticky note" }).click();
-    await ownerSave;
+    const ownerSaveResponse = await ownerSave;
+    expect(ownerSaveResponse.status(), await ownerSaveResponse.text()).toBe(200);
     await expect(page.locator(".react-flow__node")).toHaveCount(1);
     await page.locator(".react-flow__node").first().click();
     await page.getByRole("button", { name: "Style Customization" }).click();
