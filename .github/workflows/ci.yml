@@ -161,9 +161,11 @@ jobs:
           node --import tsx tests/recovery/drill.ts 2>&1 | tee "$RUNNER_TEMP/restore-drill.log"
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
-            tail -40 "$RUNNER_TEMP/restore-drill.log" | while IFS= read -r line; do
-              echo "::error::${line//%/%25}"
-            done
+            message=$(tail -60 "$RUNNER_TEMP/restore-drill.log")
+            message=${message//%/%25}
+            message=${message//$'\n'/%0A}
+            message=${message//$'\r'/%0D}
+            echo "::error::$message"
           fi
           exit "$status"
       - run: npm run test:client
