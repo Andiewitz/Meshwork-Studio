@@ -1,21 +1,14 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { type WorkspaceRole } from "@shared/permissions";
 import { api, buildUrl } from "@shared/routes";
+import type { Workspace } from "@shared/schema";
 import {
   type InsertWorkspace,
   type UpdateWorkspaceRequest,
 } from "@shared/schema";
-import { secureFetch } from "../lib/secure-fetch";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../lib/error-utils";
+import { secureFetch } from "../lib/secure-fetch";
 import { useAuth } from "./use-auth";
-import {
-  type WorkspaceRole,
-  canDelete,
-  canManage,
-  canEdit,
-  canView,
-  rank,
-} from "@shared/permissions";
-import type { Workspace } from "@shared/schema";
 
 const rawApiUrl = (import.meta.env.VITE_API_URL as string) || "";
 const API_BASE_URL = rawApiUrl.includes("railway") ? "" : rawApiUrl;
@@ -275,12 +268,12 @@ export function useRetryCanvasCopy() {
 
 // Hook to fetch user's role for a workspace
 export {
-  type WorkspaceRole,
   canDelete,
-  canManage,
   canEdit,
+  canManage,
   canView,
   rank,
+  type WorkspaceRole,
 } from "@shared/permissions";
 
 export function useWorkspaceRole(workspaceId: string | null | undefined) {

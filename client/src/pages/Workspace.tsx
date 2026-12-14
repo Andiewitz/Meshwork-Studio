@@ -1,280 +1,140 @@
-import "@/workspace-theme.css";
 import { useTheme } from "@/components/ThemeProvider";
+import { DefaultLoading } from "@/components/loading-states";
+import { ActionSearchBar } from "@/components/ui/action-searchbar";
+import { ErrorState } from "@/components/ui/error-state";
+import "@/workspace-theme.css";
+import {
+  ConnectionMode,
+  Controls,
+  MiniMap,
+  ReactFlow,
+  ReactFlowProvider,
+  SelectionMode,
+  applyEdgeChanges,
+  applyNodeChanges,
+  useReactFlow,
+  useViewport,
+  type Edge,
+  type EdgeChange,
+  type Node,
+  type NodeChange,
+} from "@xyflow/react";
+import { AnimatePresence, motion } from "framer-motion";
 import React, {
   useCallback,
   useEffect,
-  useState,
-  useRef,
   useMemo,
+  useRef,
+  useState,
 } from "react";
 import { Helmet } from "react-helmet-async";
-import { nanoid } from "nanoid";
-import { motion, AnimatePresence } from "framer-motion";
-import { DefaultLoading } from "@/components/loading-states";
-import { ErrorState } from "@/components/ui/error-state";
-import { ActionSearchBar } from "@/components/ui/action-searchbar";
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@/components/ui/resizable";
-import {
-  ReactFlow,
-  MiniMap,
-  Controls,
-  useNodesState,
-  useEdgesState,
-  type Node,
-  type Edge,
-  type Connection,
-  type NodeChange,
-  type EdgeChange,
-  Panel,
-  useReactFlow,
-  ConnectionMode,
-  SelectionMode,
-  ReactFlowProvider,
-  useViewport,
-  applyNodeChanges,
-  applyEdgeChanges,
-} from "@xyflow/react";
 
-import "@xyflow/react/dist/style.css";
 import { DeleteProjectDialog } from "@/features/workspace/components/DeleteProjectDialog";
-import { useWorkspaceActions } from "@/hooks/use-workspace-actions";
-import {
-  useCanvas,
-  saveCanvasToLocalCache,
-  getCanvasFromLocalCache,
-  clearCanvasLocalCache,
-} from "@/hooks/use-canvas";
-import { planCanvasSave } from "@/lib/canvas-delta";
-import { canvasChangeMessages } from "@/features/workspace/utils/canvasChangeMessages";
-import {
-  mapNodeType,
-  nodeForRendering,
-} from "@/features/workspace/utils/unknownNode";
 import { edgeTypes } from "@/features/workspace/edges/SketchEdge";
+import { canvasChangeMessages } from "@/features/workspace/utils/canvasChangeMessages";
+import { nodeForRendering } from "@/features/workspace/utils/unknownNode";
+import { useAuth } from "@/hooks/use-auth";
+import {
+  clearCanvasLocalCache,
+  getCanvasFromLocalCache,
+  saveCanvasToLocalCache,
+  useCanvas,
+} from "@/hooks/use-canvas";
+import { useToast } from "@/hooks/use-toast";
+import { useWorkspaceActions } from "@/hooks/use-workspace-actions";
+import { useWorkspace, useWorkspaceRole } from "@/hooks/use-workspaces";
+import { planCanvasSave } from "@/lib/canvas-delta";
+import { formatUserErrorMessage } from "@/lib/error-utils";
 import { boardLod } from "@/lib/sketch/lod";
 import {
   handleSketchinessStorage,
   useSketchiness,
 } from "@/lib/sketch/sketchSettings";
-import { useWorkspace, useWorkspaceRole } from "@/hooks/use-workspaces";
+import {
+  ArrowsRightLeftIcon as AlignHorizontalJustifyCenter,
+  ArrowsUpDownIcon as AlignVerticalJustifyCenter,
+  MinusIcon as Circle,
+  DocumentDuplicateIcon as Copy,
+  PencilSquareIcon as Edit2,
+  Squares2X2Icon as Grid,
+  TrashIcon as Trash2,
+  HashtagIcon as Type,
+} from "@heroicons/react/24/outline";
 import {
   canDelete as canDeleteWorkspace,
   canEdit as canEditWorkspace,
   canManage as canManageWorkspace,
-  isOwner,
 } from "@shared/permissions";
-import { useParams, Link, useLocation } from "wouter";
-import {
-  ArrowDownTrayIcon as Download,
-  DocumentCheckIcon as Save,
-  PlayIcon as Play,
-  ChevronLeftIcon as ChevronLeft,
-  Squares2X2Icon as LayersIcon,
-  CursorArrowRaysIcon as MousePointer2,
-  StopIcon as Square,
-  HashtagIcon as Type,
-  PencilIcon as Pencil,
-  ShareIcon as Share2,
-  Cog6ToothIcon as Settings,
-  QuestionMarkCircleIcon as HelpCircle,
-  ServerIcon as Server,
-  CircleStackIcon as Database,
-  CpuChipIcon as Cpu,
-  GlobeAltIcon as Globe,
-  ChatBubbleLeftRightIcon as MessageSquare,
-  CircleStackIcon as HardDrive,
-  BoltIcon as Zap,
-  PlusIcon as Plus,
-  CubeIcon as Box,
-  TrashIcon as Trash2,
-  DocumentDuplicateIcon as Copy,
-  PencilSquareIcon as Edit2,
-  Squares2X2Icon as Grid,
-  ComputerDesktopIcon as Monitor,
-  CloudIcon as Cloud,
-  CodeBracketIcon as GitBranch,
-  ShieldCheckIcon as Shield,
-  LockClosedIcon as Lock,
-  KeyIcon as Key,
-  ChartBarIcon as Activity,
-  ChartBarIcon as BarChart3,
-  ChartPieIcon as PieChart,
-  CreditCardIcon as CreditCard,
-  ChatBubbleLeftIcon as MessageCircle,
-  ShoppingCartIcon as ShoppingCart,
-  PlayCircleIcon as PlayCircle,
-  CommandLineIcon as Terminal,
-  Squares2X2Icon as Layers,
-  Squares2X2Icon as Layout,
-  BriefcaseIcon as Briefcase,
-  MagnifyingGlassIcon as Search,
-  UserIcon,
-  ArrowsPointingOutIcon as Maximize,
-  ChevronDownIcon as ChevronDown,
-  ChevronRightIcon as ChevronRight,
-  MinusIcon as Minus,
-  MinusIcon as Circle,
-  ArrowsUpDownIcon as AlignVerticalJustifyCenter,
-  ArrowsRightLeftIcon as AlignHorizontalJustifyCenter,
-  ArrowPathIcon as RotateCw,
-  SparklesIcon as Spline,
-  ArrowUpRightIcon as ArrowUpRight,
-  MapPinIcon as Milestone,
-  ArrowRightIcon as ArrowRight,
-  CheckCircleIcon as CheckCircle2,
-  CloudArrowUpIcon as CloudUpload,
-  ExclamationTriangleIcon as AlertCircle,
-  CubeIcon as Package,
-  Bars3Icon as GripVertical,
-  HandRaisedIcon as Hand,
-  ArrowUturnLeftIcon as Undo2,
-  ArrowUturnRightIcon as Redo2,
-  Bars3Icon as Menu,
-  ArrowRightStartOnRectangleIcon as LogOut,
-  ShieldCheckIcon,
-  EyeIcon as Eye,
-  PencilIcon as Pen,
-  SparklesIcon as Crown,
-  UserGroupIcon as Users,
-  ChevronUpIcon as ChevronUp,
-  PhotoIcon as Image,
-  ArrowDownTrayIcon as FileDown,
-  ArrowUpTrayIcon as FileUp,
-  DocumentTextIcon as FileJson,
-  LinkIcon as Link2,
-  ArrowsPointingOutIcon as Maximize2,
-  ArrowsPointingInIcon as Minimize2,
-  CommandLineIcon as Keyboard,
-  ViewColumnsIcon as PanelLeftOpen,
-  ShieldCheckIcon as ShieldCheck,
-} from "@heroicons/react/24/outline";
-import { useToast } from "@/hooks/use-toast";
-import { formatUserErrorMessage } from "@/lib/error-utils";
-import { useAuth } from "@/hooks/use-auth";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import "@xyflow/react/dist/style.css";
+import { useParams } from "wouter";
 
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  SparklesIcon as Sparkles,
-  TagIcon as LucideTag,
-  XMarkIcon as X,
-} from "@heroicons/react/24/outline";
-import { SystemNode, nodeBrands } from "@/components/canvas/nodes/SystemNode";
-import {
-  prepareLegacyNodeForEdit,
-  legacyFallbackBrand,
-} from "@/components/canvas/nodes/legacyNodeAppearance";
-import {
-  createConnections,
-  type ConnectionPreset,
-} from "@/features/workspace/utils/connectionStyles";
 import { nodeAccessibleLabel } from "@/components/canvas/nodes/nodePresentation";
+import { type ConnectionPreset } from "@/features/workspace/utils/connectionStyles";
 
+import { CollaboratorCursors } from "@/components/canvas/CollaboratorCursors";
 import {
-  nodeTypes,
-  nodeTypesList,
-  searchNodeCatalog,
-  trackNodeUsage,
-  EXPANDABLE_TYPES,
-  NODE_DESCRIPTIONS,
-} from "@/features/workspace/utils/nodeTypes";
+  CanvasLayoutDialog,
+  layoutFingerprint,
+} from "@/features/workspace/components/CanvasLayoutDialog";
+import { CanvasNavigation } from "@/features/workspace/components/CanvasNavigation";
+import { CanvasRecoveryNotice } from "@/features/workspace/components/CanvasRecoveryNotice";
+import { ConnectionReviewDialog } from "@/features/workspace/components/ConnectionReviewDialog";
+import { DiagramStarterChooser } from "@/features/workspace/components/DiagramStarterChooser";
+import { WorkspaceHeader } from "@/features/workspace/components/WorkspaceHeader";
+import { WorkspaceLeftSidebar } from "@/features/workspace/components/WorkspaceLeftSidebar";
+import { WorkspacePropertiesPane } from "@/features/workspace/components/WorkspacePropertiesPane";
+import { WorkspaceSettingsDialog } from "@/features/workspace/components/WorkspaceSettingsDialog";
+import { WorkspaceToolbar } from "@/features/workspace/components/WorkspaceToolbar";
 import {
   registerEnterNodeHandler,
   unregisterEnterNodeHandler,
 } from "@/features/workspace/utils/canvasEvents";
 import {
-  CONTAINER_TYPES,
-  NODE_SIZES,
-  VALID_TYPES,
-} from "@/features/workspace/utils/nodeRegistry";
+  calculateContainment,
+  calculateGlobalPosition,
+} from "@/features/workspace/utils/containment";
+import {
+  DIAGRAM_CONTEXTS,
+  STARTER_RECOMMENDATIONS,
+  canApplyDiagramStarter,
+  createDiagramStarter,
+  type DiagramContext,
+  type DiagramStarter,
+} from "@/features/workspace/utils/diagramStarters";
 import {
   getNodeDimensions,
   normalizeNodeDimensions,
   withNodeDimensions,
 } from "@/features/workspace/utils/nodeGeometry";
+import {
+  nodeTypes,
+  nodeTypesList,
+  searchNodeCatalog,
+} from "@/features/workspace/utils/nodeTypes";
 import { generateTemplate } from "@/features/workspace/utils/templates";
-import { PropertiesSidebar } from "@/features/workspace/components/PropertiesSidebar";
-import { WorkspaceHeader } from "@/features/workspace/components/WorkspaceHeader";
-import { CanvasNavigation } from "@/features/workspace/components/CanvasNavigation";
-import {
-  CanvasLayoutDialog,
-  layoutFingerprint,
-} from "@/features/workspace/components/CanvasLayoutDialog";
-import { WorkspaceLeftSidebar } from "@/features/workspace/components/WorkspaceLeftSidebar";
-import { CanvasRecoveryNotice } from "@/features/workspace/components/CanvasRecoveryNotice";
-import { ConnectionReviewDialog } from "@/features/workspace/components/ConnectionReviewDialog";
-import { DiagramStarterChooser } from "@/features/workspace/components/DiagramStarterChooser";
-import {
-  canApplyDiagramStarter,
-  createDiagramStarter,
-  DIAGRAM_CONTEXTS,
-  STARTER_RECOMMENDATIONS,
-  type DiagramContext,
-  type DiagramStarter,
-} from "@/features/workspace/utils/diagramStarters";
-import { WorkspaceToolbar } from "@/features/workspace/components/WorkspaceToolbar";
-import {
-  calculateContainment,
-  calculateGlobalPosition,
-  duplicateCanvasSubtrees,
-  expandNodeSubtreeIds,
-  orderNodesByHierarchy,
-} from "@/features/workspace/utils/containment";
-import { usePresence } from "@/hooks/use-presence";
-import {
-  CollaboratorCursors,
-  PresenceIndicator,
-} from "@/components/canvas/CollaboratorCursors";
+import { useCanvasEdgeEdits } from "@/hooks/use-canvas-edge-edits";
+import { useCanvasExport } from "@/hooks/use-canvas-export";
 import {
   useCanvasHistory,
   type CanvasSnapshot,
 } from "@/hooks/use-canvas-history";
+import { useCanvasNodeEdits } from "@/hooks/use-canvas-node-edits";
+import { useCanvasPersistence } from "@/hooks/use-canvas-persistence";
 import {
   useCanvasSaveState,
   type CanvasSaveState,
 } from "@/hooks/use-canvas-save-state";
-import { useCanvasPersistence } from "@/hooks/use-canvas-persistence";
 import { useDiagramStarter } from "@/hooks/use-diagram-starter";
 import { useNestedCanvas } from "@/hooks/use-nested-canvas";
-import { useCanvasNodeEdits } from "@/hooks/use-canvas-node-edits";
-import { useCanvasEdgeEdits } from "@/hooks/use-canvas-edge-edits";
-import { WorkspaceSettingsDialog } from "@/features/workspace/components/WorkspaceSettingsDialog";
-import { WorkspacePropertiesPane } from "@/features/workspace/components/WorkspacePropertiesPane";
-import { useCanvasExport } from "@/hooks/use-canvas-export";
-import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
+import { usePresence } from "@/hooks/use-presence";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
 import { useWorkspaceSettingsForm } from "@/hooks/use-workspace-settings-form";
+import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 
 import {
-  EDGE_TYPES,
-  EDGE_TYPE_LABELS,
-  EDGE_STYLES,
-  BG_VARIANTS,
-  BG_VARIANT_LABELS,
-  GRID_SIZE_MIN,
-  GRID_SIZE_MAX,
-  type EdgeType,
-  type EdgeStyle,
   type BgVariant,
-  toBackgroundVariant,
+  type EdgeStyle,
+  type EdgeType,
 } from "@/features/workspace/utils/canvasSettings";
 import {
   materializeRootCanvas,

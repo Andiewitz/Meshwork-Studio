@@ -1,44 +1,15 @@
-import React, { useState, useRef } from "react";
-import { Link } from "wouter";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { CollaboratorsDialog } from "./CollaboratorsDialog";
-import { WorkspaceMembers } from "./WorkspaceMembers";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ShareIcon,
-  ArrowDownTrayIcon,
-  ArrowUpTrayIcon,
-  DocumentDuplicateIcon,
-  PencilSquareIcon,
-  TrashIcon,
-  Cog6ToothIcon,
-  PhotoIcon,
-  DocumentTextIcon,
-  Squares2X2Icon,
-  CheckCircleIcon,
-  ArrowPathIcon,
-  ArrowUturnLeftIcon,
-  ArrowUturnRightIcon,
-  Bars3Icon,
-  CommandLineIcon,
-  SunIcon,
-  MoonIcon,
-  MagnifyingGlassIcon,
-  ClipboardDocumentCheckIcon,
-} from "@heroicons/react/24/outline";
-import { LuPanelLeft } from "react-icons/lu";
 import {
   SegmentedControl,
   SketchSlider,
@@ -47,12 +18,40 @@ import {
 import {
   BG_VARIANTS,
   BG_VARIANT_LABELS,
-  GRID_SIZE_MIN,
   GRID_SIZE_MAX,
-  type EdgeType,
-  type EdgeStyle,
+  GRID_SIZE_MIN,
   type BgVariant,
+  type EdgeStyle,
+  type EdgeType,
 } from "@/features/workspace/utils/canvasSettings";
+import {
+  ArrowPathIcon,
+  ArrowUpTrayIcon,
+  ArrowUturnLeftIcon,
+  ArrowUturnRightIcon,
+  Bars3Icon,
+  CheckCircleIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ClipboardDocumentCheckIcon,
+  Cog6ToothIcon,
+  CommandLineIcon,
+  DocumentDuplicateIcon,
+  DocumentTextIcon,
+  MagnifyingGlassIcon,
+  MoonIcon,
+  PencilSquareIcon,
+  PhotoIcon,
+  ShareIcon,
+  Squares2X2Icon,
+  SunIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
+import React, { useRef, useState } from "react";
+import { LuPanelLeft } from "react-icons/lu";
+import { Link } from "wouter";
+import { CollaboratorsDialog } from "./CollaboratorsDialog";
+import { WorkspaceMembers } from "./WorkspaceMembers";
 
 export interface WorkspaceHeaderProps {
   theme: "dark" | "light";
