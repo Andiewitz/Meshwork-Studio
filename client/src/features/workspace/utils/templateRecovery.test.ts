@@ -23,6 +23,14 @@ describe("template recovery", () => {
     expect(readPendingTemplate("owner")).toEqual(pending);
     expect(() => readPendingTemplate("other")).toThrow("another account");
   });
+  it("retains an ambiguous project-creation attempt across reloads", () => {
+    writePendingTemplate({
+      template: pending.template,
+      userId: "owner",
+      creationStarted: true,
+    });
+    expect(readPendingTemplate("owner")?.creationStarted).toBe(true);
+  });
   it("keeps recovery state after a failed canvas write and retries the same project", async () => {
     writePendingTemplate(pending);
     vi.mocked(secureFetch)

@@ -7,6 +7,7 @@ export interface PendingTemplate {
   template: TemplateDefinition;
   userId: string;
   projectId?: string;
+  creationStarted?: boolean;
 }
 
 export function readPendingTemplate(userId: string): PendingTemplate | null {
@@ -33,6 +34,7 @@ export function readPendingTemplate(userId: string): PendingTemplate | null {
     ...(typeof record.projectId === "string"
       ? { projectId: record.projectId }
       : {}),
+    ...(record.creationStarted === true ? { creationStarted: true } : {}),
   };
 }
 

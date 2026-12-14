@@ -56,6 +56,12 @@ export default function Home() {
       // Claim legacy, unowned pending templates before making any requests.
       writePendingTemplate(pending);
       if (!pending.projectId) {
+        if (pending.creationStarted)
+          throw new Error(
+            "Project creation may have completed. Check your project list before discarding this template and trying again.",
+          );
+        pending = { ...pending, creationStarted: true };
+        writePendingTemplate(pending);
         const ws = await createWorkspace.mutateAsync({
           title: pending.template.title,
           description: pending.template.description,
