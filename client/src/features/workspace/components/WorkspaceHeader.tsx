@@ -348,7 +348,7 @@ export function WorkspaceHeader({
                 </button>
               )}
 
-              {canEdit && (
+              {canDelete && (
                 <button
                   onClick={() => {
                     setProjectMenuOpen(false);
@@ -360,7 +360,6 @@ export function WorkspaceHeader({
                     <DocumentDuplicateIcon className="w-3.5 h-3.5 ws-muted" />
                     Duplicate Project
                   </span>
-                  <span className="text-[10px] font-mono ws-dim">⌘D</span>
                 </button>
               )}
 
