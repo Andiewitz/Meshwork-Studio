@@ -73,6 +73,25 @@ afterEach(() => {
   localStorage.clear();
 });
 describe("canvas persistence", () => {
+  it("preserves the current draft and pauses saving after a connection gap", async () => {
+    const changed = { ...first, position: { x: 7, y: 9 } };
+    await act(async () => {
+      changeNodes([changed]);
+    });
+    await act(async () => {
+      saveState.markConnectionGap([], { nodes: [changed], edges: [] }, "idle");
+    });
+    expect(saveState.draftConflict).toBe(true);
+    expect(getCanvasFromLocalCache("project")?.requiresReview).toBe(true);
+    expect(getCanvasFromLocalCache("project")?.nodes[0].position).toEqual({
+      x: 7,
+      y: 9,
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(sync).not.toHaveBeenCalled();
+  });
   it("manual save cancels the pending automatic save", async () => {
     await act(async () => {
       changeNodes([{ ...first, position: { x: 8, y: 9 } }]);

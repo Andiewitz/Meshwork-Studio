@@ -39,7 +39,6 @@ import { useAuth } from "@/hooks/use-auth";
 import {
   clearCanvasLocalCache,
   getCanvasFromLocalCache,
-  saveCanvasToLocalCache,
   useCanvas,
 } from "@/features/canvas/persistence/use-canvas";
 import { useToast } from "@/hooks/use-toast";
@@ -139,10 +138,7 @@ import {
   type EdgeStyle,
   type EdgeType,
 } from "@/features/workspace/utils/canvasSettings";
-import {
-  materializeRootCanvas,
-  recoveryCanvasSnapshot,
-} from "@/features/workspace/utils/nestedCanvas";
+import { materializeRootCanvas } from "@/features/workspace/utils/nestedCanvas";
 
 function WorkspaceView() {
   const { id } = useParams<{ id?: string }>();
@@ -344,20 +340,11 @@ function WorkspaceView() {
   });
   const {
     saveStatus,
-    setSaveStatus,
     draftConflict,
-    setDraftConflict,
     draftConflictRef,
-    pendingConnectionGapRef,
-    draftBaseRevisionRef,
     lastLoadedId,
-    cancelPendingSaveRef,
-    pendingSinceRef,
     saveGenerationRef,
-    canvasRevisionRef,
-    lastSyncedCanvasRef,
     isInitialLoad,
-    reportCanvasSaveFailure,
   } = canvasSaveState;
 
   const handleRemoteNodeMove = useCallback(
@@ -437,48 +424,12 @@ function WorkspaceView() {
         variant: "destructive",
       });
     },
-    () => {
-      if (lastLoadedId.current !== workspaceId) {
-        pendingConnectionGapRef.current = true;
-        return;
-      }
-      if (draftConflictRef.current) return;
-      draftConflictRef.current = true;
-      const previousDraft = getCanvasFromLocalCache(workspaceId);
-      draftBaseRevisionRef.current =
-        canvasTransition !== "idle" && previousDraft
-          ? previousDraft.baseRevision
-          : canvasRevisionRef.current;
-      setDraftConflict(true);
-      cancelPendingSaveRef.current?.();
-      cancelPendingSaveRef.current = null;
-      pendingSinceRef.current = null;
-      const draft = recoveryCanvasSnapshot(
+    () =>
+      canvasSaveState.markConnectionGap(
         canvasStack,
         { nodes, edges },
         canvasTransition,
-        previousDraft ?? lastSyncedCanvasRef.current,
-      );
-      const cached =
-        draft !== null &&
-        saveCanvasToLocalCache(
-          workspaceId,
-          draft.nodes,
-          draft.edges,
-          ++saveGenerationRef.current,
-          draftBaseRevisionRef.current,
-          true,
-          cacheOwner,
-        );
-      setSaveStatus(cached ? "offline_saved" : "unsaved");
-      if (!cached) {
-        toast({
-          title: "Could not save a local draft",
-          description: "Export a copy before leaving or reloading this page.",
-          variant: "destructive",
-        });
-      }
-    },
+      ),
   );
   const sendNodeMove = useCallback(
     (id: string, x: number, y: number, parentId?: string | null) => {

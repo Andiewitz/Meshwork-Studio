@@ -6,7 +6,14 @@ import {
   type MutableRefObject,
 } from "react";
 import type { Edge, Node } from "@xyflow/react";
-import { saveCanvasToLocalCache } from "@/features/canvas/persistence/use-canvas";
+import {
+  getCanvasFromLocalCache,
+  saveCanvasToLocalCache,
+} from "@/features/canvas/persistence/use-canvas";
+import {
+  recoveryCanvasSnapshot,
+  type NestedCanvasLevel,
+} from "@/features/workspace/utils/nestedCanvas";
 import { useToast } from "@/hooks/use-toast";
 
 export type SaveStatus = "saved" | "saving" | "unsaved" | "offline_saved";
@@ -98,6 +105,55 @@ export function useCanvasSaveState({
     [workspaceId, toast, cacheOwner, activeWorkspaceIdRef],
   );
 
+  const markConnectionGap = useCallback(
+    (
+      stack: NestedCanvasLevel[],
+      current: { nodes: Node[]; edges: Edge[] },
+      transition: "idle" | "entering" | "exiting",
+    ) => {
+      if (lastLoadedId.current !== workspaceId) {
+        pendingConnectionGapRef.current = true;
+        return;
+      }
+      if (draftConflictRef.current) return;
+      draftConflictRef.current = true;
+      const previousDraft = getCanvasFromLocalCache(workspaceId);
+      draftBaseRevisionRef.current =
+        transition !== "idle" && previousDraft
+          ? previousDraft.baseRevision
+          : canvasRevisionRef.current;
+      setDraftConflict(true);
+      cancelPendingSaveRef.current?.();
+      cancelPendingSaveRef.current = null;
+      pendingSinceRef.current = null;
+      const draft = recoveryCanvasSnapshot(
+        stack,
+        current,
+        transition,
+        previousDraft ?? lastSyncedCanvasRef.current,
+      );
+      const cached =
+        draft !== null &&
+        saveCanvasToLocalCache(
+          workspaceId,
+          draft.nodes,
+          draft.edges,
+          ++saveGenerationRef.current,
+          draftBaseRevisionRef.current,
+          true,
+          cacheOwner,
+        );
+      setSaveStatus(cached ? "offline_saved" : "unsaved");
+      if (!cached)
+        toast({
+          title: "Could not save a local draft",
+          description: "Export a copy before leaving or reloading this page.",
+          variant: "destructive",
+        });
+    },
+    [workspaceId, cacheOwner, toast],
+  );
+
   return {
     saveStatus,
     setSaveStatus,
@@ -117,6 +173,7 @@ export function useCanvasSaveState({
     hydrationEpoch,
     setHydrationEpoch,
     reportCanvasSaveFailure,
+    markConnectionGap,
   };
 }
 
