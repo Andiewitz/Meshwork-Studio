@@ -1,12 +1,9 @@
 import { useState, useMemo, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useLocation } from "wouter";
-import {
-  useWorkspaces,
-  useDeleteWorkspace,
-  useCreateWorkspace,
-} from "@/hooks/use-workspaces";
+import { useWorkspaces, useCreateWorkspace } from "@/hooks/use-workspaces";
 import { useAuth } from "@/hooks/use-auth";
+import { useProjectDeletion } from "@/hooks/use-project-deletion";
 import { secureFetch } from "@/lib/secure-fetch";
 import { formatUserErrorMessage } from "@/lib/error-utils";
 import { WorkspaceCard } from "@/features/workspace/components/WorkspaceCard";
@@ -34,7 +31,7 @@ export default function Home() {
     isFetching: isWorkspacesFetching,
     refetch: refetchWorkspaces,
   } = useWorkspaces();
-  const deleteWorkspace = useDeleteWorkspace();
+  const { deleteProject, isDeleting } = useProjectDeletion();
   const createWorkspace = useCreateWorkspace();
 
   const [isGeneratingBlueprint, setIsGeneratingBlueprint] = useState(false);
@@ -90,7 +87,8 @@ export default function Home() {
   const isWorkspacesPage = location === "/workspaces";
 
   const handleDelete = (id: string) => {
-    deleteWorkspace.mutate(id);
+    const project = workspaces?.find((item) => item.id === id);
+    if (project) void deleteProject(id, project.title || "Untitled");
   };
 
   const firstName = user?.firstName || user?.email?.split("@")[0] || "there";
@@ -330,6 +328,7 @@ export default function Home() {
                           key={workspace.id}
                           workspace={workspace}
                           onDelete={handleDelete}
+                          isDeleting={isDeleting}
                           viewMode="grid"
                         />
                       ))}
@@ -354,6 +353,7 @@ export default function Home() {
                           key={workspace.id}
                           workspace={workspace}
                           onDelete={handleDelete}
+                          isDeleting={isDeleting}
                           viewMode="list"
                         />
                       ))}

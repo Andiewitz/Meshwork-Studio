@@ -1,11 +1,11 @@
 import { useCallback } from "react";
 import { useLocation } from "wouter";
 import {
-  useDeleteWorkspace,
   useDuplicateWorkspace,
   useUpdateWorkspace,
 } from "@/hooks/use-workspaces";
 import { useToast } from "./use-toast";
+import { useProjectDeletion } from "./use-project-deletion";
 
 interface WorkspaceActionsOptions {
   workspaceId: string;
@@ -26,7 +26,7 @@ export function useWorkspaceActions({
 }: WorkspaceActionsOptions) {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
-  const deleteWorkspace = useDeleteWorkspace();
+  const { deleteProject } = useProjectDeletion();
   const updateWorkspace = useUpdateWorkspace();
   const duplicateWorkspace = useDuplicateWorkspace();
 
@@ -45,15 +45,10 @@ export function useWorkspaceActions({
   }, [workspaceId, title, duplicateWorkspace, toast]);
 
   /** Asks first, then deletes and returns to the project list. */
-  const handleDeleteWorkspace = useCallback(() => {
-    if (!confirm("Delete this project?")) return;
-    deleteWorkspace.mutate(workspaceId, {
-      onSuccess: () => {
-        toast({ title: "Deleted" });
-        setLocation("/home");
-      },
-    });
-  }, [workspaceId, deleteWorkspace, toast, setLocation]);
+  const handleDeleteWorkspace = useCallback(async () => {
+    if (await deleteProject(workspaceId, title || "Untitled"))
+      setLocation("/home");
+  }, [workspaceId, title, deleteProject, setLocation]);
 
   const handleRename = useCallback(
     (newTitle: string) => {
