@@ -108,6 +108,16 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     await ownerSave;
     await expect(page.locator(".react-flow__node")).toHaveCount(1);
     await page.locator(".react-flow__node").first().click();
+    await page.getByRole("button", { name: "Style Customization" }).click();
+    await page.getByPlaceholder("e.g. #1E1E2F").fill("#ddeeff");
+    await page.getByPlaceholder("e.g. #3A3A4F").fill("#123456");
+    await expect(
+      page.locator(".react-flow__node .node__paper .sheet-fill"),
+    ).toHaveCSS("fill", "rgb(221, 238, 255)");
+    await expect(
+      page.locator(".react-flow__node .node__ink .pencil2"),
+    ).toHaveCSS("stroke", "rgb(18, 52, 86)");
+    await page.locator(".react-flow__node").first().click();
     await page.keyboard.press("Control+d");
     await expect(page.locator(".react-flow__node")).toHaveCount(2);
     await page.keyboard.press("Control+z");
@@ -120,6 +130,12 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     });
     await page.reload();
     await expect(page.locator(".react-flow__node")).toHaveCount(1);
+    await expect(
+      page.locator(".react-flow__node .node__paper .sheet-fill"),
+    ).toHaveCSS("fill", "rgb(221, 238, 255)");
+    await expect(
+      page.locator(".react-flow__node .node__ink .pencil2"),
+    ).toHaveCSS("stroke", "rgb(18, 52, 86)");
     let deleteRequests = 0;
     page.on("request", (request) => {
       if (
