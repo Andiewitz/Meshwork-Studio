@@ -1,3 +1,4 @@
+import { CollaboratorAccessControls } from "./CollaboratorAccessControls";
 import { useState } from "react";
 import {
   Dialog,
@@ -162,47 +163,11 @@ export function CollaboratorsDialog({
                         {member.profile?.email || member.userId}
                       </p>
                     </div>
-                    <label
-                      className="sr-only"
-                      htmlFor={`access-${member.userId}`}
-                    >
-                      Access for {member.profile?.name || member.userId}
-                    </label>
-                    <select
-                      id={`access-${member.userId}`}
-                      disabled={change.isPending}
-                      value={member.permission}
-                      onChange={(event) =>
-                        void perform({
-                          method: "PATCH",
-                          userId: member.userId,
-                          data: { permission: event.target.value },
-                        })
-                      }
-                      className="h-9 rounded-md border ws-border ws-raised-surface px-2 text-xs ws-ink disabled:opacity-50"
-                    >
-                      <option value="view">Can view</option>
-                      <option value="edit">Can edit</option>
-                    </select>
-                    <button
-                      type="button"
-                      disabled={change.isPending}
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            `Remove ${member.profile?.name || "this collaborator"} from this project?`,
-                          )
-                        )
-                          void perform({
-                            method: "DELETE",
-                            userId: member.userId,
-                          });
-                      }}
-                      className="rounded-md px-2 py-2 text-xs ws-muted ws-hover-surface ws-hover-ink disabled:opacity-50"
-                      aria-label={`Remove ${member.profile?.name || member.userId}`}
-                    >
-                      Remove
-                    </button>
+                    <CollaboratorAccessControls
+                      member={member}
+                      pending={change.isPending}
+                      onChange={(action) => void perform(action)}
+                    />
                   </li>
                 ))}
               </ul>

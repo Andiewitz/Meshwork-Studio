@@ -1,3 +1,4 @@
+import { CollaboratorAccessControls } from "./CollaboratorAccessControls";
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -189,47 +190,12 @@ export function WorkspaceMembers({
                         {member.profile?.email || "Account unavailable"}
                       </p>
                     </div>
-                    <label
-                      className="sr-only"
-                      htmlFor={`member-access-${member.userId}`}
-                    >
-                      Access for {memberName}
-                    </label>
-                    <select
-                      id={`member-access-${member.userId}`}
-                      value={member.permission}
-                      disabled={change.isPending}
-                      onChange={(event) =>
-                        void update({
-                          method: "PATCH",
-                          userId: member.userId,
-                          data: { permission: event.target.value },
-                        })
-                      }
-                      className="max-w-[88px] rounded-lg border ws-border ws-raised-surface px-1.5 py-1.5 text-xs ws-ink disabled:opacity-50"
-                    >
-                      <option value="view">Can view</option>
-                      <option value="edit">Can edit</option>
-                    </select>
-                    <button
-                      type="button"
-                      disabled={change.isPending}
-                      aria-label={`Remove ${memberName}`}
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            `Remove ${memberName} from this project?`,
-                          )
-                        )
-                          void update({
-                            method: "DELETE",
-                            userId: member.userId,
-                          });
-                      }}
-                      className="rounded-lg px-1 py-2 text-xs ws-muted hover:text-red-500 disabled:opacity-50"
-                    >
-                      Remove
-                    </button>
+                    <CollaboratorAccessControls
+                      member={member}
+                      pending={change.isPending}
+                      compact
+                      onChange={(action) => void update(action)}
+                    />
                   </div>
                 );
               })
