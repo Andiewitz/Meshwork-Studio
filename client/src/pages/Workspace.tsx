@@ -1303,11 +1303,8 @@ function WorkspaceView() {
         user={user}
         userRole={userRole}
         canEdit={canEdit}
-        canManage={canManage}
         canDelete={canDelete}
         saveStatus={saveStatus}
-        isSimulating={isSimulating}
-        setIsSimulating={setIsSimulating}
         undo={undo}
         redo={redo}
         isSidebarOpen={isSidebarOpen}
@@ -1328,20 +1325,8 @@ function WorkspaceView() {
         setSnapToGrid={setSnapToGrid}
         gridSize={gridSize}
         setGridSize={setGridSize}
-        hasArrow={hasArrow}
-        setHasArrow={setHasArrow}
-        edgeType={edgeType}
-        setEdgeType={setEdgeType}
-        edgeStyle={edgeStyle}
-        setEdgeStyle={setEdgeStyle}
         bgVariant={bgVariant}
         setBgVariant={setBgVariant}
-        canvasStack={canvasStack}
-        exitToLevel={exitToLevel}
-        nodesCount={nodes.length}
-        edgesCount={edges.length}
-        activeView={activeView}
-        setActiveView={setActiveView}
       />
 
       {/* Main workspace */}

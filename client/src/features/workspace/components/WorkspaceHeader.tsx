@@ -75,11 +75,8 @@ export interface WorkspaceHeaderProps {
     | undefined;
   userRole: string;
   canEdit: boolean;
-  canManage: boolean;
   canDelete: boolean;
   saveStatus: string;
-  isSimulating: boolean;
-  setIsSimulating: (sim: boolean) => void;
   undo: () => void;
   redo: () => void;
   canUndo?: boolean;
@@ -99,20 +96,8 @@ export interface WorkspaceHeaderProps {
   setSnapToGrid: (v: boolean) => void;
   gridSize: number;
   setGridSize: (v: number) => void;
-  hasArrow: boolean;
-  setHasArrow: (v: boolean) => void;
-  edgeType: EdgeType;
-  setEdgeType: (v: EdgeType) => void;
-  edgeStyle: EdgeStyle;
-  setEdgeStyle: (v: EdgeStyle) => void;
   bgVariant: BgVariant;
   setBgVariant: (v: BgVariant) => void;
-  canvasStack?: { nodeId: string; label: string }[];
-  exitToLevel?: (level: number) => void;
-  nodesCount?: number;
-  edgesCount?: number;
-  activeView?: "ai" | "canvas" | "properties";
-  setActiveView?: (view: "ai" | "canvas" | "properties") => void;
 }
 
 export function WorkspaceHeader({
@@ -127,11 +112,8 @@ export function WorkspaceHeader({
   user,
   userRole,
   canEdit,
-  canManage,
   canDelete,
   saveStatus,
-  isSimulating,
-  setIsSimulating,
   undo,
   redo,
   isSidebarOpen,
@@ -149,27 +131,14 @@ export function WorkspaceHeader({
   setSnapToGrid,
   gridSize,
   setGridSize,
-  hasArrow,
-  setHasArrow,
-  edgeType,
-  setEdgeType,
-  edgeStyle,
-  setEdgeStyle,
   bgVariant,
   setBgVariant,
-  canvasStack = [],
-  exitToLevel,
-  nodesCount = 0,
-  edgesCount = 0,
-  activeView = "canvas",
-  setActiveView,
 }: WorkspaceHeaderProps) {
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [sharingOpen, setSharingOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(workspace?.title || "");
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [currentRoute, setCurrentRoute] = useState("Homepage");
   const importFileRef = useRef<HTMLInputElement>(null);
 
   const handleStartRename = () => {
@@ -185,7 +154,6 @@ export function WorkspaceHeader({
     setIsRenaming(false);
   };
 
-  const isNested = canvasStack.length > 0;
   const userName = user?.firstName || user?.email?.split("@")[0] || "User";
   const userInitial = (userName[0] || "U").toUpperCase();
 
