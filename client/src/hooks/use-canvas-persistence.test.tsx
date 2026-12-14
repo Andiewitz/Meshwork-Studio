@@ -18,6 +18,7 @@ const canvas = { nodes: [first], edges: [] as Edge[], revision: 2 };
 let root: Root;
 let changeNodes: React.Dispatch<React.SetStateAction<Node[]>>;
 let saveState: ReturnType<typeof useCanvasSaveState>;
+let saveNow: () => void;
 function Harness() {
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
@@ -34,7 +35,7 @@ function Harness() {
   });
   changeNodes = setNodes;
   saveState = state;
-  useCanvasPersistence({
+  ({ saveNow } = useCanvasPersistence({
     state,
     server: { data: canvas, sync },
     graph: { nodes, edges, setNodes, setEdges },
@@ -46,7 +47,7 @@ function Harness() {
       onHydrated: vi.fn(),
     },
     isRemoteUpdate: remote,
-  });
+  }));
   return null;
 }
 beforeEach(async () => {
@@ -67,6 +68,20 @@ afterEach(() => {
   localStorage.clear();
 });
 describe("canvas persistence", () => {
+  it("manual save cancels the pending automatic save", async () => {
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 8, y: 9 } }]);
+    });
+    await act(async () => {
+      saveNow();
+    });
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(sync.mock.calls[0][0].baseRevision).toBe(2);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(sync).toHaveBeenCalledTimes(1);
+  });
   it("caches changes immediately and saves after the debounce", async () => {
     await act(async () => {
       changeNodes([{ ...first, position: { x: 8, y: 9 } }]);
@@ -100,5 +115,28 @@ describe("canvas persistence", () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
     expect(sync).toHaveBeenCalledTimes(1);
+  });
+  it("does not mark newer edits saved when an older request completes", async () => {
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 8, y: 9 } }]);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    await act(async () => {
+      changeNodes([{ ...first, position: { x: 12, y: 13 } }]);
+    });
+    await act(async () => {
+      sync.mock.calls[0][1].onSuccess({ revision: 3 });
+    });
+    expect(saveState.saveStatus).toBe("unsaved");
+    expect(getCanvasFromLocalCache("project")?.nodes[0].position).toEqual({
+      x: 12,
+      y: 13,
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(sync.mock.calls[1][0].baseRevision).toBe(3);
   });
 });

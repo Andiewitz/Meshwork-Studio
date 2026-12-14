@@ -45,7 +45,6 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useWorkspaceActions } from "@/hooks/use-workspace-actions";
 import { useWorkspace, useWorkspaceRole } from "@/hooks/use-workspaces";
-import { planCanvasSave } from "@/lib/canvas-delta";
 import { formatUserErrorMessage } from "@/lib/error-utils";
 import { boardLod } from "@/lib/sketch/lod";
 import {
@@ -702,7 +701,7 @@ function WorkspaceView() {
     broadcastSnapshotChange,
   });
 
-  useCanvasPersistence({
+  const { saveNow: handleSave } = useCanvasPersistence({
     state: canvasSaveState,
     server: { data: canvasData, sync },
     graph: { nodes, edges, setNodes, setEdges },
@@ -762,104 +761,6 @@ function WorkspaceView() {
     },
     [drawingMode, screenToFlowPosition, addNode],
   );
-
-  const handleSave = () => {
-    if (isInitialLoad.current || lastLoadedId.current !== workspaceId) {
-      toast({
-        title: "Canvas is still loading",
-        description: "Wait for the project to finish loading before saving.",
-      });
-      return;
-    }
-    if (draftConflictRef.current) {
-      toast({
-        title: "Local draft needs review",
-        description: "Export your draft before loading the server version.",
-        variant: "destructive",
-      });
-      return;
-    }
-    if (canvasTransition !== "idle") {
-      toast({
-        title: "Canvas is still changing views",
-        description: "Wait for the canvas transition to finish before saving.",
-      });
-      return;
-    }
-    cancelPendingSaveRef.current?.();
-    cancelPendingSaveRef.current = null;
-    pendingSinceRef.current = null;
-    const persistedCanvas = materializeRootCanvas(canvasStack, {
-      nodes,
-      edges,
-    });
-    const cacheGeneration = ++saveGenerationRef.current;
-    const cached = saveCanvasToLocalCache(
-      workspaceId,
-      persistedCanvas.nodes,
-      persistedCanvas.edges,
-      cacheGeneration,
-      canvasRevisionRef.current,
-      false,
-      cacheOwner,
-    );
-    const baseline = lastSyncedCanvasRef.current;
-    const plan = baseline
-      ? planCanvasSave(
-          persistedCanvas.nodes,
-          persistedCanvas.edges,
-          baseline.nodes,
-          baseline.edges,
-        )
-      : ({ kind: "full" } as const);
-    if (plan.kind === "none") {
-      clearCanvasLocalCache(workspaceId, cacheGeneration, cacheOwner);
-      setSaveStatus("saved");
-      return;
-    }
-    setSaveStatus("saving");
-    sync(
-      {
-        nodes: persistedCanvas.nodes,
-        edges: persistedCanvas.edges,
-        baseRevision: canvasRevisionRef.current,
-        cacheGeneration,
-        cacheOwner,
-        ...(plan.kind === "delta" ? { changes: plan.changes } : {}),
-      },
-      {
-        onSuccess: ({ revision }) => {
-          if (
-            activeWorkspaceIdRef.current !== workspaceId ||
-            lastLoadedId.current !== workspaceId
-          )
-            return;
-          if (revision >= canvasRevisionRef.current) {
-            canvasRevisionRef.current = revision;
-            lastSyncedCanvasRef.current = {
-              nodes: persistedCanvas.nodes,
-              edges: persistedCanvas.edges,
-            };
-          }
-          if (cacheGeneration !== saveGenerationRef.current) return;
-          setSaveStatus("saved");
-          toast({
-            title: "Project changes saved",
-            description:
-              "Your architecture has been successfully synchronized.",
-          });
-        },
-        onError: (err: Error) => {
-          reportCanvasSaveFailure(
-            err,
-            persistedCanvas,
-            cacheGeneration,
-            cached,
-          );
-        },
-      },
-    );
-  };
 
   const onNodeContextMenu = useCallback(
     (event: React.MouseEvent, node: Node) => {

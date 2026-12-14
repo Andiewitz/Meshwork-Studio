@@ -208,6 +208,113 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
     }
   }, [canvasData, workspaceId, setNodes, setEdges, toast]);
 
+  function executeSave(
+    persistedCanvas: { nodes: Node[]; edges: Edge[] },
+    cacheGeneration: number,
+    cached: boolean,
+    manual: boolean,
+  ) {
+    const baseline = lastSyncedCanvasRef.current;
+    const plan = baseline
+      ? planCanvasSave(
+          persistedCanvas.nodes,
+          persistedCanvas.edges,
+          baseline.nodes,
+          baseline.edges,
+        )
+      : ({ kind: "full" } as const);
+    if (plan.kind === "none") {
+      clearCanvasLocalCache(workspaceId, cacheGeneration, cacheOwner);
+      setSaveStatus("saved");
+      return;
+    }
+    setSaveStatus("saving");
+    sync(
+      {
+        nodes: persistedCanvas.nodes,
+        edges: persistedCanvas.edges,
+        baseRevision: canvasRevisionRef.current,
+        cacheGeneration,
+        cacheOwner,
+        ...(plan.kind === "delta" ? { changes: plan.changes } : {}),
+      },
+      {
+        onSuccess: ({ revision }) => {
+          if (
+            activeWorkspaceIdRef.current !== workspaceId ||
+            lastLoadedId.current !== workspaceId
+          )
+            return;
+          if (revision >= canvasRevisionRef.current) {
+            canvasRevisionRef.current = revision;
+            lastSyncedCanvasRef.current = {
+              nodes: persistedCanvas.nodes,
+              edges: persistedCanvas.edges,
+            };
+          }
+          if (cacheGeneration !== saveGenerationRef.current) return;
+          setSaveStatus("saved");
+          if (manual)
+            toast({
+              title: "Project changes saved",
+              description:
+                "Your architecture has been successfully synchronized.",
+            });
+        },
+        onError: (error: Error) =>
+          reportCanvasSaveFailure(
+            error,
+            persistedCanvas,
+            cacheGeneration,
+            cached,
+          ),
+      },
+    );
+  }
+
+  function saveNow() {
+    if (isInitialLoad.current || lastLoadedId.current !== workspaceId) {
+      toast({
+        title: "Canvas is still loading",
+        description: "Wait for the project to finish loading before saving.",
+      });
+      return;
+    }
+    if (draftConflictRef.current) {
+      toast({
+        title: "Local draft needs review",
+        description: "Export your draft before loading the server version.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (canvasTransition !== "idle") {
+      toast({
+        title: "Canvas is still changing views",
+        description: "Wait for the canvas transition to finish before saving.",
+      });
+      return;
+    }
+    cancelPendingSaveRef.current?.();
+    cancelPendingSaveRef.current = null;
+    pendingSinceRef.current = null;
+    const persistedCanvas = materializeRootCanvas(canvasStack, {
+      nodes,
+      edges,
+    });
+    const generation = ++saveGenerationRef.current;
+    const cached = saveCanvasToLocalCache(
+      workspaceId,
+      persistedCanvas.nodes,
+      persistedCanvas.edges,
+      generation,
+      canvasRevisionRef.current,
+      false,
+      cacheOwner,
+    );
+    executeSave(persistedCanvas, generation, cached, true);
+  }
+
   useEffect(() => {
     if (isInitialLoad.current || lastLoadedId.current !== workspaceId) return;
     if (isRemoteUpdate.current) return;
@@ -243,58 +350,7 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
     cancelPendingSaveRef.current?.();
     cancelPendingSaveRef.current = scheduleCanvasSave(() => {
       pendingSinceRef.current = null;
-      const baseline = lastSyncedCanvasRef.current;
-      const plan = baseline
-        ? planCanvasSave(
-            persistedCanvas.nodes,
-            persistedCanvas.edges,
-            baseline.nodes,
-            baseline.edges,
-          )
-        : ({ kind: "full" } as const);
-      if (plan.kind === "none") {
-        clearCanvasLocalCache(workspaceId, cacheGeneration, cacheOwner);
-        setSaveStatus("saved");
-        return;
-      }
-      setSaveStatus("saving");
-      sync(
-        {
-          nodes: persistedCanvas.nodes,
-          edges: persistedCanvas.edges,
-          baseRevision: canvasRevisionRef.current,
-          cacheGeneration,
-          cacheOwner,
-          ...(plan.kind === "delta" ? { changes: plan.changes } : {}),
-        },
-        {
-          onSuccess: ({ revision }) => {
-            if (
-              activeWorkspaceIdRef.current !== workspaceId ||
-              lastLoadedId.current !== workspaceId
-            )
-              return;
-            if (revision >= canvasRevisionRef.current) {
-              canvasRevisionRef.current = revision;
-              lastSyncedCanvasRef.current = {
-                nodes: persistedCanvas.nodes,
-                edges: persistedCanvas.edges,
-              };
-            }
-            if (cacheGeneration === saveGenerationRef.current) {
-              setSaveStatus("saved");
-            }
-          },
-          onError: (err: Error) => {
-            reportCanvasSaveFailure(
-              err,
-              persistedCanvas,
-              cacheGeneration,
-              cached,
-            );
-          },
-        },
-      );
+      executeSave(persistedCanvas, cacheGeneration, cached, false);
     }, delay);
 
     return () => {
@@ -312,4 +368,6 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
     hydrationEpoch,
     cacheOwner,
   ]);
+
+  return { saveNow };
 }
