@@ -159,7 +159,7 @@ export function WorkspaceCard({
         <DropdownMenuItem
           onClick={(event) => {
             event.stopPropagation();
-            void handleRetryCanvasCopy();
+            handleRetryCanvasCopy();
           }}
           className="cursor-figma-pointer focus:bg-surface-container-high dashboard-focus-ink"
         >

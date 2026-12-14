@@ -34,7 +34,7 @@ describe("node appearance through React Flow", () => {
                     contentRect: { width: 144, height: 120 },
                   } as ResizeObserverEntry,
                 ],
-                this as unknown as ResizeObserver,
+                this,
               ),
             );
           }
@@ -140,7 +140,8 @@ describe("node appearance through React Flow", () => {
         .fill,
     ).toBe("");
     expect(
-      surface.querySelector<SVGPathElement>(".node__ink .pencil2")?.style.stroke,
+      surface.querySelector<SVGPathElement>(".node__ink .pencil2")?.style
+        .stroke,
     ).toBe("");
     expect(style.backgroundColor).toBe("#4169E1");
   });
@@ -169,7 +170,8 @@ describe("node appearance through React Flow", () => {
       surface.querySelector<SVGPathElement>(".sheet-fill")?.style.fill,
     ).toBe("#ddeeff");
     expect(
-      surface.querySelector<SVGPathElement>(".node__ink .pencil2")?.style.stroke,
+      surface.querySelector<SVGPathElement>(".node__ink .pencil2")?.style
+        .stroke,
     ).toBe("#123456");
     const customIconPath = surface
       .querySelector(".glyph svg path")
