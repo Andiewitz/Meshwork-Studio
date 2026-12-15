@@ -1,91 +1,71 @@
-# Backup, Restore, and Recovery
+# Back up and restore Meshwork
 
-The repository contains a verified archive builder, a restore-drill tool, and a
-systemd timer template. Those artifacts do **not** prove that production backup
-infrastructure, IAM, retention, or alerts have been configured. Treat recovery
-as unready until the operator records a successful off-host archive and timed
-restore drill.
+New to operating Meshwork? Start with [operator orientation](../getting-started/OPERATING.md).
 
-Lifecycle, readiness, and shutdown: [Service lifecycle](SERVICE_LIFECYCLE.md).
+Use this guide for the current single-host deployment. A successful upload does not prove that a project can be restored. Keep recovery marked unverified until an isolated restore has succeeded with the same storage configuration used in production.
 
-## Recovery policy
+## What an archive contains
 
-| Item               | Required policy                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------------ |
-| Backup frequency   | Nightly timer after production prerequisites are installed.                                |
-| Archive contents   | Auth, workspace, team, AI, and metrics PostgreSQL dumps; canvas NDJSON; checksum manifest. |
-| Off-host location  | Versioned, private S3 prefix with Block Public Access and lifecycle policy.                |
-| Canvas durability  | DynamoDB point-in-time recovery plus the archive snapshot.                                 |
-| Canvas overflow    | S3 versioning/replication; `db:backup` does not copy document objects above 350 KB.        |
-| Restore drills     | Quarterly, timed, isolated drill; record operator, archive ID, result, RPO, and RTO.       |
-| Production restore | Manual approved cutover only; never point the drill tool at production.                    |
+A version 3 archive contains five PostgreSQL service dumps, the DynamoDB canvas table, referenced canvas objects, saved architecture plans, and checksums. The `manifest.json` is uploaded last. A prefix without a manifest is incomplete. The backup-age monitor checks archive availability, but it does not restore a project or prove the contents are usable.
 
-RPO and RTO are intentionally not assigned numeric values here: measure them in
-a successful drill, then have the service owner approve and record the targets.
+The backup stops the Node and Go processes while collecting data. On a single host, check for any additional writers before using it. A second host, a maintenance job, or a deployment writing during the capture can make the stores inconsistent.
 
-## Backup prerequisites
+## Before a backup
 
-Before installing the timer, provide all of the following:
+1. Choose an exclusive maintenance window. This interrupts the application. Ensure the host has space for a complete archive and the S3 destination has suitable retention and encryption.
+2. On the host, configure `AUTH_DATABASE_URL`, `WORKSPACE_DATABASE_URL`, `TEAM_DATABASE_URL`, `JENKOS_DATABASE_URL` or `AI_DATABASE_URL`, `METRICS_DATABASE_URL`, `BACKUP_POSTGRES_SUPERUSER_URL`, `CANVAS_DDB_TABLE`, and `BACKUP_S3_URI`. PostgreSQL dump tools must be on `PATH`. Enable DynamoDB point-in-time recovery for production.
+3. Configure `ARTIFACT_S3_BUCKET` and, if canvases use it, `CANVAS_S3_BUCKET`. Set `BACKUP_PLANS_DISABLED=1` only when the installation has never stored plans. If these values come from SSM, set `AWS_RUNTIME_PARAMETER_PATH` in the systemd environment file, for example `/meshwork-prod/runtime`. The instance role needs access to the parameters and source objects as well as the archive destination.
+4. Check that PM2 has exactly one `meshwork` and one `meshwork-auth` process, and that both can shut down cleanly. The wrapper holds `.backup.lock` against the supported deployment paths. Stop other writers separately.
 
-1. `BACKUP_S3_URI` for an approved private bucket/prefix.
-2. Explicit DSNs for every service database and `CANVAS_DDB_TABLE`.
-3. `pg_dump`/`pg_dumpall`, and an IAM role limited to the archive prefix and canvas
-   table read operations.
-4. DynamoDB point-in-time recovery enabled and verified on the production table.
-5. S3 versioning, encryption, retention/lifecycle rules, and a tested alert path.
+## Run a backup
 
-The S3 uploader uses the AWS SDK and instance-role credentials; AWS CLI is no
-longer required to create an archive. The optional [AWS foundation](../../infra/aws/README.md)
-provisions private storage and backup-age alarms. It does not prove a backup
-or isolated restore has succeeded.
-
-Run `npm run db:backup` manually first. A usable archive has a final
-`manifest.json` and checksums for every required artifact. A prefix without the
-completion manifest is incomplete and must not be restored.
-
-## Scheduled backup installation
-
-After the manual backup succeeds on the production host:
+From the application directory on the host, set `BACKUP_MAINTENANCE_WINDOW=single-host-pm2` in the service environment and start the service for the agreed window.
 
 ```bash
-cd ~/meshwork-studiov2
-chmod +x scripts/install-backup-timer.sh
-./scripts/install-backup-timer.sh
 sudo systemctl start meshwork-backup.service
+sudo systemctl status meshwork-backup.service
 journalctl -u meshwork-backup.service -n 100 --no-pager
+pm2 list
 ```
 
-The service has a randomized nightly delay and low CPU/I/O priority. Check the
-first run and the timer schedule with `systemctl list-timers meshwork-backup.timer --all`.
+The wrapper stops both PM2 applications, runs the backup, restarts them, and checks readiness. If it fails, inspect the logs and confirm both processes are running. A forced host shutdown can prevent the restart. Check service state before reopening traffic. `npm run db:backup` is the lower-level runner. It requires `BACKUP_WRITERS_STOPPED=1` and does not stop or restart writers for you.
 
-## Isolated restore drill
+The timer installer enables a nightly schedule. Do not enable it until the interruption is acceptable and a manual backup and restore drill have passed. A persistent maintenance-window setting lets the timer stop the application on each run.
 
-Restore drills require newly provisioned, empty targets. The tool refuses
-`NODE_ENV=production`, active canvas tables, non-drill mode, and non-empty
-database targets.
+## Restore to isolated targets
 
-```bash
-RESTORE_MODE=drill RESTORE_DRILL_ID=YYYYMMDD \
-  RESTORE_ARCHIVE_DIR=/secure/archive/<archive-id> \
-  npm run db:restore:drill
-```
+Create empty PostgreSQL databases, a DynamoDB table, and separate object buckets. Give the drill credentials access to the restored buckets and deny access to source buckets. The names of the databases, DynamoDB table, and restore buckets must contain `restore-` followed by the chosen drill ID. The database targets must be empty. Do not use live targets.
 
-Set the documented `RESTORE_*_DATABASE_URL` values, isolated DynamoDB endpoint,
-and `RESTORE_CANVAS_DDB_TABLE` before running it. The tool validates database
-rows and canvas item counts against the manifest. Preserve the output with the
-deployment record, then destroy drill resources only after approval.
+Download one complete archive directory, including `manifest.json`, the database dumps, `canvas.ndjson`, and `objects.ndjson`. Set the following values in a private shell or environment file, using the isolated targets:
 
-## Production recovery boundary
+- `RESTORE_MODE=drill`, `RESTORE_DRILL_ID`, and `RESTORE_ARCHIVE_DIR`
+- `RESTORE_AUTH_DATABASE_URL`, `RESTORE_WORKSPACE_DATABASE_URL`, `RESTORE_TEAM_DATABASE_URL`, `RESTORE_JENKOS_DATABASE_URL` and `RESTORE_METRICS_DATABASE_URL`
+- `RESTORE_CANVAS_DDB_TABLE`, `RESTORE_CANVAS_S3_BUCKET`, and `RESTORE_ARTIFACT_S3_BUCKET`
+- `RESTORE_DYNAMODB_ENDPOINT` and `RESTORE_S3_ENDPOINT` only when using non-AWS test services
 
-There is no automated production restore command. A production recovery needs:
+Run `npm run db:restore:drill` with `NODE_ENV` set to a non-production value. The drill checks checksums, restores data, verifies object reads and canvas graphs, and compares workspace metadata and pending operations. It does not perform a production cutover.
 
-1. An incident owner and maintenance window.
-2. A verified archive or DynamoDB PITR restore to a new target.
-3. Service configuration cutover to the restored, validated targets.
-4. Authenticated and canvas write smoke tests before reopening traffic.
-5. A post-incident record covering data loss window, elapsed recovery time, and
-   follow-up actions.
+Open a restored project with an authorized user, verify collaborator access and saved plans, then make and save an edit. Check pending jobs before starting workers. Record the archive ID, capture time, elapsed restore time, write interruption, checks performed, and any gaps. Test a missing object and a corrupt archive separately. Use fresh isolated targets after a failed or completed attempt.
 
-Do not overwrite the live database or canvas table as part of a drill. The
-implementation history and acceptance criteria are retained in
-[`Q5-BACKUP-AND-RECOVERY.md`](../archive/plans/Q5-BACKUP-AND-RECOVERY.md).
+## Reconcile a stuck reservation
+
+A crash or ambiguous S3 error can leave an upload marker. A rolled-back workspace copy can leave a pending copy reservation. Backup or deletion may stop until an operator resolves these records.
+
+1. Stop all application and background writers. Confirm any S3 requests from the stopped processes have settled. A timeout alone does not prove a remote write cannot still complete.
+2. Inspect one workspace without changing it:
+
+   ```bash
+   node dist/recovery/reconcile-canvas.cjs WORKSPACE_ID
+   ```
+
+3. Review the output. A pending copy is protected if its workspace or an unfinished copy job exists in PostgreSQL. The tool leaves its payloads for the separate storage cleanup process.
+4. Only after the stopped-writer and settled-upload checks, apply the reviewed changes:
+
+   ```bash
+   BACKUP_WRITERS_STOPPED=1 CANVAS_UPLOADS_SETTLED=1 \
+     node dist/recovery/reconcile-canvas.cjs WORKSPACE_ID --apply
+   ```
+
+   These flags are operator attestations. The tool cannot independently prove no other host or S3 request is writing. Retry the backup or deletion afterward and inspect the result.
+
+For production recovery, choose an incident owner, validate restored targets separately, and plan the cutover. The drill never overwrites production stores.

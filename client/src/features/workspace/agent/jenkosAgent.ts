@@ -1,3 +1,4 @@
+import { agentSelection } from "@shared/ai-catalog";
 import type { Node, Edge } from "@xyflow/react";
 import { secureFetch } from "@/lib/secure-fetch";
 import { NODE_DEFINITIONS } from "@/features/workspace/utils/nodeRegistry";
@@ -413,8 +414,7 @@ export async function runJenkosAgent({
     headers: { "Content-Type": "application/json" },
     credentials: "include",
     body: JSON.stringify({
-      provider: "gemini",
-      model,
+      ...agentSelection(model),
       messages: payloadMessages,
       tools: JENKOS_TOOLS,
       stream: false,

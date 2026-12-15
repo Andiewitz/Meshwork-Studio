@@ -1,3 +1,4 @@
+import { sseDeltas } from "./stream";
 import type { ChatCompletionRequest } from "./types";
 
 export * from "./types";
@@ -350,60 +351,7 @@ export async function* streamGeminiChatCompletion(
     );
   }
 
-  const reader = streamBody.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
-
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (trimmed.startsWith("data: ")) {
-          const jsonStr = trimmed.slice(6).trim();
-          if (jsonStr === "[DONE]") return;
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const candidate = parsed.candidates?.[0];
-            const parts = candidate?.content?.parts || [];
-            for (const p of parts) {
-              if (p.text) {
-                yield { content: p.text };
-              }
-              if (p.functionCall) {
-                yield {
-                  tool_calls: [
-                    {
-                      id: `call_${Date.now()}`,
-                      type: "function",
-                      function: {
-                        name: p.functionCall.name,
-                        arguments:
-                          typeof p.functionCall.args === "string"
-                            ? p.functionCall.args
-                            : JSON.stringify(p.functionCall.args || {}),
-                      },
-                    },
-                  ],
-                };
-              }
-            }
-          } catch {
-            // Ignore partial SSE JSON parse errors
-          }
-        }
-      }
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-    reader.releaseLock();
-  }
+  yield* sseDeltas(streamBody, "gemini");
 }
 
 /**

@@ -1,3 +1,4 @@
+import { agentChoices as AVAILABLE_MODELS } from "@shared/ai-catalog";
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import {
@@ -46,20 +47,6 @@ const DEFAULT_SUGGESTIONS = [
   "Build an event-driven Kafka stream processing pipeline",
 ];
 
-const AVAILABLE_MODELS = [
-  { id: "gemini-3.5-flash", name: "Gemini 3.5 Flash", provider: "Google" },
-  {
-    id: "gemini-3.5-flash-lite",
-    name: "Gemini 3.5 Flash Lite",
-    provider: "Google",
-  },
-  { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", provider: "Google" },
-  { id: "gemini-3.7-flash", name: "Gemini 3.7 Flash", provider: "Google" },
-  { id: "gpt-4o", name: "GPT-4o", provider: "OpenAI" },
-  { id: "claude-3-5-sonnet", name: "Claude 3.5 Sonnet", provider: "Anthropic" },
-  { id: "gpt-oss-120b", name: "GPT OSS 120B", provider: "Meshwork" },
-];
-
 const CATEGORY_ORDER = ["Core", "More", "Kubernetes", "Templates"];
 
 export interface WorkspaceLeftSidebarProps {
@@ -94,7 +81,7 @@ export function WorkspaceLeftSidebar({
   const [isLoading, setIsLoading] = useState(false);
   const [agentStatus, setAgentStatus] = useState("Consulting Jenkos...");
   const [isDesigning, setIsDesigning] = useState(false);
-  const [selectedModel, setSelectedModel] = useState("gemini-3.5-flash");
+  const [selectedModel, setSelectedModel] = useState("default");
   const [editScope, setEditScope] = useState<"canvas" | "selection">("canvas");
   const [pendingChange, setPendingChange] = useState<{
     workspaceId: string;

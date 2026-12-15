@@ -26,19 +26,19 @@ Please review our [Code of Conduct](./CODE_OF_CONDUCT.md) before participating.
 
 Meshwork Studio uses a **dual-runtime modular architecture**:
 
-- **Frontend (`client/`)**: React 18, Vite, React Flow, TanStack Query, Tailwind CSS, Radix UI.
+- **Frontend (`client/`)**: React, Vite, React Flow, TanStack Query, Tailwind CSS, Radix UI.
 - **Monolith API (`server/`)**: Express 5 on Node 22, Drizzle ORM, Zod validation, WebSocket live presence.
 - **Auth & Identity Service (`server/services/auth`)**: Dedicated Go service (`:8081`) managing users, sessions, MFA (TOTP), PKCE OAuth, and audit logs. The Node monolith verifies sessions via signed ed25519 assertions.
 - **Data Layer**:
   - **PostgreSQL**: Isolated database-per-service (`workspace_db`, `auth_db`, `team_db`, `ai_db`, `metrics_db`).
   - **DynamoDB Local / DynamoDB**: Canvas documents (nodes, edges, spatial containment).
-  - **Redis**: Session caching, rate limiting, WebSocket pub/sub.
+  - **Redis**: Rate limiting, presence, and WebSocket pub/sub.
 
 ---
 
 ## Prerequisites
 
-- **Node.js**: `v20.19.0` or higher (`v22` recommended)
+- **Node.js**: `v22.12.0` or higher
 - **npm**: `v10` or higher
 - **Docker & Docker Compose**: For running local Postgres, Redis, and DynamoDB Local
 - **Go**: `v1.26+` (optional for local host builds — Go auth service can also run via Docker)
@@ -47,58 +47,30 @@ Meshwork Studio uses a **dual-runtime modular architecture**:
 
 ## Local Development Setup
 
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/Andiewitz/Meshwork-Studio.git
-cd Meshwork-Studio
-```
-
-### 2. Run Automated Environment Setup
-
-Run the setup script to install dependencies and automatically generate development configuration:
-
-```bash
-npm install
-npm run setup
-```
-
-This creates one valid root `.env` with automatically generated local
-cryptographic keys. The Node app receives an Ed25519 public verification key;
-the Go identity service receives the private signing seed.
-
-### 3. Start Infrastructure Services
-
-Start the complete supported development stack:
-
-```bash
-docker compose up --build
-```
-
-The app is available at `http://localhost:5000`. This path includes the required
-Go identity service. For native Node/Go development, keep the three data
-containers running, run `make -C server/services/auth run`, then run `npm run dev`
-in another terminal.
+Follow the [local setup walkthrough](./docs/getting-started/CONTRIBUTING.md)
+for a Docker-based first run, an example test, troubleshooting, and cleanup.
+It includes the required identity service. The [README](./README.md#option-2-native-nodego-development)
+shows the alternative native Node and Go path for hot reload.
 
 ---
 
 ## Development Commands
 
-| Command                 | Description                                                  |
-| ----------------------- | ------------------------------------------------------------ |
-| `npm run dev`           | Starts Node API and Vite frontend with HMR on `:5000`        |
-| `npm run check`         | Runs TypeScript compiler type checking                       |
-| `npm run lint`          | Runs ESLint across full workspace                            |
-| `npm run lint:fix`      | Automatically fixes fixable ESLint issues                    |
-| `npm run format`        | Checks code formatting with Prettier                         |
-| `npm run format:fix`    | Formats files with Prettier                                  |
-| `npm run test:run`      | Runs fast unit and integration tests                         |
-| `npm run test:unit`     | Runs unit test suite                                         |
-| `npm run test:coverage` | Runs tests and generates V8 coverage report                  |
-| `npm run test:system`   | Runs DynamoDB and WebSocket system tests (requires DynamoDB) |
-| `npm run test:e2e`      | Runs Playwright browser end-to-end tests                     |
-| `npm run diagnose`      | Verifies required environment configuration                  |
-| `npm run build`         | Bundles client and server for production                     |
+| Command                 | Description                                            |
+| ----------------------- | ------------------------------------------------------ |
+| `npm run dev`           | Starts Node API and Vite frontend with HMR on `:5000`  |
+| `npm run check`         | Runs TypeScript compiler type checking                 |
+| `npm run lint`          | Runs ESLint across full workspace                      |
+| `npm run lint:fix`      | Automatically fixes fixable ESLint issues              |
+| `npm run format`        | Checks code formatting with Prettier                   |
+| `npm run format:fix`    | Formats files with Prettier                            |
+| `npm run test:run`      | Runs fast unit and integration tests                   |
+| `npm run test:unit`     | Runs unit test suite                                   |
+| `npm run test:coverage` | Runs tests and generates V8 coverage report            |
+| `npm run test:system`   | Runs system tests (see Testing guide for dependencies) |
+| `npm run test:e2e`      | Runs Playwright browser end-to-end tests               |
+| `npm run diagnose`      | Verifies required environment configuration            |
+| `npm run build`         | Bundles client and server for production               |
 
 ---
 
@@ -121,7 +93,9 @@ All new features and bug fixes must include tests:
 - **System tests (`tests/system/`)**: Real interaction against local DynamoDB and WebSocket servers.
 - **E2E tests (`tests/e2e/`)**: Playwright browser smoke tests verifying critical user journeys.
 
-Run the test suite before submitting PRs:
+Run these checks before submitting a pull request. The default test run does
+not include system or browser tests; choose any additional tests for your change
+from the [testing guide](./docs/development/TESTING.md):
 
 ```bash
 npm run check

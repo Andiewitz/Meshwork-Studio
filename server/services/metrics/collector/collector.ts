@@ -9,6 +9,7 @@ import {
 
 const log = createChildLogger("metrics-collector");
 
+let previousTime = 0;
 let previousRequests = 0;
 let previousAiRequests = 0;
 let previousDurations: HistogramSnapshot = new Map();
@@ -33,6 +34,7 @@ function parsePrometheusValue(metrics: string, name: string): number {
 
 export async function snapshotMetrics() {
   try {
+    const now = process.uptime();
     const metrics = await metricsRegistry.metrics();
 
     const totalReqs = parsePrometheusValue(metrics, "http_requests_total");
@@ -65,6 +67,12 @@ export async function snapshotMetrics() {
 
     await insertSnapshot({
       totalRequests: totalReqs,
+      sampleSeconds:
+        now > previousTime &&
+        totalReqs >= previousRequests &&
+        totalAi >= previousAiRequests
+          ? now - previousTime
+          : null,
       requestRate,
       avgDurationMs,
       memoryMb,
@@ -81,6 +89,7 @@ export async function snapshotMetrics() {
       totalTeams: c.total_teams,
     });
 
+    previousTime = now;
     previousRequests = totalReqs;
     previousAiRequests = totalAi;
     previousDurations = durations;

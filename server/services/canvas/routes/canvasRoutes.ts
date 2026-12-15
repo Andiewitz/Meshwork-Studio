@@ -16,7 +16,11 @@ import {
 } from "../db/dynamo";
 import { api } from "@shared/routes";
 import type { z } from "zod";
-import { canvasEdgeSchema, canvasNodeSchema } from "@shared/canvas";
+import {
+  canvasEdgeSchema,
+  canvasNodeSchema,
+  canvasSnapshotSyncSchema,
+} from "@shared/canvas";
 import type { CanvasSnapshot } from "../db/model";
 import { csrfProtect } from "../../../auth";
 import { createChildLogger } from "@server/lib/logger";
@@ -116,6 +120,11 @@ export function registerCanvasRoutes(
 
     try {
       let snapshot = await readCachedCanvas(id);
+      if (
+        snapshot &&
+        snapshot.revision !== (await canvasStorage.getCanvasRevision(id))
+      )
+        snapshot = null;
       if (!snapshot) {
         snapshot = await canvasStorage.getCanvas(id);
         await cacheCanvas(id, snapshot);
@@ -275,6 +284,7 @@ export function registerCanvasRoutes(
         );
       }
 
+      if (rejectPendingCanvasCopy(req, res, workspace)) return;
       const rawNodes = bodyArray(req.body, "nodes");
       const rawEdges = bodyArray(req.body, "edges");
       if (!rawNodes || !rawEdges) {
@@ -307,11 +317,23 @@ export function registerCanvasRoutes(
       };
 
       const validNodes: z.infer<typeof canvasNodeSchema>[] = [];
+      const candidates = new Map<
+        string,
+        { node: z.infer<typeof canvasNodeSchema>; index: number }
+      >();
       let droppedNodes = 0;
       rawNodes.forEach((item, index) => {
         const parsed = canvasNodeSchema.safeParse(item);
         if (parsed.success) {
-          validNodes.push(parsed.data);
+          if (candidates.has(parsed.data.id)) {
+            droppedNodes++;
+            pushWarning({
+              kind: "node",
+              index,
+              id: parsed.data.id,
+              reasons: ["Duplicate node"],
+            });
+          } else candidates.set(parsed.data.id, { node: parsed.data, index });
           return;
         }
         droppedNodes += 1;
@@ -325,11 +347,52 @@ export function registerCanvasRoutes(
         });
       });
 
+      const usable = new Map<string, boolean>();
+      for (const id of candidates.keys()) {
+        const path = new Set<string>();
+        let current: string | null | undefined = id;
+        while (
+          current &&
+          candidates.has(current) &&
+          !path.has(current) &&
+          !usable.has(current)
+        ) {
+          path.add(current);
+          current = candidates.get(current)!.node.parentId;
+        }
+        const valid = !current || usable.get(current) === true;
+        for (const key of path) usable.set(key, valid);
+      }
+      for (const [id, { node, index }] of candidates) {
+        if (usable.get(id)) validNodes.push(node);
+        else {
+          droppedNodes++;
+          pushWarning({
+            kind: "node",
+            index,
+            id,
+            reasons: ["Missing or cyclic parent"],
+          });
+        }
+      }
+      const edgeIds = new Set<string>();
       const validEdges: z.infer<typeof canvasEdgeSchema>[] = [];
       let droppedEdges = 0;
       rawEdges.forEach((item, index) => {
         const parsed = canvasEdgeSchema.safeParse(item);
         if (parsed.success) {
+          const { source, target, id } = parsed.data;
+          if (!usable.get(source) || !usable.get(target) || edgeIds.has(id)) {
+            droppedEdges++;
+            pushWarning({
+              kind: "edge",
+              index,
+              id,
+              reasons: ["Duplicate edge or missing endpoint"],
+            });
+            return;
+          }
+          edgeIds.add(id);
           validEdges.push(parsed.data);
           return;
         }
@@ -364,13 +427,37 @@ export function registerCanvasRoutes(
         );
       }
 
-      const revision = await canvasStorage.getCanvasRevision(id);
-      const nextRevision = await canvasStorage.syncCanvas(
-        id,
-        validNodes,
-        validEdges,
-        revision,
-      );
+      if (
+        !canvasSnapshotSyncSchema.safeParse({
+          nodes: validNodes,
+          edges: validEdges,
+          baseRevision: 0,
+        }).success
+      )
+        return fail(req, res, "VALIDATION_FAILED", "Invalid canvas graph");
+      const revision =
+        req.body.baseRevision === undefined ? 0 : req.body.baseRevision;
+      if (!Number.isSafeInteger(revision) || revision < 0)
+        return fail(req, res, "VALIDATION_FAILED", "Invalid baseRevision");
+      let nextRevision: number;
+      try {
+        nextRevision = await canvasStorage.syncCanvas(
+          id,
+          validNodes,
+          validEdges,
+          revision,
+        );
+      } catch (error) {
+        if (error instanceof CanvasRevisionConflictError)
+          return fail(
+            req,
+            res,
+            error.code,
+            "Reload before replacing this canvas.",
+            { extra: { revision: error.currentRevision } },
+          );
+        throw error;
+      }
       await cacheCanvas(
         id,
         { nodes: validNodes, edges: validEdges, revision: nextRevision },
@@ -436,7 +523,44 @@ export function registerCanvasRoutes(
         );
       }
 
-      await canvasStorage.duplicateCanvas(id, toWorkspaceId);
+      if (
+        rejectPendingCanvasCopy(req, res, workspace) ||
+        rejectPendingCanvasCopy(req, res, destWorkspace)
+      )
+        return;
+      const revision =
+        req.body.baseRevision === undefined ? 0 : req.body.baseRevision;
+      const key = req.get("Idempotency-Key") ?? crypto.randomUUID();
+      if (
+        !Number.isSafeInteger(revision) ||
+        revision < 0 ||
+        !/^[-a-zA-Z0-9_]{1,128}$/.test(key) ||
+        id === toWorkspaceId
+      )
+        return fail(
+          req,
+          res,
+          "VALIDATION_FAILED",
+          "Invalid destination, baseRevision or Idempotency-Key",
+        );
+      try {
+        await canvasStorage.duplicateCanvas(
+          id,
+          toWorkspaceId,
+          "direct:" + key,
+          { expectedRevision: revision },
+        );
+      } catch (error) {
+        if (error instanceof CanvasRevisionConflictError)
+          return fail(
+            req,
+            res,
+            error.code,
+            "Reload before replacing this canvas.",
+            { extra: { revision: error.currentRevision } },
+          );
+        throw error;
+      }
       await invalidateCanvas(toWorkspaceId);
       res.json({ success: true });
     },

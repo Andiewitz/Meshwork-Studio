@@ -69,6 +69,7 @@ export function useCanvasEdgeEdits({
 
   const updateEdgeData = useCallback(
     (id: string, newData: Partial<Record<string, unknown>>) => {
+      if (!canEdit || draftConflictRef.current) return;
       takeSnapshot();
       setEdges((eds) =>
         eds.map((edge): Edge => {
@@ -87,22 +88,30 @@ export function useCanvasEdgeEdits({
         }),
       );
     },
-    [takeSnapshot, setEdges],
+    [takeSnapshot, setEdges, canEdit, draftConflictRef],
   );
 
   const deleteEdge = useCallback(
     (id: string) => {
+      if (!canEdit || draftConflictRef.current) return;
       takeSnapshot();
       setEdges((eds) => eds.filter((edge) => edge.id !== id));
       if (selectedEdgeId === id) setSelectedEdgeId(null);
     },
-    [takeSnapshot, setEdges, selectedEdgeId, setSelectedEdgeId],
+    [
+      takeSnapshot,
+      setEdges,
+      selectedEdgeId,
+      setSelectedEdgeId,
+      canEdit,
+      draftConflictRef,
+    ],
   );
 
   /** Applies one transform to every selected edge in a single history step. */
   const updateSelectedConnections = useCallback(
     (update: (edge: Edge) => Edge) => {
-      if (!canEdit) return;
+      if (!canEdit || draftConflictRef.current) return;
       const selected = edges.filter(
         (edge) => edge.selected || edge.id === selectedEdgeId,
       );
@@ -129,7 +138,7 @@ export function useCanvasEdgeEdits({
 
   const onConnect = useCallback(
     (params: Connection) => {
-      if (!canEdit) return;
+      if (!canEdit || draftConflictRef.current) return;
       const result = createConnections(
         edges,
         params,
@@ -157,6 +166,7 @@ export function useCanvasEdgeEdits({
     },
     [
       canEdit,
+      draftConflictRef,
       edges,
       nodes,
       preset,

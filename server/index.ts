@@ -1,3 +1,4 @@
+import { request as httpsRequest } from "node:https";
 import "dotenv/config";
 import "./lib/zodLegacyErrors";
 import { logger, createChildLogger } from "./lib/logger";
@@ -242,12 +243,20 @@ app.use((req, res, next) => {
 // is no NGINX, so mirror that split here. Registered BEFORE body parsers so
 // requests stream through untouched (cookies + raw body preserved).
 if (process.env.NODE_ENV !== "production") {
-  const AUTH_UPSTREAM_HOST = process.env.AUTH_DEV_HOST || "127.0.0.1";
-  const AUTH_UPSTREAM_PORT = process.env.AUTH_DEV_PORT || "8081";
+  const upstreamUrl = new URL(
+    process.env.AUTH_SERVICE_URL || "http://127.0.0.1:8081",
+  );
+  const AUTH_UPSTREAM_HOST = process.env.AUTH_DEV_HOST || upstreamUrl.hostname;
+  const AUTH_UPSTREAM_PORT =
+    process.env.AUTH_DEV_PORT ||
+    upstreamUrl.port ||
+    (upstreamUrl.protocol === "https:" ? "443" : "80");
   app.use((req, res, next) => {
     if (!/^\/api\/v1\/(auth|user)\//.test(req.url)) return next();
 
-    const upstream = httpRequest(
+    const upstream = (
+      upstreamUrl.protocol === "https:" ? httpsRequest : httpRequest
+    )(
       {
         host: AUTH_UPSTREAM_HOST,
         port: AUTH_UPSTREAM_PORT,

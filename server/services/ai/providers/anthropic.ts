@@ -1,3 +1,4 @@
+import { sseDeltas } from "./stream";
 import type { ChatCompletionRequest } from "./types";
 
 export async function createAnthropicChatCompletion(
@@ -37,7 +38,7 @@ export async function createAnthropicChatCompletion(
 export async function* streamAnthropicChatCompletion(
   apiKey: string,
   request: ChatCompletionRequest,
-): AsyncGenerator<string, void, unknown> {
+): AsyncGenerator<string | object, void, unknown> {
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -65,41 +66,7 @@ export async function* streamAnthropicChatCompletion(
     throw error;
   }
 
-  const reader = response.body?.getReader();
-  if (!reader) return;
-
-  const decoder = new TextDecoder();
-  let buffer = "";
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
-
-      for (const line of lines) {
-        if (line.startsWith("data: ")) {
-          const data = line.slice(6);
-          if (data === "[DONE]") return;
-
-          try {
-            const parsed = JSON.parse(data);
-            if (parsed.type === "content_block_delta") {
-              yield parsed.delta?.text || "";
-            }
-          } catch {
-            // Ignore parse errors for empty lines
-          }
-        }
-      }
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-    reader.releaseLock();
-  }
+  yield* sseDeltas(response.body, "anthropic");
 }
 
 export async function validateAnthropicKey(apiKey: string): Promise<boolean> {

@@ -67,6 +67,39 @@ describe("Canvas snapshot consistency against DynamoDB", () => {
     client.destroy();
   });
 
+  it("fences plan uploads across workspace deletion", async () => {
+    const started = gate(),
+      release = gate();
+    const upload = store.withPlanUpload("plan-race", async () => {
+      started.release();
+      await release.promise;
+    });
+    await started.promise;
+    await expect(store.deleteWorkspaces(["plan-race"])).rejects.toThrow(
+      "Pending plan",
+    );
+    release.release();
+    await upload;
+    await store.deleteWorkspaces(["plan-race"]);
+    await expect(
+      store.withPlanUpload("plan-race", async () => {}),
+    ).rejects.toThrow();
+  });
+  it("pins the accepted copy through source edits and retries", async () => {
+    await store.syncCanvas("pin", [node("before")], [], 0);
+    await store.duplicateCanvas("pin", "reserved", "workspace:reserved", {
+      reserve: true,
+      expectedRevision: 0,
+    });
+    await store.syncCanvas("pin", [node("after")], [], 1);
+    await store.duplicateCanvas("pin", "reserved", "workspace:reserved");
+    expect((await store.getNodes("reserved"))[0].id).toBe("before");
+    await store.syncCanvas("reserved", [node("edit")], [], 1);
+    await store.duplicateCanvas("pin", "reserved", "workspace:reserved");
+    expect((await store.getNodes("reserved"))[0].id).toBe("edit");
+    await store.duplicateCanvas("pin", "reserved");
+    expect((await store.getNodes("reserved"))[0].id).toBe("after");
+  });
   it("keeps a compressed overflow snapshot intact across DynamoDB pages", async () => {
     const large = {
       ...node("large"),

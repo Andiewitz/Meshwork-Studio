@@ -93,6 +93,32 @@ func TestFindEligibleUsersByIDsPostgres(t *testing.T) {
 		t.Fatalf("empty batch: %v %v", users, err)
 	}
 
+	t.Run("failed rotation preserves the old session", func(t *testing.T) {
+		sessions := session.NewStore(pool, nil, time.Hour, time.Hour, time.Minute)
+		in := session.CreateInput{UserID: "eligible"}
+		record, raw, err := sessions.Create(ctx, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = pool.Exec(ctx, "ALTER TABLE auth_sessions ADD CONSTRAINT rotation_failure CHECK (user_agent IS NULL)"); err != nil {
+			t.Fatal(err)
+		}
+		agent := "force rejection"
+		in.UserAgent = &agent
+		if _, _, err = sessions.Rotate(ctx, raw, in); err == nil {
+			t.Fatal("expected failed insert")
+		}
+		var revoked bool
+		if err = pool.QueryRow(ctx, "SELECT revoked_at IS NOT NULL FROM auth_sessions WHERE id_hash=$1", record.IDHash).Scan(&revoked); err != nil || revoked {
+			t.Fatal("rotation was not atomic", err)
+		}
+		if _, err = pool.Exec(ctx, "ALTER TABLE auth_sessions DROP CONSTRAINT rotation_failure"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = pool.Exec(ctx, "DELETE FROM auth_sessions WHERE id_hash=$1", record.IDHash); err != nil {
+			t.Fatal(err)
+		}
+	})
 	t.Run("account cleanup is transactional and replay safe", func(t *testing.T) {
 		_, err := pool.Exec(ctx, `INSERT INTO auth_sessions(id_hash,user_id,expires_at,absolute_expires_at) VALUES ('test-session','eligible',now()+interval '1 hour',now()+interval '1 hour')`)
 		if err != nil {

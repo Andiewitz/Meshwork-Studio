@@ -63,7 +63,15 @@ function addGraphIssues(
     }
   });
 
+  const edgeIds = new Set<string>();
   value.edges.forEach((edge, index) => {
+    if (edgeIds.has(edge.id))
+      ctx.addIssue({
+        code: "custom",
+        path: ["edges", index, "id"],
+        message: "Duplicate edge ID: " + edge.id,
+      });
+    edgeIds.add(edge.id);
     if (!nodeIds.has(edge.source) || !nodeIds.has(edge.target)) {
       ctx.addIssue({
         code: "custom",
@@ -73,10 +81,11 @@ function addGraphIssues(
     }
   });
 
+  const visited = new Set<string>();
   for (const node of value.nodes) {
     const path = new Set<string>();
     let current = node;
-    while (current.parentId) {
+    while (current.parentId && !visited.has(current.id)) {
       if (path.has(current.id)) {
         ctx.addIssue({
           code: "custom",
@@ -90,6 +99,7 @@ function addGraphIssues(
       if (parentIndex === undefined) break;
       current = value.nodes[parentIndex];
     }
+    for (const id of path) visited.add(id);
   }
 }
 

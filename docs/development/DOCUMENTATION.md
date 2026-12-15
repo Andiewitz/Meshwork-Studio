@@ -43,3 +43,22 @@ Review relative Markdown links after a documentation change. Keep file paths
 repository-relative, never machine-local `file:///` links. When an old document
 is retained for context, label it archived and remove instructions that could be
 mistaken for current operational guidance.
+
+## Write and review for the reader
+
+Start with the task and who can perform it. For a procedure, say where each
+command runs (your computer or the host), what access or setup it needs, and
+whether it changes a live system. Explain unfamiliar terms where they first
+matter. Use real command names and clearly marked placeholders; never include
+credentials in examples.
+
+For each important step, give the expected result and what to check when it
+fails. Test safe commands in a disposable environment where practical. Record
+what you tested and what remains unverified; checking that a command exists is
+not the same as testing it on a production host.
+
+Before calling a guide easy to follow, ask someone who did not write it to use
+it for a specific task in a safe environment. Watch where they hesitate or
+need to ask for information, and update the page. If that review has not
+happened, say so in the change description rather than claiming usability has
+been validated.

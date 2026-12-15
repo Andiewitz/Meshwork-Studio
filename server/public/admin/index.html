@@ -376,7 +376,7 @@ async function loadHistory(){
       {l:'Memory',v:(latest.memoryMb||0).toFixed(0)+' MB',s:'avg 1h'},
       {l:'Event Loop',v:(latest.eventLoopLagMs||0).toFixed(1)+' ms',s:(latest.eventLoopLagMs||0)<10?'healthy':'under load',c:(latest.eventLoopLagMs||0)<10?'ok':'err'},
       {l:'WebSocket',v:(latest.wsConnections||0)+' / '+((latest.wsRooms||0)),s:'conn / rooms'},
-      {l:'AI Rate',v:(latest.aiRequests||0).toFixed(1),s:'req/s avg'},
+      {l:'AI Rate',v:latest.aiPerSecond==null?'—':latest.aiPerSecond.toFixed(1),s:'req/s avg'},
       {l:'Snapshots',v:historyData.length,s:'stored points'},
     ].map(s=>`<div class="stat"><div class="stat-label">${s.l}</div><div class="stat-value">${s.v}</div><div class="stat-sub ${s.c||''}">${s.s}</div></div>`).join('');
 
@@ -392,7 +392,7 @@ async function loadHistory(){
 
     // Request rate chart (stored)
     charts.req.data.labels=labels;
-    charts.req.data.datasets[0].data=historyData.map(d=>d.requestRate);
+    charts.req.data.datasets[0].data=historyData.map(d=>d.requestsPerSecond??null);
     charts.req.update('none');
 
     // User growth chart (stored)
@@ -419,7 +419,8 @@ async function loadHistory(){
 
     // AI chart - use stored rate
     charts.ai.data.labels=['Req Rate (1h avg)'];
-    charts.ai.data.datasets[0].data=[historyData.slice(-12).reduce((s,d)=>s+d.aiRequests,0)/Math.min(historyData.length,12)];
+    const recentAi=historyData.slice(-12).filter(d=>d.sampleSeconds>0);
+    charts.ai.data.datasets[0].data=[recentAi.length ? recentAi.reduce((s,d)=>s+d.aiRequests,0)/recentAi.reduce((s,d)=>s+d.sampleSeconds,0):null];
     charts.ai.data.datasets[0].backgroundColor=['#FF8000'];
     charts.ai.update('none');
 

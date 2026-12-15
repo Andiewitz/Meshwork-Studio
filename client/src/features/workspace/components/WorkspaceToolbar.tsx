@@ -139,6 +139,7 @@ export function WorkspaceToolbar({
               variant="ghost"
               size="icon"
               aria-label="Infrastructure zone"
+              disabled={!canEdit}
               aria-pressed={drawingMode === "infrastructure"}
               onClick={() =>
                 setDrawingMode(
@@ -351,6 +352,7 @@ export function WorkspaceToolbar({
                 variant="ghost"
                 size="icon"
                 aria-label="Add sticky note"
+                disabled={!canEdit}
                 onClick={onAddNote}
                 className="w-8 h-8 rounded-xl ws-muted ws-hover-ink ws-hover-surface transition-all"
               >
@@ -368,6 +370,7 @@ export function WorkspaceToolbar({
               variant="ghost"
               size="icon"
               aria-label="Annotation tool"
+              disabled={!canEdit}
               aria-pressed={drawingMode === "annotation"}
               onClick={() =>
                 setDrawingMode(

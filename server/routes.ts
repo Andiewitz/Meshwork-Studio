@@ -127,6 +127,7 @@ export async function registerRoutes(
 
   // Initialize Workspace Service (handles collections and workspaces)
   WorkspaceService.initialize(app, {
+    reserveCopy: CanvasService.reserveCopy,
     isAuthenticated: requireAuth,
     directAccess,
     eventBus,

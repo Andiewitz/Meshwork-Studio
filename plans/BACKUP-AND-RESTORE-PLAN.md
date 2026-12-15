@@ -1,6 +1,8 @@
 # Meshwork backup and restore plan
 
-Status: **implementation plan, not a completed backup system**. The existing runner, monitor, and Terraform have not been verified against the live deployment. Do not switch storage buckets, enable a maintenance job, or declare recovery ready based on this document alone.
+Status: **historical design**. This document records the original recovery design and is retained for history.
+Its implementation details below may be outdated. Use the current
+[backup and restore guide](../docs/operations/RECOVERY.md) for procedures.
 
 ## Goal
 
@@ -60,3 +62,12 @@ Suggested tests include concurrent writes attempting to cross the maintenance bo
 ## Cost and limits
 
 Start with daily archives retained for 14 days, one Region, no replication, no warm standby and no new always-on database. Estimate compressed archive size × retained copies, request counts, restore traffic, CloudWatch ingestion and the existing table's PITR cost from the real account before rollout. PITR charges are based on table size and are not eliminated by shortening its retention. Free-tier/credit eligibility depends on the account and is shared; budgets warn rather than cap spending. Keep a measured recovery-time and cost record rather than promising a $0 bill.
+
+## Version 3 recovery procedure
+
+This procedure supersedes the v2 count-only drill. Deploy the v3 monitor and dual reader first. An uploaded manifest measures archive freshness only. Record successful drills separately.
+
+1. Schedule downtime for the single-host PM2 deployment. Check that only one meshwork and one meshwork-auth process write to the stores. Exclude other hosts, cron writers, maintenance jobs and deployments during the window. Allow at least 20 seconds for PM2 graceful stop. Install scripts/offline-backup.sh and scripts/check-release.sh with the service. Set BACKUP_MAINTENANCE_WINDOW=single-host-pm2 only for an approved window. The wrapper checks both exits, captures the five databases, DynamoDB, overflow objects and plans, then restarts both services and checks ingress. If the host or wrapper dies, check PM2 status, start stopped processes and run the release check. Discard partial prefixes. Check downtime against the service budget before scheduling recurring runs.
+2. Grant read access to source canvas objects and list/read access to projects/ in the plan bucket. Set ARTIFACT_S3_BUCKET, or BACKUP_PLANS_DISABLED=1 only for an installation that has never had plans. An offline development fixture can set BACKUP_WRITERS_STOPPED=1 directly. Store each archive in a separate prefix. Monitor free disk, upload duration and bytes. The single objects.ndjson file uses base64. Keep it below the S3 single PUT limit of 5 GB.
+3. Download a complete prefix including objects.ndjson. Use the existing isolated database and table variables. Pre-create empty RESTORE_CANVAS_S3_BUCKET and RESTORE_ARTIFACT_S3_BUCKET names containing restore- followed by RESTORE_DRILL_ID. Deny the drill access to source buckets. RESTORE_S3_ENDPOINT is optional for local fixtures. Run npm run db:restore:drill. Use fresh targets after failure. A legacy v2 archive with external pointers cannot pass without the missing data.
+4. Open a project, check collaborator permissions, retrieve its plans and save an edit. Check pending jobs against destinations before resuming dispatch. Test a missing object and interrupted capture. Record captureStartedAt, creation time, elapsed restoration, actual downtime, age of the last successfully drilled capture and storage costs. Keep evidence for local and AWS runs separate. Exercise Cognito account recovery independently. A missing head in an older dataset cannot be distinguished from a never-saved workspace without independent history.

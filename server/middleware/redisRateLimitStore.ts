@@ -27,12 +27,22 @@ end
 return 0
 `;
 
+export class SharedRateLimitUnavailableError extends Error {
+  constructor(cause?: unknown) {
+    super("Shared rate limit store unavailable", { cause });
+    this.name = "SharedRateLimitUnavailableError";
+  }
+}
+
 export class RedisRateLimitStore implements Store {
   readonly localKeys = false;
   private readonly memory = new MemoryStore();
   private windowMs = 60_000;
 
-  constructor(readonly prefix: string) {}
+  constructor(
+    readonly prefix: string,
+    private readonly options: { failClosed?: boolean } = {},
+  ) {}
 
   init(options: Options): void {
     this.windowMs = options.windowMs;
@@ -45,7 +55,11 @@ export class RedisRateLimitStore implements Store {
 
   async increment(key: string): Promise<ClientRateLimitInfo> {
     const redis = getRedis();
-    if (!redis || redis.status !== "ready") return this.memory.increment(key);
+    if (!redis || redis.status !== "ready") {
+      if (this.options.failClosed && process.env.REDIS_URL !== "")
+        throw new SharedRateLimitUnavailableError();
+      return this.memory.increment(key);
+    }
     try {
       const result = (await redis.eval(
         INCREMENT_SCRIPT,
@@ -59,7 +73,9 @@ export class RedisRateLimitStore implements Store {
         totalHits,
         resetTime: ttl > 0 ? new Date(Date.now() + ttl) : undefined,
       };
-    } catch {
+    } catch (error) {
+      if (this.options.failClosed)
+        throw new SharedRateLimitUnavailableError(error);
       return this.memory.increment(key);
     }
   }

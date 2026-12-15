@@ -7,9 +7,11 @@ client.collectDefaultMetrics({
 });
 
 // Custom Metrics
+export const HTTP_COUNTER = "http_requests_total";
+export const AI_COUNTER = "ai_chat_requests_total";
 
 export const httpRequestsTotal = new client.Counter({
-  name: "http_requests_total",
+  name: HTTP_COUNTER,
   help: "Total number of HTTP requests",
   labelNames: ["method", "path", "status_code"],
 });
@@ -32,7 +34,7 @@ export const websocketRoomsActive = new client.Gauge({
 });
 
 export const aiChatRequestsTotal = new client.Counter({
-  name: "ai_chat_requests_total",
+  name: AI_COUNTER,
   help: "Total number of AI chat requests",
   labelNames: ["provider", "model", "status"],
 });

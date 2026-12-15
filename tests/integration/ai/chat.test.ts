@@ -113,6 +113,37 @@ describe("AI Chat Route Integration Tests", () => {
   });
 
   describe("POST /api/ai/chat", () => {
+    it("never ends a partial stream with a success sentinel", async () => {
+      process.env.GEMINI_API_KEY = "fixture";
+      const { streamGeminiChatCompletion } =
+        await import("@services/ai/providers/gemini");
+      vi.mocked(streamGeminiChatCompletion).mockImplementationOnce(
+        async function* () {
+          yield { content: "partial" };
+          throw Error("interrupted");
+        },
+      );
+      const res = await request(app)
+        .post("/api/v1/ai/chat")
+        .set("x-test-user-id", "1")
+        .send({ stream: true, messages: [{ role: "user", content: "test" }] });
+      expect(res.text).toContain("partial");
+      expect(res.text).toContain("event: error");
+      expect(res.text).not.toContain("[DONE]");
+    });
+    it("does not spend an app key after explicit personal key selection", async () => {
+      process.env.GEMINI_API_KEY = "fixture";
+      const res = await request(app)
+        .post("/api/v1/ai/chat")
+        .set("x-test-user-id", "1")
+        .send({
+          provider: "gemini",
+          funding: "byok",
+          messages: [{ role: "user", content: "test" }],
+        });
+      expect(res.status).toBe(404);
+      expect(mockGeminiCompletion).not.toHaveBeenCalled();
+    });
     it("should return 400 if messages array is missing", async () => {
       const res = await request(app)
         .post("/api/v1/ai/chat")

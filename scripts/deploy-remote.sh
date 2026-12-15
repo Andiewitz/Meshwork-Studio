@@ -32,6 +32,10 @@ source "$ENV_FILE"
 set +a
 
 cd "$REPO_DIR"
+if [[ "${DEPLOY_LOCK_HELD:-}" != 1 ]]; then
+  exec 9>"$REPO_DIR/.backup.lock"
+  flock -n 9 || { echo "Backup or deployment is running" >&2; exit 1; }
+fi
 
 # Install the dependency graph locked by package-lock.json. Lifecycle scripts are
 # disabled because Husky and build tooling are development-only dependencies.
@@ -50,7 +54,8 @@ if [ -f "$NGINX_TEMPLATE" ]; then
   sed "s|\${MESHWORK_WEB_ROOT}|$WEB_ROOT|g" "$NGINX_TEMPLATE" \
     | sudo tee /etc/nginx/conf.d/meshwork.conf > /dev/null
   sudo rm -f /etc/nginx/conf.d/default.conf 2>/dev/null || true
-  sudo nginx -t && sudo systemctl reload nginx
+  sudo nginx -t
+  sudo systemctl reload nginx
 fi
 
 # Restart app via PM2
@@ -65,15 +70,7 @@ fi
 # Save PM2 config for auto-restart on reboot
 pm2 save
 
-# Quick health check
-echo "Waiting for app to start..."
-sleep 3
-STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5000/ready || echo "000")
-if [ "$STATUS" = "200" ]; then
-  echo "✓ Readiness check passed!"
-else
-  echo "ERROR: readiness check returned status $STATUS — check pm2 logs meshwork"
-  exit 1
+if [[ "${DEFER_RELEASE_CHECK:-0}" != 1 ]]; then
+  bash "$SCRIPT_DIR/check-release.sh"
+  echo "=== Deploy complete at $(date) ==="
 fi
-
-echo "=== Deploy complete at $(date) ==="

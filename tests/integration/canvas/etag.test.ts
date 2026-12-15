@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 
 const storage = vi.hoisted(() => ({
   getCanvas: vi.fn(),
+  getCanvasRevision: vi.fn(async () => 7),
   syncCanvas: vi.fn(),
 }));
 
@@ -83,7 +84,7 @@ describe("canvas ETag routes", () => {
     mocks.invalidate.mockResolvedValue(undefined);
   });
 
-  it("returns 304 from cache without touching storage", async () => {
+  it("returns 304 after verifying the authoritative revision", async () => {
     mocks.read.mockResolvedValue(snapshot);
     const app = await buildApp();
 
@@ -96,6 +97,18 @@ describe("canvas ETag routes", () => {
     expect(storage.getCanvas).not.toHaveBeenCalled();
   });
 
+  it("repairs a missed cache refresh before returning 304", async () => {
+    mocks.read.mockResolvedValue(snapshot);
+    storage.getCanvasRevision.mockResolvedValueOnce(8);
+    storage.getCanvas.mockResolvedValue({ ...snapshot, revision: 8 });
+    const app = await buildApp();
+    const res = await request(app)
+      .get("/api/v1/workspaces/ws/canvas")
+      .set("If-None-Match", '"7"');
+    expect(res.status).toBe(200);
+    expect(res.body.revision).toBe(8);
+    expect(mocks.write).toHaveBeenCalledWith("ws", res.body);
+  });
   it("writes a cache miss and returns the ETag", async () => {
     storage.getCanvas.mockResolvedValue(snapshot);
     const app = await buildApp();

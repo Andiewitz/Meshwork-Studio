@@ -3,6 +3,7 @@ import type { RequestHandler } from "express";
 import type { EventBus } from "@server/lib/events";
 
 export interface WorkspaceRouteDependencies {
+  reserveCopy?: (source: string, target: string) => Promise<void>;
   isAuthenticated: RequestHandler;
   directAccess: WorkspaceAccessReader;
 }

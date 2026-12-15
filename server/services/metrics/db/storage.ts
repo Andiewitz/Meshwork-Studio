@@ -76,6 +76,7 @@ export async function queryMetricsCounts(
 export async function insertSnapshot(values: {
   totalRequests: number;
   requestRate: number;
+  sampleSeconds?: number | null;
   avgDurationMs: number;
   memoryMb: number;
   cpuSeconds: number;
@@ -92,8 +93,8 @@ export async function insertSnapshot(values: {
 }) {
   await pool.query(
     `INSERT INTO metrics_snapshots
-      (captured_at, total_requests, request_rate, avg_duration_ms, memory_mb, cpu_seconds, event_loop_lag_ms, ws_connections, ws_rooms, ai_requests, total_users, new_users_today, active_users_24h, logins_today, total_workspaces, total_teams)
-     VALUES (NOW(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+      (captured_at, total_requests, request_rate, avg_duration_ms, memory_mb, cpu_seconds, event_loop_lag_ms, ws_connections, ws_rooms, ai_requests,sample_seconds, total_users, new_users_today, active_users_24h, logins_today, total_workspaces, total_teams)
+     VALUES (NOW(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,$16)`,
     [
       values.totalRequests,
       values.requestRate,
@@ -104,6 +105,7 @@ export async function insertSnapshot(values: {
       values.wsConnections,
       values.wsRooms,
       values.aiRequests,
+      values.sampleSeconds ?? null,
       values.totalUsers,
       values.newUsersToday,
       values.activeUsers24h,
@@ -119,6 +121,9 @@ export async function getMetricsHistory(limit: number) {
     `SELECT
        captured_at as "capturedAt",
        total_requests as "totalRequests",
+       sample_seconds as "sampleSeconds",
+       request_rate / NULLIF(sample_seconds,0) as "requestsPerSecond",
+       ai_requests / NULLIF(sample_seconds,0) as "aiPerSecond",
        request_rate as "requestRate",
        avg_duration_ms as "avgDurationMs",
        memory_mb as "memoryMb",

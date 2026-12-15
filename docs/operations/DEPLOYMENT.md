@@ -1,103 +1,37 @@
-# Deployment — putting code on the live server
+# Deploy Meshwork
 
-> Status: active · Updated: 2026-10-12 · Context: the deep reference for
-> releases. Daily commands live in [`SCRIPTS.md`](./SCRIPTS.md); server
-> care in [`EC2_OPERATIONS.md`](./EC2_OPERATIONS.md).
+New to operating Meshwork? Start with [operator orientation](../getting-started/OPERATING.md).
 
-## Production facts (canonical)
+This guide describes the repository's host deployment scripts. Confirm the actual host, credentials, and deployment configuration before using them. A successful local build or a workflow file in Git does not prove that a particular environment is deployed or healthy.
 
-| Thing        | Value                                                            |
-| ------------ | ---------------------------------------------------------------- |
-| Instance     | `<YOUR_EC2_INSTANCE_ID>` — Ubuntu 22.04, `t3.small`, `us-east-1` |
-| SSH          | `ssh -i <YOUR_SSH_KEY> ubuntu@<YOUR_DOMAIN>`                     |
-| Public URL   | `https://<YOUR_DOMAIN>` (nginx + TLS)                            |
-| App folder   | `/home/ubuntu/meshwork-studiov2`                                 |
-| Secrets file | `/home/ubuntu/meshwork-studiov2/.env` (`chmod 600`)              |
+## How the GitHub deployment works
 
-How traffic flows on the box:
+The production workflow runs after the CI workflow succeeds on `main`. The staging workflow is configured for `develop`. Each builds the Node bundle and Go identity binary, uploads them to a separate staging directory on the host, and runs `scripts/activate-release.sh`.
 
-```text
-nginx :80/:443 (ends TLS, serves the website files)
- ├─ /api/v1/auth/* , /api/v1/user/* → Go auth service (PM2 meshwork-auth, :8081)
- ├─ /api/* , /health , /ready       → Node app         (PM2 meshwork,     :5000)
- └─ /ws                             → Node app (live-canvas connections)
-```
+Activation takes the same `.backup.lock` used by the offline backup wrapper. It saves a `previous-release.tar.gz` archive of the previous `dist` and package files, copies the staged release into place, restarts Node and Go, and runs `scripts/check-release.sh`. The check requires Node `/ready`, Go `/readyz`, and a valid provider response through local NGINX. A failure stops the workflow. It does not automatically roll back the release.
 
-Postgres, Redis, and DynamoDB are private helpers behind the apps. The Go
-auth service owns logins, sessions, MFA, and OAuth; the Node app only checks
-sessions using a public key. Details:
-[`../AUTH_ARCHITECTURE.md`](../AUTH_ARCHITECTURE.md).
+The production and staging workflows use different GitHub secrets. See [CI/CD](CI_CD.md) for their names. A push to another branch does not by itself satisfy the deployment workflows’ `main` or `develop` branch conditions. See [CI/CD](CI_CD.md#how-deployment-is-triggered) for the exact conditions.
 
-## Path A — GitHub Actions (normal releases)
+## Check a deployment
 
-Pushing to `main` runs the `CI/CD Pipeline` workflow; on success it triggers
-`Deploy to Production` (`develop` → staging). The robot:
-
-1. Builds the website + app bundle (`npm run build`)
-2. Compiles the Go auth program for Linux
-3. Copies `dist/`, configs, and the auth program to the server
-4. Runs `scripts/deploy-remote.sh` **on the server** (swaps folders, restarts)
-5. Restarts the auth service, checks `:8081/healthz`
-6. Checks the public `/health`, then runs browser smoke tests
-
-Needs repo secrets: `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`, `VITE_API_URL`.
-You never run `deploy-remote.sh` by hand — it's the robot's tool.
-
-## Path B — deploy from your laptop (manual / emergency)
+Connect to the target host and change to its application directory. The workflows use `~/meshwork-studiov2`; confirm the actual path with the environment owner. Run the following on the host, replacing the path if needed. PM2 is the process manager that runs the Node application and Go identity service:
 
 ```bash
-meshwork-deploy               # build everything & deploy live
-meshwork-deploy --skip-build  # reuse existing dist/ (no rebuild)
-meshwork-deploy --skip-auth   # app-only change, skip Go build
+cd ~/meshwork-studiov2
+pm2 list
+bash scripts/check-release.sh
 ```
 
-(Without global install: `./scripts/deploy.sh` with the same flags.)
-What it does: builds locally → uploads `dist/` + auth program → swaps them
-into place atomically (old copies kept as `dist.old` / `meshwork-auth.old`)
-→ restarts both PM2 apps → prints health for `:5000` and `:8081`.
-Full flag/table docs: [`SCRIPTS.md`](./SCRIPTS.md).
+The check prints `Node, identity and ingress are ready` when all three local probes succeed; otherwise inspect its output and the service logs. Then test the public URL and sign in with an existing test account. Open a workspace, save an edit, and check that a second authorized client receives it. Do not create production accounts as a routine smoke test.
 
-> First time turning on the auth service? Its `AUTH_*` settings must exist in
-> the server `.env` (see [`SECRETS.md`](./SECRETS.md)) and nginx needs the
-> identity block from `deploy/nginx/meshwork.conf.template`.
+## If activation fails
 
-## Did it work? (verification)
+Read the workflow output and service logs first. `previous-release.tar.gz` contains the previous Node bundle and package files. `meshwork-auth.old` holds the previous Go binary when one existed. The manual `scripts/deploy.sh` path retains `dist.old` and `meshwork-auth.old` instead.
 
-```bash
-# On the server:
-pm2 ls                                # expect: meshwork, meshwork-auth online
-curl -s localhost:5000/health         # {"status":"healthy",...}
-curl -s localhost:8081/healthz        # {"status":"healthy",...}
+Choose a rollback with the incident owner. Check database migration compatibility before restoring old code. Restore the appropriate saved artifacts, restart both services, rerun `scripts/check-release.sh`, and repeat the public smoke test. A code rollback does not undo database migrations or guarantee that active sessions remain valid.
 
-# Full login test, from anywhere (201 + user JSON = everything works):
-BASE=https://<YOUR_DOMAIN>
-CSRF=$(curl -s -c /tmp/cj $BASE/api/v1/auth/csrf-token | jq -r .csrfToken)
-curl -s -b /tmp/cj -c /tmp/cj -X POST $BASE/api/v1/auth/register \
-  -H "Origin: $BASE" -H "X-CSRF-Token: $CSRF" \
-  -H "Content-Type: application/json" \
-  -d "{\"email\":\"smoke+$RANDOM@example.com\",\"password\":\"SmokeTest123!\"}"
-```
+## Manual deployment
 
-## Undoing a bad deploy (rollback)
+`scripts/deploy.sh` builds and uploads from the operator's machine, then swaps the release under the backup lock. Read its `--help` and verify its target before running it. `scripts/deploy-remote.sh` is the host-side component used by the automated path. Running it directly operates on files already on the host.
 
-| What broke       | Undo it with                                                                                  |
-| ---------------- | --------------------------------------------------------------------------------------------- |
-| App bad          | `ssh … 'cd ~/meshwork-studiov2 && rm -rf dist && mv dist.old dist && pm2 reload meshwork'`    |
-| Auth bad         | `mv meshwork-auth.old meshwork-auth && pm2 restart meshwork-auth`                             |
-| Routing bad      | Revert the `/api/v1/(auth\|user)/` block in nginx back to `proxy_pass http://127.0.0.1:5000;` |
-| Robot deploy bad | Re-run the GitHub workflow on the previous commit                                             |
-
-Rolling back never logs users out: sessions are shared tokens both stacks accept.
-
-## Brand-new server (first boot)
-
-1. `deploy/ec2-user-data.sh` installs Docker, nginx, base tools on first boot.
-   `deploy/rds-setup.md` covers managed Postgres if you outgrow the box.
-2. Clone the repo to `~/meshwork-studiov2`.
-3. Write `.env` using [`SECRETS.md`](./SECRETS.md) — generate **every** key,
-   no defaults exist. The auth service's `AUTH_ASSERTION_PRIVATE_KEY` and the
-   app's `AUTH_ASSERTION_PUBLIC_KEY` must be one matching pair.
-   ⚠️ The database starts **empty** — existing data is not migrated.
-   Create the canvas table: `npx tsx scripts/provision-dynamodb.mjs`.
-4. Run `meshwork-deploy`.
-5. Point DNS at the instance's public / Elastic IP.
+For backup and recovery instructions, use [Recovery](RECOVERY.md). For credentials and rotation, use [Secrets](SECRETS.md).

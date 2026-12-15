@@ -29,6 +29,7 @@ export const COMPOSITION_EDGES: ReadonlyArray<readonly [string, string]> = [
   ["server/index.ts", "server/services/workspace/db/connection.ts"],
   ["server/index.ts", "server/services/workspace/index.ts"],
   ["server/routes.ts", "server/services/collaboration/websocket/index.ts"],
+  ["scripts/restore-drill.ts", "server/services/canvas/verify-restore.ts"],
   ["scripts/migrate-canvas-docs.ts", "server/services/canvas/db/dynamo.ts"],
   [
     "scripts/migrate-canvas-docs.ts",

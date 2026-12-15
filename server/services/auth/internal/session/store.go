@@ -87,6 +87,11 @@ type CreateInput struct {
 
 // Create inserts a fresh session while holding the account row lock.
 func (s *Store) Create(ctx context.Context, in CreateInput) (*Record, string, error) {
+	return s.Rotate(ctx, "", in)
+}
+
+// Rotate commits replacement and revocation together. An old cookie is optional on login.
+func (s *Store) Rotate(ctx context.Context, oldRawToken string, in CreateInput) (*Record, string, error) {
 	raw, hash, err := NewToken()
 	if err != nil {
 		return nil, "", err
@@ -114,6 +119,12 @@ func (s *Store) Create(ctx context.Context, in CreateInput) (*Record, string, er
 	if !active {
 		return nil, "", ErrInactiveAccount
 	}
+	oldHash := HashToken(oldRawToken)
+	if oldRawToken != "" {
+		if _, err = tx.Exec(ctx, "UPDATE auth_sessions SET revoked_at=now() WHERE id_hash=$1 AND revoked_at IS NULL", oldHash); err != nil {
+			return nil, "", fmt.Errorf("revoke old session: %w", err)
+		}
+	}
 	_, err = tx.Exec(ctx, `
 		INSERT INTO auth_sessions
 			(id_hash, user_id, created_at, last_seen_at, expires_at, absolute_expires_at, user_agent, ip_hash)
@@ -125,23 +136,12 @@ func (s *Store) Create(ctx context.Context, in CreateInput) (*Record, string, er
 	if err := tx.Commit(ctx); err != nil {
 		return nil, "", fmt.Errorf("commit session: %w", err)
 	}
+	if oldRawToken != "" {
+		s.invalidateCache(ctx, oldHash)
+		s.publishRevocation(ctx, "", []string{oldHash})
+	}
 	// A post-commit cache write could resurrect a concurrently revoked session.
 	return rec, raw, nil
-}
-
-// Rotate revokes the old token (if any) and creates a replacement in one
-// transaction — login and register always rotate to bound fixation risk.
-func (s *Store) Rotate(ctx context.Context, oldRawToken string, in CreateInput) (*Record, string, error) {
-	if oldRawToken != "" {
-		oldHash := HashToken(oldRawToken)
-		if _, err := s.pool.Exec(ctx,
-			`UPDATE auth_sessions SET revoked_at = now() WHERE id_hash = $1 AND revoked_at IS NULL`,
-			oldHash); err != nil {
-			return nil, "", fmt.Errorf("revoke old session: %w", err)
-		}
-		s.invalidateCache(ctx, oldHash)
-	}
-	return s.Create(ctx, in)
 }
 
 var ErrInactiveAccount = errors.New("account is inactive")
@@ -149,8 +149,7 @@ var ErrInvalidSession = errors.New("invalid session")
 var ErrNotFound = errors.New("session not found")
 
 // Validate resolves the session behind a raw cookie token. Postgres is the
-// source of truth; Redis only accelerates the hot path. A cache hit still
-// carries the expiry windows so idle timeout is honoured without the DB.
+// source of truth. Every validation reads it to make revocation authoritative.
 func (s *Store) Validate(ctx context.Context, rawToken string) (*Record, error) {
 	if len(rawToken) < 16 {
 		return nil, ErrInvalidSession
@@ -158,19 +157,8 @@ func (s *Store) Validate(ctx context.Context, rawToken string) (*Record, error) 
 	hash := HashToken(rawToken)
 	now := time.Now()
 
-	if s.rdb != nil {
-		if data, err := s.rdb.Get(ctx, "sess:"+hash).Bytes(); err == nil {
-			var rec Record
-			if json.Unmarshal(data, &rec) == nil && rec.Active(now) {
-				if s.cacheHits != nil {
-					s.cacheHits()
-				}
-				s.touchThrottled(ctx, &rec, now)
-				return &rec, nil
-			}
-		} else if s.cacheMisses != nil {
-			s.cacheMisses()
-		}
+	if s.cacheMisses != nil {
+		s.cacheMisses()
 	}
 
 	rec, err := s.getFromDB(ctx, hash)
@@ -180,7 +168,6 @@ func (s *Store) Validate(ctx context.Context, rawToken string) (*Record, error) 
 	if !rec.Active(now) {
 		return nil, ErrInvalidSession
 	}
-	s.primeCache(ctx, rec)
 	s.touchThrottled(ctx, rec, now)
 	return rec, nil
 }
@@ -204,26 +191,6 @@ func (s *Store) getFromDB(ctx context.Context, hash string) (*Record, error) {
 		return nil, fmt.Errorf("getFromDB: %w", err)
 	}
 	return &rec, nil
-}
-
-func (s *Store) primeCache(ctx context.Context, rec *Record) {
-	if s.rdb == nil {
-		return
-	}
-	data, err := json.Marshal(rec)
-	if err != nil {
-		return
-	}
-	ttl := time.Until(rec.ExpiresAt)
-	if ttl > s.cacheTTL {
-		ttl = s.cacheTTL
-	}
-	if ttl <= 0 {
-		return
-	}
-	if err := s.rdb.Set(ctx, "sess:"+rec.IDHash, data, ttl).Err(); err != nil {
-		slog.Warn("session cache write failed", "err", err)
-	}
 }
 
 func (s *Store) invalidateCache(ctx context.Context, hashes ...string) {
@@ -262,7 +229,6 @@ func (s *Store) touchThrottled(ctx context.Context, rec *Record, now time.Time) 
 	if tag.RowsAffected() > 0 {
 		rec.LastSeenAt = now
 		rec.ExpiresAt = newIdle
-		s.primeCache(ctx, rec)
 	}
 }
 

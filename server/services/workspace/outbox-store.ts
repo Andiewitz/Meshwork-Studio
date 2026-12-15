@@ -51,7 +51,7 @@ export class PostgresWorkspaceOutboxStore implements WorkspaceOutboxStore {
            MIN(created_at) FILTER (WHERE processed_at IS NULL AND dead_lettered_at IS NULL))), 0))::double precision AS "oldestPendingAgeSeconds",
          GREATEST(0, COALESCE(EXTRACT(EPOCH FROM (clock_timestamp() -
            MIN(published_at) FILTER (WHERE processed_at IS NULL AND dead_lettered_at IS NULL))), 0))::double precision AS "oldestPublishedAgeSeconds"
-       FROM workspace_outbox_events`,
+       FROM workspace_outbox_events WHERE processed_at IS NULL OR dead_lettered_at IS NOT NULL`,
     );
     return rows[0];
   }

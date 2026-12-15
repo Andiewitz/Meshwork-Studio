@@ -244,6 +244,25 @@ export class AtomicCanvasStorage implements ICanvasStorage {
     throw new CanvasWriteIncompleteError(1, 3);
   }
 
+  /** A drill must prove pending work can read its payload without committing it. */
+  async verifyPendingCopy(id: string, operationId: string) {
+    const { Item } = await this.doc.send(
+      new GetCommand({
+        TableName: this.table,
+        Key: { pk: pk(id), sk: "copy#" + operationId },
+        ConsistentRead: true,
+      }),
+    );
+    const intent = Item as CopyIntent | undefined;
+    if (!intent?.pointer || intent.status !== "pending")
+      throw Error("Missing pending copy for " + id);
+    const graph = await this.readPointer(id, intent.pointer);
+    canvasSnapshotSyncSchema.parse({
+      ...graph,
+      baseRevision: intent.sourceRevision,
+    });
+  }
+
   async getCanvas(id: string): Promise<CanvasSnapshot> {
     return (await this.read(id)).snapshot;
   }
@@ -254,7 +273,9 @@ export class AtomicCanvasStorage implements ICanvasStorage {
     return (await this.getCanvas(id)).edges;
   }
   async getCanvasRevision(id: string): Promise<number> {
-    return (await this.read(id)).snapshot.revision;
+    const head = await this.head(id);
+    if (head?.deleted) throw new CanvasDeletedError();
+    return head?.revision ?? (await this.read(id)).snapshot.revision;
   }
 
   private async prepare(
@@ -411,8 +432,19 @@ export class AtomicCanvasStorage implements ICanvasStorage {
         expected,
         current.snapshot.revision,
       );
-    const pointer = await this.prepare(id, nodes, edges, current.head);
-    const { Key, ...condition } = this.guard(id, current.head?.token);
+    return this.commitSnapshot(id, nodes, edges, expected, current.head);
+  }
+
+  // Only commit a head verified by read(). The token condition still fences concurrent writes.
+  private async commitSnapshot(
+    id: string,
+    nodes: CanvasNode[],
+    edges: CanvasEdge[],
+    expected: number,
+    head?: Head,
+  ) {
+    const pointer = await this.prepare(id, nodes, edges, head);
+    const { Key, ...condition } = this.guard(id, head?.token);
     try {
       await this.doc.send(
         new PutCommand({
@@ -424,9 +456,7 @@ export class AtomicCanvasStorage implements ICanvasStorage {
             revision: expected + 1,
             pointer,
             hadObjects: Boolean(
-              current.head?.hadObjects ||
-              current.head?.pointer?.objectKey ||
-              pointer.objectKey,
+              head?.hadObjects || head?.pointer?.objectKey || pointer.objectKey,
             ),
           },
         }),
@@ -439,7 +469,7 @@ export class AtomicCanvasStorage implements ICanvasStorage {
       }
       throw error;
     }
-    await this.retire(id, current.head);
+    await this.retire(id, head);
     return expected + 1;
   }
 
@@ -474,7 +504,13 @@ export class AtomicCanvasStorage implements ICanvasStorage {
       );
     }
     const { nodes, edges } = parsed.data;
-    const revision = await this.syncCanvas(id, nodes, edges, expected);
+    const revision = await this.commitSnapshot(
+      id,
+      nodes,
+      edges,
+      expected,
+      current.head,
+    );
     return { nodes, edges, revision };
   }
 
@@ -617,7 +653,8 @@ export class AtomicCanvasStorage implements ICanvasStorage {
   async duplicateCanvas(
     sourceId: string,
     targetId: string,
-    operationId = `copy:${sourceId}:${targetId}`,
+    operationId: string = randomUUID(),
+    options: { reserve?: boolean; expectedRevision?: number } = {},
   ): Promise<void> {
     if (sourceId === targetId) return;
     const key = { pk: pk(targetId), sk: `copy#${operationId}` };
@@ -635,8 +672,27 @@ export class AtomicCanvasStorage implements ICanvasStorage {
     if (!intent) {
       const source = await this.read(sourceId);
       const target = await this.read(targetId);
+      if (
+        options.expectedRevision !== undefined &&
+        target.snapshot.revision !== options.expectedRevision
+      )
+        throw new CanvasRevisionConflictError(
+          options.expectedRevision,
+          target.snapshot.revision,
+        );
       if (source.head?.deleted || target.head?.deleted)
         throw new CanvasDeletedError();
+      const graph = canvasSnapshotSyncSchema.safeParse({
+        ...source.snapshot,
+        baseRevision: source.snapshot.revision,
+      });
+      if (!graph.success)
+        throw new CanvasInvalidGraphError(
+          graph.error.issues.slice(0, 10).map((issue) => ({
+            path: issue.path.join("."),
+            message: issue.message,
+          })),
+        );
       const pointer = await this.prepare(
         targetId,
         source.snapshot.nodes,
@@ -686,7 +742,15 @@ export class AtomicCanvasStorage implements ICanvasStorage {
     }
     if (!intent || intent.sourceId !== sourceId)
       throw new CanvasWriteIncompleteError(1, 0);
-    if (intent.status === "completed") return;
+    if (
+      options.expectedRevision !== undefined &&
+      intent.expectedRevision !== options.expectedRevision
+    )
+      throw new CanvasRevisionConflictError(
+        options.expectedRevision,
+        intent.expectedRevision,
+      );
+    if (intent.status === "completed" || options.reserve) return;
     const { Key, ...condition } = this.guard(
       targetId,
       intent.expectedToken ?? undefined,
@@ -740,6 +804,61 @@ export class AtomicCanvasStorage implements ICanvasStorage {
     if (!intent.expectedToken) await this.retire(targetId);
   }
 
+  async withPlanUpload<T>(id: string, upload: () => Promise<T>): Promise<T> {
+    const Key = { pk: pk(id), sk: "plan-upload#" + randomUUID() };
+    await this.doc.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          {
+            ConditionCheck: {
+              TableName: this.table,
+              Key: { pk: pk(id), sk: "doc" },
+              ConditionExpression: "attribute_not_exists(deleted)",
+            },
+          },
+          {
+            Put: {
+              TableName: this.table,
+              Item: { ...Key, started: Date.now() },
+            },
+          },
+          {
+            Put: {
+              TableName: this.table,
+              Item: {
+                pk: pk(id),
+                sk: "plan-storage",
+                bucket: process.env.ARTIFACT_S3_BUCKET ?? "",
+              },
+              ConditionExpression:
+                "attribute_not_exists(pk) OR #bucket=:bucket",
+              ExpressionAttributeNames: { "#bucket": "bucket" },
+              ExpressionAttributeValues: {
+                ":bucket": process.env.ARTIFACT_S3_BUCKET ?? "",
+              },
+            },
+          },
+        ],
+      }),
+    );
+    // A failed request can still have reached S3. Keep its reservation until
+    // an offline reconciliation confirms that in-flight uploads have settled.
+    const result = await upload();
+    await this.doc.send(new DeleteCommand({ TableName: this.table, Key }));
+    return result;
+  }
+
+  async planBucket(id: string): Promise<string | undefined> {
+    const marker = await this.doc.send(
+      new GetCommand({
+        TableName: this.table,
+        Key: { pk: pk(id), sk: "plan-storage" },
+        ConsistentRead: true,
+      }),
+    );
+    return marker.Item?.bucket;
+  }
+
   async deleteWorkspaces(ids: string[]): Promise<void> {
     for (const id of ids) {
       const previous = await this.head(id);
@@ -760,6 +879,8 @@ export class AtomicCanvasStorage implements ICanvasStorage {
           },
         }),
       );
+      if ((await this.rows(id, "plan-upload#")).length)
+        throw Error("Pending plan upload. Retry cleanup after it settles.");
       if (this.options.objects) {
         await this.options.objects.purge(
           id,
@@ -769,7 +890,7 @@ export class AtomicCanvasStorage implements ICanvasStorage {
       await this.removeKeys(
         id,
         (await this.rows(id))
-          .filter((row) => row.sk !== "doc")
+          .filter((row) => row.sk !== "doc" && row.sk !== "plan-storage")
           .map((row) => row.sk),
       );
     }

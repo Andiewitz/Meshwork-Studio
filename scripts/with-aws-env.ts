@@ -42,14 +42,16 @@ async function main() {
       }
       next = page.NextToken;
     } while (next);
-    if (
-      [
-        "BACKUP_S3_URI",
-        "COGNITO_DOMAIN",
-        "COGNITO_CLIENT_ID",
-        "COGNITO_POOL_ID",
-      ].some((name) => !environment[name])
-    )
+    const required =
+      process.env.AWS_RUNTIME_REQUIRED === "backup"
+        ? ["BACKUP_S3_URI"]
+        : [
+            "BACKUP_S3_URI",
+            "COGNITO_DOMAIN",
+            "COGNITO_CLIENT_ID",
+            "COGNITO_POOL_ID",
+          ];
+    if (required.some((name) => !environment[name]))
       throw new Error("Required AWS runtime configuration is incomplete");
   } finally {
     client.destroy();

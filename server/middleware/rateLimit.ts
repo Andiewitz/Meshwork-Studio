@@ -86,6 +86,7 @@ export const aiFreeTierLimiter = rateLimit({
     ),
   standardHeaders: true,
   legacyHeaders: false,
+  store: new RedisRateLimitStore("ratelimit:ai-app", { failClosed: true }),
   skip: () => process.env.NODE_ENV === "test",
   keyGenerator: (req: Request) => {
     // Key by user ID (not IP) so per-user limits are accurate.

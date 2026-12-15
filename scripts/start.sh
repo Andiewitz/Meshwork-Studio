@@ -88,38 +88,45 @@ REMOTE_APP_DIR="$(REMOTE_APP_DIR="${REMOTE_APP_DIR:-}" ec2_remote_dir "$SSH_KEY"
 tui_ok "Remote app dir: $REMOTE_APP_DIR"
 
 # ── [3/5] Push current dist (no build) ──────────────────────────────────────
+REMOTE_STAGE="-"
 if [[ "$NO_PUSH" == false ]]; then
   tui_step "3/5" "Pushing current dist/ (no build)..."
-  ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" "mkdir -p '$REMOTE_APP_DIR/dist.new'"
+  REMOTE_STAGE="$(ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" "mktemp -d '$REMOTE_APP_DIR/.start-stage.XXXXXXXX'" | tail -n 1)"
   if command -v rsync &>/dev/null; then
     rsync -avz --delete --info=progress2 \
       -e "ssh -i '$SSH_KEY' -o StrictHostKeyChecking=accept-new" \
-      "$REPO_DIR/dist/" "$SSH_USER@$HOST_TARGET:$REMOTE_APP_DIR/dist.new/" \
+      "$REPO_DIR/dist/" "$SSH_USER@$HOST_TARGET:$REMOTE_STAGE/" \
       | stdbuf -o0 tr '\r' '\n' | tail -3
   else
     tui_info "rsync missing — tar-stream fallback..."
     tar -czf - -C "$REPO_DIR/dist" . \
-      | ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" "tar -xzf - -C '$REMOTE_APP_DIR/dist.new'"
+      | ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" "tar -xzf - -C '$REMOTE_STAGE'"
   fi
   tui_ok "Upload complete."
-  ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" bash -s "$REMOTE_APP_DIR" <<'REMOTE_SWAP'
-    set -euo pipefail
-    TARGET_DIR="$1"
-    if [ -d "$TARGET_DIR/dist" ]; then
-      rm -rf "$TARGET_DIR/dist.old" 2>/dev/null || true
-      mv "$TARGET_DIR/dist" "$TARGET_DIR/dist.old"
-    fi
-    mv "$TARGET_DIR/dist.new" "$TARGET_DIR/dist"
-REMOTE_SWAP
-  tui_ok "Swapped dist.new → dist (old kept as dist.old)."
 else
   tui_step "3/5" "Skipped dist push (--no-push)."
 fi
 
 # ── [4/5] Start services ────────────────────────────────────────────────────
 tui_step "4/5" "Starting Docker / nginx / PM2..."
-ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" bash <<'REMOTE_START'
-  set -e
+ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" bash -s "$REMOTE_APP_DIR" "$REMOTE_STAGE" <<'REMOTE_START'
+  set -euo pipefail
+  TARGET_DIR="$1"
+  STAGED_DIR="$2"
+  exec 9>"$TARGET_DIR/.backup.lock"
+  if ! flock -n 9; then
+    echo "Backup or deployment is in progress; host start aborted." >&2
+    exit 1
+  fi
+  if [ "$STAGED_DIR" != "-" ]; then
+    [ -f "$STAGED_DIR/index.cjs" ] || { echo "Staged build is incomplete" >&2; exit 1; }
+    if [ -d "$TARGET_DIR/dist" ]; then
+      rm -rf "$TARGET_DIR/dist.old"
+      mv "$TARGET_DIR/dist" "$TARGET_DIR/dist.old"
+    fi
+    mv "$STAGED_DIR" "$TARGET_DIR/dist"
+    echo "  ✓ Swapped staged build; previous build is dist.old"
+  fi
   if systemctl is-active --quiet docker; then echo "  ✓ Docker active";
   else echo "  ⚡ Starting Docker..."; sudo systemctl start docker; fi
 
@@ -140,9 +147,10 @@ ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" bash <<'REMOTE_START'
   for app in meshwork meshwork-auth; do
     if pm2 describe "$app" >/dev/null 2>&1; then
       echo "  ⚡ Restarting PM2 $app..."
-      pm2 restart "$app" --update-env >/dev/null 2>&1 || pm2 resurrect >/dev/null 2>&1 || true
+      pm2 restart "$app" --update-env >/dev/null
     else
-      echo "  ℹ PM2 $app not registered (deploy.sh registers it on next deploy)"
+      echo "  ✗ PM2 $app not registered; cannot start the application" >&2
+      exit 1
     fi
   done
   pm2 save >/dev/null 2>&1 || true
@@ -150,27 +158,14 @@ REMOTE_START
 tui_ok "Remote start sequence done."
 
 # ── [5/5] Health ────────────────────────────────────────────────────────────
-tui_step "5/5" "Health checks..."
-tui_bar 1 3 20; echo ""
-MONO="$(ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" \
-  "curl -sf http://localhost:5000/health 2>/dev/null || curl -sf http://localhost/health 2>/dev/null || echo FAILED")"
-tui_bar 2 3 20; echo ""
-AUTH="$(ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" \
-  "curl -sf http://127.0.0.1:8081/healthz 2>/dev/null || echo UNAVAILABLE")"
-tui_bar 3 3 20; echo ""
-if [[ "$MONO" == *"status"* || "$MONO" == *"ok"* || "$MONO" == *"200"* ]]; then
-  tui_ok "Monolith: $MONO"
-else
-  tui_warn "Monolith response: $MONO"
-fi
-tui_info "Auth service: $AUTH"
+tui_step "5/5" "Checking Node, identity, and ingress readiness..."
+ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" 'bash -s' < "$SCRIPT_DIR/check-release.sh"
+tui_ok "Release readiness checks passed."
 
 echo ""
 tui_banner "🎉 EC2 started!"
 echo -e "  🌐 Live:      ${TUI_BOLD}https://${MESHWORK_DOMAIN:-$HOST_TARGET}${TUI_NC}"
 echo -e "  📡 Host:      $HOST_TARGET"
-echo -e "  📊 Monolith:  $MONO"
-echo -e "  🔐 Auth:      $AUTH"
 echo -e "  🔑 SSH:       ssh -i $SSH_KEY $SSH_USER@$HOST_TARGET"
 echo ""
 

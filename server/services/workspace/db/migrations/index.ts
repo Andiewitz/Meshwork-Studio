@@ -204,4 +204,44 @@ export const MIGRATIONS: Migration[] = [
         FOR EACH ROW EXECUTE FUNCTION meshwork_bump_owner_epoch();
     `,
   },
+  {
+    version: "0025_unique_active_copy",
+    up: `
+ DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM workspace_outbox_events WHERE event_type='workspace.duplicated' AND processed_at IS NULL AND dead_lettered_at IS NULL GROUP BY payload->>'newId' HAVING count(*)>1) THEN
+ RAISE EXCEPTION 'Resolve duplicate active copy jobs by newId before migrating';
+ END IF;
+ END $$;
+ CREATE UNIQUE INDEX IF NOT EXISTS workspace_active_copy_destination ON workspace_outbox_events ((payload->>'newId'))
+ WHERE event_type='workspace.duplicated' AND processed_at IS NULL AND dead_lettered_at IS NULL;
+`,
+  },
+  {
+    version: "0026_collection_parents",
+    up: `
+ ALTER TABLE collections ADD CONSTRAINT collection_parent_fk FOREIGN KEY(parent_id) REFERENCES collections(id) NOT VALID;
+ CREATE INDEX IF NOT EXISTS collection_children ON collections(parent_id);
+ CREATE OR REPLACE FUNCTION validate_folder() RETURNS trigger LANGUAGE plpgsql AS $$
+ BEGIN
+ IF NEW.parent_id IS NOT NULL THEN
+ PERFORM pg_advisory_xact_lock(18091,hashtext(COALESCE(NEW.user_id,'')));
+ IF NOT EXISTS(SELECT FROM collections WHERE id=NEW.parent_id AND user_id IS NOT DISTINCT FROM NEW.user_id)
+ OR EXISTS(WITH RECURSIVE parents(id,parent_id) AS (
+ SELECT id,parent_id FROM collections WHERE id=NEW.parent_id
+ UNION SELECT c.id,c.parent_id FROM collections c JOIN parents p ON c.id=p.parent_id)
+ SELECT FROM parents WHERE id=NEW.id)
+ THEN RAISE EXCEPTION 'Invalid folder parent' USING ERRCODE='23514'; END IF;
+ END IF;
+ RETURN NEW;
+ END $$;
+ CREATE TRIGGER check_collection_parent BEFORE INSERT OR UPDATE OF parent_id,user_id ON collections FOR EACH ROW EXECUTE FUNCTION validate_folder();
+`,
+  },
+  {
+    version: "0027_outbox_sampling",
+    up: `
+ CREATE INDEX IF NOT EXISTS workspace_outbox_health ON workspace_outbox_events(created_at,published_at,processed_at,dead_lettered_at) WHERE processed_at IS NULL OR dead_lettered_at IS NOT NULL;
+ CREATE INDEX IF NOT EXISTS workspace_outbox_claim ON workspace_outbox_events(created_at,id) WHERE processed_at IS NULL AND dead_lettered_at IS NULL;
+`,
+  },
 ];

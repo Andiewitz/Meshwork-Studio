@@ -1,3 +1,4 @@
+import { agentSelection } from "@shared/ai-catalog";
 import type { Edge, Node } from "@xyflow/react";
 import { secureFetch } from "@/lib/secure-fetch";
 import {
@@ -157,8 +158,7 @@ export async function generateArchitecturePlan(
     headers: { "Content-Type": "application/json" },
     credentials: "include",
     body: JSON.stringify({
-      provider: "gemini",
-      model,
+      ...agentSelection(model),
       stream: false,
       tools: [planTool],
       messages: [

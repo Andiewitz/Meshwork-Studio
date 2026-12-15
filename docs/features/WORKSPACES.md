@@ -1,5 +1,7 @@
 # Workspace and canvas access (reference)
 
+Looking for the user walkthrough? Start with [your first project](../getting-started/USING-MESHWORK.md).
+
 > Status: active · Updated: 2026-10-12 · Context: who can see and change
 > what. Canvas data shapes: [`../architecture/CANVAS_SCHEMA.md`](../architecture/CANVAS_SCHEMA.md);
 > how canvases are saved: [`../architecture/PERSISTENCE.md`](../architecture/PERSISTENCE.md).

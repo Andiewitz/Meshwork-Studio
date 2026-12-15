@@ -22,7 +22,8 @@ const assertionPublicKey = assertionKeyPair.publicKey
   .toString("base64");
 process.env.AUTH_ASSERTION_PUBLIC_KEY = assertionPublicKey;
 vi.hoisted(() => {
-  process.env.CANVAS_DDB_TABLE = "meshwork-canvas-ws-test";
+  process.env.CANVAS_DDB_TABLE =
+    "meshwork-canvas-ws-test-" + globalThis.crypto.randomUUID();
   process.env.DYNAMODB_ENDPOINT ||= "http://127.0.0.1:8000";
 });
 
@@ -145,7 +146,21 @@ describe("canvas + websocket e2e", () => {
     origin = baseUrl;
   });
 
-  afterAll(() => {
+  afterAll(async () => {
+    const { DynamoDBClient, DeleteTableCommand } =
+      await import("@aws-sdk/client-dynamodb");
+    const client = new DynamoDBClient({
+      endpoint: process.env.DYNAMODB_ENDPOINT,
+      region: "us-east-1",
+      credentials: { accessKeyId: "local", secretAccessKey: "local" },
+    });
+    try {
+      await client.send(
+        new DeleteTableCommand({ TableName: process.env.CANVAS_DDB_TABLE! }),
+      );
+    } finally {
+      client.destroy();
+    }
     for (const socket of sockets) socket.terminate();
     server?.close();
   });
@@ -172,6 +187,14 @@ describe("canvas + websocket e2e", () => {
     aliceWs.send(JSON.stringify({ type: "join", workspaceId: "ws-shared" }));
     await nextMessage(aliceWs); // presence
 
+    const second = new WebSocket(`ws://${new URL(baseUrl).host}/ws`, {
+      headers: { Cookie: `meshwork_assertion=${aliceAssertion}` },
+    });
+    sockets.push(second);
+    await open(second);
+    second.send(JSON.stringify({ type: "join", workspaceId: "ws-shared" }));
+    const presence = await nextMessage(second);
+    expect(presence.users).toHaveLength(2);
     // Alice syncs the canvas over REST (real route → real Dynamo storage).
     const nodes = [
       { id: "n-1", position: { x: 42, y: 7 }, data: { label: "API" } },
@@ -209,6 +232,7 @@ describe("canvas + websocket e2e", () => {
     expect(stored.edges).toHaveLength(1);
 
     // Live proof: Alice moves a node → Bob receives the broadcast.
+    const sibling = nextMessage(second, (m) => m.type === "node-move");
     aliceWs.send(
       JSON.stringify({
         type: "node-move",
@@ -220,7 +244,15 @@ describe("canvas + websocket e2e", () => {
     const msg = await nextMessage(bobWs, (m) => m.type === "node-move");
     expect(msg.nodeId).toBe("n-1");
     expect(msg.nodeX).toBe(50);
+    expect((await sibling).nodeX).toBe(50);
 
+    const finalPosition = nextMessage(
+      bobWs,
+      (m) => m.type === "cursor" && m.x === 199,
+    );
+    for (let i = 0; i < 200; i++)
+      aliceWs.send(JSON.stringify({ type: "cursor", x: i, y: 1 }));
+    expect((await finalPosition).x).toBe(199);
     aliceWs.close();
     bobWs.close();
   }, 20_000);

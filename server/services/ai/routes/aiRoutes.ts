@@ -1,3 +1,6 @@
+import { once } from "node:events";
+import { SharedRateLimitUnavailableError } from "../../../middleware/redisRateLimitStore";
+import { aiCatalog } from "@shared/ai-catalog";
 import { Router, Request, Response } from "express";
 import { ZodError } from "zod";
 import { createChildLogger } from "@server/lib/logger";
@@ -16,6 +19,7 @@ import {
   updateConversation,
   deleteConversation,
   createMessage,
+  MessageRetryConflict,
   getMessagesByConversationId,
   createMemory,
   getMemories,
@@ -35,7 +39,7 @@ import {
 } from "@server/lib/metrics";
 import { csrfProtect } from "../../../auth";
 
-import { aiChatLimiter, aiFreeTierLimiter } from "../rate-limit/rateLimit";
+import { aiChatLimiter, allowFunding } from "../rate-limit/rateLimit";
 import {
   resolveProviderForRequest,
   ProviderResolutionError,
@@ -80,6 +84,8 @@ function handleResolutionError(
   res: Response,
 ) {
   switch (error.code) {
+    case "INVALID_SELECTION":
+      return fail(req, res, "VALIDATION_FAILED", error.message);
     case "BYOK_DECRYPT_FAILED":
       return fail(req, res, "BYOK_DECRYPT_FAILED", error.message);
     case "NO_ACTIVE_KEY":
@@ -94,17 +100,6 @@ function handleResolutionError(
         "AI provider selection failed. Try again.",
       );
   }
-}
-
-function writeSse(
-  res: Response,
-  payload: unknown,
-  eventName?: "error",
-): boolean {
-  if (res.destroyed || res.writableEnded) return false;
-  const eventPrefix = eventName ? `event: ${eventName}\n` : "";
-  res.write(`${eventPrefix}data: ${JSON.stringify(payload)}\n\n`);
-  return !res.destroyed && !res.writableEnded;
 }
 
 export function createAIRoutes(context: AIRouteDependencies) {
@@ -299,6 +294,7 @@ export function createAIRoutes(context: AIRouteDependencies) {
     conditionalCsrf,
     aiChatLimiter,
     async (req: Request, res: Response) => {
+      let failed = false;
       let providerAbortScope: ProviderAbortScope | undefined;
       try {
         const userId = req.user!.id;
@@ -348,7 +344,12 @@ export function createAIRoutes(context: AIRouteDependencies) {
 
         let resolved;
         try {
-          resolved = await resolveProviderForRequest(userId, provider, model);
+          resolved = await resolveProviderForRequest(
+            userId,
+            provider,
+            model,
+            req.body.funding,
+          );
         } catch (error) {
           if (error instanceof ProviderResolutionError) {
             return handleResolutionError(error, req, res);
@@ -356,23 +357,28 @@ export function createAIRoutes(context: AIRouteDependencies) {
           throw error;
         }
 
-        if (resolved.source === "fallback") {
-          const freeTierAllowed = await new Promise<boolean>((resolve) => {
-            aiFreeTierLimiter(req, res, (err?: unknown) => {
-              if (err) {
-                resolve(false);
-              } else {
-                resolve(!res.headersSent);
-              }
-            });
-          });
-          if (!freeTierAllowed || res.headersSent) return;
-        }
-
-        res.on("finish", () => {
+        if (
+          tools?.length &&
+          !aiCatalog.find((p) => p.id === resolved.provider)?.tools
+        )
+          return fail(
+            req,
+            res,
+            "VALIDATION_FAILED",
+            "This provider does not support agent tools.",
+          );
+        if (!(await allowFunding(req, res, resolved.source))) return;
+        let recorded = false;
+        const record = () => {
+          if (recorded) return;
+          recorded = true;
           const duration = process.hrtime(start);
           const durationInSeconds = duration[0] + duration[1] / 1e9;
-          const status = res.statusCode >= 400 ? "error" : "success";
+          const status = !res.writableFinished
+            ? "cancelled"
+            : failed || res.statusCode >= 400
+              ? "error"
+              : "success";
 
           aiChatRequestsTotal
             .labels(resolved.provider, resolved.model, status)
@@ -380,7 +386,9 @@ export function createAIRoutes(context: AIRouteDependencies) {
           aiChatDurationSeconds
             .labels(resolved.provider)
             .observe(durationInSeconds);
-        });
+        };
+        res.once("finish", record);
+        res.once("close", record);
 
         const apiKey = resolved.apiKey;
         const resolvedProvider = resolved.provider;
@@ -406,143 +414,61 @@ export function createAIRoutes(context: AIRouteDependencies) {
           signal: providerAbortScope.signal,
         };
 
-        if (resolvedProvider === "gemini") {
-          const { createGeminiChatCompletion, streamGeminiChatCompletion } =
-            await import("../providers/gemini");
-
-          if (stream) {
-            res.setHeader("Content-Type", "text/event-stream");
-            res.setHeader("Cache-Control", "no-cache");
-            res.setHeader("Connection", "keep-alive");
-
-            const sseStream = streamGeminiChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: true,
-            });
-
-            for await (const chunk of sseStream) {
-              if (typeof chunk === "string") {
-                if (!writeSse(res, { content: chunk })) break;
-              } else {
-                if (!writeSse(res, chunk)) break;
-              }
-            }
-
-            if (!providerAbortScope.signal.aborted && !res.writableEnded) {
-              res.write("data: [DONE]\n\n");
-              res.end();
-            }
-          } else {
-            const response = await createGeminiChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: false,
-            });
-            res.json(response);
+        if (stream) {
+          const streamChat =
+            resolvedProvider === "gemini"
+              ? (await import("../providers/gemini")).streamGeminiChatCompletion
+              : resolvedProvider === "openai"
+                ? (await import("../providers/openai"))
+                    .streamOpenAIChatCompletion
+                : resolvedProvider === "anthropic"
+                  ? (await import("../providers/anthropic"))
+                      .streamAnthropicChatCompletion
+                  : (await import("../providers/openrouter"))
+                      .streamOpenRouterChatCompletion;
+          res.setHeader("Content-Type", "text/event-stream");
+          res.setHeader("Cache-Control", "no-cache");
+          const signal = providerAbortScope.signal;
+          for await (const chunk of streamChat(apiKey, {
+            ...providerRequest,
+            stream: true,
+          })) {
+            signal.throwIfAborted();
+            const data = typeof chunk === "string" ? { content: chunk } : chunk;
+            if (!res.write("data: " + JSON.stringify(data) + "\n\n"))
+              await once(res, "drain", { signal });
           }
-        } else if (resolvedProvider === "openai") {
-          const { createOpenAIChatCompletion } =
-            await import("../providers/openai");
-
-          if (stream) {
-            res.setHeader("Content-Type", "text/event-stream");
-            res.setHeader("Cache-Control", "no-cache");
-            res.setHeader("Connection", "keep-alive");
-
-            const { streamOpenAIChatCompletion } =
-              await import("../providers/openai");
-            const sseStream = streamOpenAIChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: true,
-            });
-
-            for await (const chunk of sseStream) {
-              if (!writeSse(res, { content: chunk })) break;
-            }
-
-            if (!providerAbortScope.signal.aborted && !res.writableEnded) {
-              res.write("data: [DONE]\n\n");
-              res.end();
-            }
-          } else {
-            const response = await createOpenAIChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: false,
-            });
-            res.json(response);
-          }
-        } else if (resolvedProvider === "anthropic") {
-          const {
-            createAnthropicChatCompletion,
-            streamAnthropicChatCompletion,
-          } = await import("../providers/anthropic");
-
-          if (stream) {
-            res.setHeader("Content-Type", "text/event-stream");
-            res.setHeader("Cache-Control", "no-cache");
-            res.setHeader("Connection", "keep-alive");
-
-            const sseStream = streamAnthropicChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: true,
-            });
-
-            for await (const chunk of sseStream) {
-              if (!writeSse(res, { content: chunk })) break;
-            }
-
-            if (!providerAbortScope.signal.aborted && !res.writableEnded) {
-              res.write("data: [DONE]\n\n");
-              res.end();
-            }
-          } else {
-            const response = await createAnthropicChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: false,
-            });
-
-            const data = await response.json();
-            res.json(data);
-          }
-        } else if (resolvedProvider === "openrouter") {
-          const {
-            createOpenRouterChatCompletion,
-            streamOpenRouterChatCompletion,
-          } = await import("../providers/openrouter");
-
-          if (stream) {
-            res.setHeader("Content-Type", "text/event-stream");
-            res.setHeader("Cache-Control", "no-cache");
-            res.setHeader("Connection", "keep-alive");
-
-            const sseStream = streamOpenRouterChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: true,
-            });
-
-            for await (const chunk of sseStream) {
-              if (!writeSse(res, { content: chunk })) break;
-            }
-
-            if (!providerAbortScope.signal.aborted && !res.writableEnded) {
-              res.write("data: [DONE]\n\n");
-              res.end();
-            }
-          } else {
-            const response = await createOpenRouterChatCompletion(apiKey, {
-              ...providerRequest,
-              stream: false,
-            });
-            res.json(response);
-          }
+          signal.throwIfAborted();
+          res.end("data: [DONE]\n\n");
         } else {
+          const request = { ...providerRequest, stream: false };
+          if (resolvedProvider === "anthropic") {
+            const response = await (
+              await import("../providers/anthropic")
+            ).createAnthropicChatCompletion(apiKey, request);
+            res.json(await response.json());
+          } else {
+            const complete =
+              resolvedProvider === "gemini"
+                ? (await import("../providers/gemini"))
+                    .createGeminiChatCompletion
+                : resolvedProvider === "openai"
+                  ? (await import("../providers/openai"))
+                      .createOpenAIChatCompletion
+                  : (await import("../providers/openrouter"))
+                      .createOpenRouterChatCompletion;
+            res.json(await complete(apiKey, request));
+          }
+        }
+      } catch (error: unknown) {
+        failed = true;
+        if (error instanceof SharedRateLimitUnavailableError)
           return fail(
             req,
             res,
-            "VALIDATION_FAILED",
-            `Unsupported provider: ${resolvedProvider}`,
+            "SERVICE_UNAVAILABLE",
+            "AI usage limits are temporarily unavailable.",
           );
-        }
-      } catch (error: unknown) {
         const reason = abortReason(providerAbortScope?.signal);
         if (reason instanceof ClientDisconnectedError) {
           log.info({ userId: req.user?.id }, "AI request cancelled by client");
@@ -576,11 +502,16 @@ export function createAIRoutes(context: AIRouteDependencies) {
           : ("PROVIDER_ERROR" as const);
         if (res.headersSent) {
           if (!res.writableEnded && !res.destroyed) {
-            writeSse(res, { code: publicCode, message, requestId }, "error");
+            res.write(
+              "event: error\ndata: " +
+                JSON.stringify({ code: publicCode, message, requestId }) +
+                "\n\n",
+            );
             res.end();
           }
           return;
         }
+        res.removeHeader("Content-Type");
         res
           .status(
             upstreamRateLimited
@@ -649,26 +580,10 @@ export function createAIRoutes(context: AIRouteDependencies) {
           throw error;
         }
 
+        if (!(await allowFunding(req, res, resolved.source))) return;
         const { provider, apiKey } = resolved;
 
-        let suggestionsModel: string;
-        if (provider === "gemini") {
-          suggestionsModel = "gemini-3.5-flash";
-        } else if (provider === "openai") {
-          suggestionsModel = "gpt-4o-mini";
-        } else if (provider === "anthropic") {
-          suggestionsModel = "claude-3-5-haiku-20241022";
-        } else if (provider === "openrouter") {
-          suggestionsModel = "meta-llama/llama-3-8b-instruct:free";
-        } else {
-          return fail(
-            req,
-            res,
-            "VALIDATION_FAILED",
-            `Unsupported provider for suggestions: ${provider}`,
-          );
-        }
-
+        const suggestionsModel = resolved.model;
         const prompt = `You are Jenkos, the expert cloud architecture co-pilot for Meshwork Studio. 
 Based on the current canvas state, generate 4 short, highly relevant, and actionable next-step suggestions or starter layout ideas for the user.
 
@@ -759,6 +674,13 @@ Do NOT wrap the output in markdown code blocks like \`\`\`json. Return only the 
           ]);
         }
       } catch (error: unknown) {
+        if (error instanceof SharedRateLimitUnavailableError)
+          return fail(
+            req,
+            res,
+            "SERVICE_UNAVAILABLE",
+            "AI usage limits are temporarily unavailable.",
+          );
         if (
           abortReason(providerAbortScope?.signal) instanceof
           ClientDisconnectedError
@@ -930,13 +852,28 @@ Do NOT wrap the output in markdown code blocks like \`\`\`json. Return only the 
           return fail(req, res, "NOT_FOUND", "Conversation not found");
         }
 
-        const limit = req.query.limit
-          ? parseInt(req.query.limit as string, 10)
-          : 100;
+        const limit = Number(req.query.limit ?? 100);
+        const before = req.query.before;
+        if (
+          !Number.isSafeInteger(limit) ||
+          limit < 1 ||
+          limit > 100 ||
+          (before !== undefined &&
+            (typeof before !== "string" || !before || before.length > 128))
+        )
+          return fail(
+            req,
+            res,
+            "VALIDATION_FAILED",
+            "Use a limit of 1 to 100 and an optional message ID cursor.",
+          );
         const messageList = await getMessagesByConversationId(
           conversationId,
           limit,
+          before,
         );
+        if (messageList.length === limit)
+          res.set("X-Next-Before", encodeURIComponent(messageList[0].id));
         res.json(messageList);
       } catch (error) {
         logTraceback(log, "Failed to get messages", error, {
@@ -968,7 +905,10 @@ Do NOT wrap the output in markdown code blocks like \`\`\`json. Return only the 
           conversationId,
         });
 
-        const created = await createMessage(parsed);
+        const key = req.get("Idempotency-Key");
+        if (key !== undefined && !/^[-a-zA-Z0-9_]{1,128}$/.test(key))
+          return fail(req, res, "VALIDATION_FAILED", "Invalid Idempotency-Key");
+        const created = await createMessage(parsed, key);
         res.status(201).json(created);
       } catch (error) {
         if (error instanceof ZodError) {
@@ -976,6 +916,8 @@ Do NOT wrap the output in markdown code blocks like \`\`\`json. Return only the 
             issues: zodIssues(error),
           });
         }
+        if (error instanceof MessageRetryConflict)
+          return fail(req, res, "CONFLICT", error.message);
         logTraceback(log, "Failed to create message", error, {
           userId: req.user?.id,
           requestId: req.requestId ?? "unscoped",
@@ -1136,32 +1078,7 @@ Do NOT wrap the output in markdown code blocks like \`\`\`json. Return only the 
     "/providers",
     isAuthenticated,
     async (_req: Request, res: Response) => {
-      res.json([
-        {
-          id: "gemini",
-          name: "Google Gemini",
-          models: [
-            "gemini-3.5-flash",
-            "gemini-3.5-flash-lite",
-            "gemini-3.6-flash",
-            "gemini-3.7-flash",
-          ],
-          requiresByok: false,
-          isDefault: true,
-        },
-        {
-          id: "openai",
-          name: "OpenAI",
-          models: ["gpt-4", "gpt-4-turbo", "gpt-3.5-turbo"],
-          requiresByok: true,
-        },
-        {
-          id: "anthropic",
-          name: "Anthropic",
-          models: ["claude-3-5-sonnet", "claude-3-opus"],
-          requiresByok: true,
-        },
-      ]);
+      res.json(aiCatalog);
     },
   );
 

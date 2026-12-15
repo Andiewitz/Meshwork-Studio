@@ -98,11 +98,14 @@ describe("POST /api/v1/workspaces/:id/duplicate-canvas", () => {
     const app = await buildApp();
     const res = await request(app)
       .post("/api/v1/workspaces/src-ws/duplicate-canvas")
-      .send({ toWorkspaceId: "dest-ws" });
+      .set("Idempotency-Key", "copy1")
+      .send({ toWorkspaceId: "dest-ws", baseRevision: 1 });
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ success: true });
-    expect(duplicateCanvas.mock.calls).toEqual([["src-ws", "dest-ws"]]);
+    expect(duplicateCanvas.mock.calls).toEqual([
+      ["src-ws", "dest-ws", "direct:copy1", { expectedRevision: 1 }],
+    ]);
     expect(invalidateCanvas.mock.calls).toEqual([["dest-ws"]]);
   });
 

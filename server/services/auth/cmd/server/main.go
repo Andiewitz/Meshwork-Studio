@@ -95,13 +95,13 @@ func main() {
 			os.Exit(1)
 		}
 		client := redis.NewClient(opts)
+		rdb = client
 		pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		if perr := client.Ping(pingCtx).Err(); perr != nil {
 			logger.Warn("redis ping failed — rate limiting and MFA tickets will fail closed",
 				"err", perr)
 		} else {
 			logger.Info("redis connected")
-			rdb = client
 		}
 		cancel()
 		go func() {

@@ -1,4 +1,5 @@
 import type { Express, Request, Response } from "express";
+import { canvasStorage } from "../db/storage";
 import { csrfProtect } from "../../../auth";
 import { fail } from "@server/lib/errorEnvelope";
 import { canEditWorkspace } from "@server/lib/permissions";
@@ -81,9 +82,17 @@ export function registerArchitectureArtifactRoutes(
         "The architecture plan is invalid.",
       );
     try {
+      const id = getRouteParamId(req);
+      const create = () => store.create(id, input.data);
+      if (store === architectureArtifacts && !process.env.ARTIFACT_S3_BUCKET)
+        throw Error("No plan bucket configured");
       res
         .status(201)
-        .json(await store.create(getRouteParamId(req), input.data));
+        .json(
+          await (store === architectureArtifacts
+            ? canvasStorage.withPlanUpload(id, create)
+            : create()),
+        );
     } catch {
       fail(
         req,

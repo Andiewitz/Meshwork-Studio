@@ -1,82 +1,88 @@
-# CI/CD and Release Operations
+# CI, deployment, and releases
 
-This page describes the repository automation as configured in `.github/workflows`.
-It is operational guidance, not a substitute for GitHub environment protection
-rules or the workflow files themselves.
+This page explains the workflow files in `.github/workflows`. GitHub branch
+protection and environment approvals are configured outside this repository;
+check GitHub for the rules actually enforced.
 
-## Delivery flow
+## How to find a run
 
-```text
-Pull request or push to main/develop
-  -> CI/CD Pipeline
-      -> successful main run: Deploy to Production (AWS EC2)
-      -> successful develop run: Deploy to Staging (AWS EC2)
-          -> successful production deploy: Semantic Release
-```
+CI (continuous integration) is the set of automated checks GitHub runs when
+code changes. A workflow is an automation defined in a YAML file; it contains
+jobs, and each job contains steps. Deployment puts a built version of the
+application on a host. A release records and publishes a version; it is a
+separate workflow here.
 
-Deployments run only for successful CI runs from this repository. Pull requests
-are verified but are not deployed. The production deploy checks out the exact
-commit SHA that CI tested.
+In the GitHub repository, open **Actions**, select **CI/CD Pipeline**, and open
+the run for your change. Check its branch, commit, and result at the top. Select
+a failed job, then expand its steps to find the first failure and its log. For a
+deployment, select **Deploy to Production (AWS EC2)** or **Deploy to Staging
+(AWS EC2)** in the workflow list and inspect the corresponding run. Access to
+workflow logs and protected environments depends on your GitHub permissions.
 
-## CI/CD Pipeline
+## What runs
 
-The `CI/CD Pipeline` workflow runs on pushes and pull requests targeting `main`
-or `develop`. Its required checks are:
+`CI/CD Pipeline` runs on pushes and pull requests targeting `main` or `develop`.
+Its `Required Checks` job aggregates the following jobs:
 
-| Check                                           | Purpose                                                              |
-| ----------------------------------------------- | -------------------------------------------------------------------- |
-| Lint and Type Check                             | Static correctness for the Node codebase.                            |
-| Dependency Audit and Secrets Scan               | High-severity dependency and verified-secret detection.              |
-| Auth Service Checks                             | Go lint, race tests, security scan, and container build.             |
-| Unit & Integration Tests                        | Fast deterministic Node test suite.                                  |
-| Browser Smoke Test                              | Real Node + Go + PostgreSQL + Redis + DynamoDB Local journey.        |
-| Coverage Check                                  | Enforces the configured coverage threshold.                          |
-| Build Application and Docker Build Verification | Ensures deployable application and container artifacts can be built. |
+| Job                                             | What it checks                                                             |
+| ----------------------------------------------- | -------------------------------------------------------------------------- |
+| Lint and Type Check                             | ESLint, TypeScript, and service boundaries.                                |
+| Dependency Audit and Secrets Scan               | Production dependency audit and verified-secret scan.                      |
+| Auth Service Checks                             | Go lint, security scans, race tests, and Docker build.                     |
+| Unit & Integration Tests                        | Node tests with disposable database, Redis, and DynamoDB services.         |
+| Browser Smoke Test                              | A browser journey against the Node and Go services and local dependencies. |
+| Coverage Check                                  | Line coverage against the workflow's current 46% threshold.                |
+| Build Application and Docker Build Verification | Application and container builds.                                          |
 
-The browser job creates disposable assertion and internal keys for that run. It
-does not require production credentials. Do not replace that setup with an auth
-bypass or a long-lived repository secret.
+The browser job creates temporary keys; it does not need production credentials.
+See [Testing](../development/TESTING.md) for local commands. A passing
+workflow is useful evidence, not a guarantee that a deployment is healthy.
 
-## Deployment environments
+## How deployment is triggered
 
-| Branch    | GitHub environment | Workflow                | Target              |
-| --------- | ------------------ | ----------------------- | ------------------- |
-| `main`    | `production`       | `deploy-production.yml` | Production EC2 host |
-| `develop` | `staging`          | `deploy-staging.yml`    | Staging EC2 host    |
+After `CI/CD Pipeline` completes, the deployment workflows require a successful
+**push** run from this repository. A run on `main` can trigger production; one
+on `develop` can trigger staging. CI runs for pull requests do not trigger these
+deployments. The workflows check out the CI run's head SHA (the identifier of
+its source commit) and build the release from it.
 
-Deployment environments must hold the SSH material and host configuration.
-Production uses `EC2_HOST`, `EC2_USER`, and `EC2_SSH_KEY`; staging uses the
-equivalent `EC2_STAGING_*` names. `VITE_API_URL` is supplied at build time.
-See [`SECRETS.md`](./SECRETS.md) for rotation guidance.
+| Environment | Workflow                | SSH secrets                                                   |
+| ----------- | ----------------------- | ------------------------------------------------------------- |
+| Production  | `deploy-production.yml` | `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`                         |
+| Staging     | `deploy-staging.yml`    | `EC2_STAGING_HOST`, `EC2_STAGING_USER`, `EC2_STAGING_SSH_KEY` |
 
-## Failure triage
+The table names GitHub secrets: protected configuration values supplied to the
+workflow. `VITE_API_URL` is a build-time setting used by the frontend. To check
+whether the correct values and approvals exist, an authorized maintainer should
+inspect the relevant GitHub environment settings; do not paste secret values
+into job logs or issues. Environment secrets and approvals must be
+configured in GitHub; see [Secrets](SECRETS.md). Production deployments are
+serialized without canceling an in-progress run. Staging uses cancellation for
+an in-progress run. Both activate staged files under the backup lock.
 
-| Failed check                 | First action                                                                                                               |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Lint / Type Check            | Run the named command locally; do not suppress the error.                                                                  |
-| Auth checks                  | Run the corresponding Go command under `server/services/auth`; inspect the exact package failure.                          |
-| Browser Smoke Test           | Read the Playwright trace and job annotation. Confirm the actual response status before changing auth, CSRF, or selectors. |
-| Coverage                     | Add focused tests for the changed branch rather than weakening the threshold.                                              |
-| Build or Docker verification | Reproduce with `npm run build` or `docker compose build`; check generated artifacts and environment assumptions.           |
-| Deployment                   | Stop promotion, use the deployment rollback procedure, and preserve the failing job log.                                   |
+The production workflow checks public `/ready` after activation. A smoke test
+is a small check that exercises a basic user journey; here Playwright runs it in
+a browser. The production Playwright smoke step is marked `continue-on-error`, so a green deployment workflow does
+**not** prove that smoke test passed. Inspect that step and perform the checks in
+[Deployment](DEPLOYMENT.md#check-a-deployment).
 
-Rerun only after checking whether the failure is deterministic. A retry can be
-appropriate for runner/network faults, but it must not be used to hide a
-repeatable test, authorization, migration, or build failure.
+## Release
 
-## Release and rollback
+The `Release` workflow is configured to run Semantic Release after a successful
+production deployment workflow on `main`. Conventional Commit messages inform
+versioning and release notes. Inspect the actual workflow run and published
+release to confirm it happened; a deployment result alone does not establish
+that a release was published.
 
-Semantic Release runs only after a successful production deployment. Conventional
-Commit messages determine release notes and versioning. A production rollback is
-an operational action: deploy a known-good commit/artifact using the procedure
-in [`DEPLOYMENT.md`](./DEPLOYMENT.md), verify `/ready` and the authenticated
-smoke path, then record the incident and follow-up work.
+## When a job fails
 
-## Change checklist
+Open the failed job and identify its first error. Reproduce the named check
+locally where practical. For browser failures, inspect the trace and response
+status before changing selectors or authentication. For deployment failures,
+preserve the workflow output and follow [Deployment: if activation fails](DEPLOYMENT.md#if-activation-fails).
+Retry runner or network failures only after checking their cause. A retry does
+not fix a repeatable test, migration, authorization, or build failure.
 
-When changing CI or deployment automation:
-
-1. Update this guide and any affected secrets inventory.
-2. Keep production credentials out of test jobs and logs.
-3. Test the changed workflow path in a branch or staging environment.
-4. Confirm that deployment still consumes the tested SHA, not the branch head.
+When editing a workflow, check its triggers, SHA selection, secret scope,
+concurrency, and failure handling. Update the relevant guide and validate the
+changed path in a branch or disposable staging environment.

@@ -1,104 +1,89 @@
-# EC2 Operations — running the live server
+# Operating the EC2 host
 
-> Status: active · Updated: 2026-12-08 · Context: day-to-day care of the
-> production EC2 box (start, stop, logs, restarts). Deploying new code lives in
-> [`SCRIPTS.md`](./SCRIPTS.md) and [`DEPLOYMENT.md`](./DEPLOYMENT.md).
+Use this page to inspect or restart an existing host. For a release, use
+[Deployment](DEPLOYMENT.md); for a backup or restore, use
+[Recovery](RECOVERY.md). Confirm the AWS account, region, instance, SSH host,
+and app directory against your current infrastructure before acting. Repository
+files cannot establish the live host's state.
 
-Think of the EC2 instance as the always-on computer that serves the website.
-This guide is about keeping that computer happy. For the full production facts
-table (ports, topology, app dir), see
-[`DEPLOYMENT.md`](./DEPLOYMENT.md#production-facts).
+## Connect to the host
 
-## Quick reference
-
-| Thing      | Value                                                                               |
-| ---------- | ----------------------------------------------------------------------------------- |
-| Domain     | `https://meshwork-studio.duckdns.org`                                               |
-| AWS region | `us-east-1`                                                                         |
-| Instance   | `i-0a96823caafbf35b6` (Ubuntu 22.04, t3.small)                                      |
-| Elastic IP | `3.208.238.240` (`eipalloc-0e619a40d6431fd8f`) — DuckDNS must point here            |
-| SSH        | `ssh -i ssh-keys/Mesh-EC2.pem ubuntu@meshwork-studio.duckdns.org` (key `chmod 400`) |
-| App folder | `/home/ubuntu/meshwork-studiov2`                                                    |
-
-### The static address
-
-The instance's public IPv4 is an **Elastic IP**, `3.208.238.240`. That address is
-what `meshwork-studio.duckdns.org` must resolve to; it is the only name the TLS
-certificate is issued for. A plain (non-elastic) address is reassigned on every
-stop/start, which silently breaks the site until the DNS record is updated — so
-if the site stops loading after a restart, check the record before anything else:
+An EC2 instance is a virtual machine in AWS. SSH opens a remote terminal on that
+machine. You need the host name, SSH user, private key path, and application
+directory from the person who manages the environment. Check that they refer to
+the intended environment before connecting. For example, on your own computer:
 
 ```bash
-dig +short meshwork-studio.duckdns.org      # must print 3.208.238.240
+ssh -i /path/to/private-key USER@HOST
 ```
 
-To repoint it, update DuckDNS (`ip=3.208.238.240`) in their dashboard or with your
-token: `curl "https://www.duckdns.org/update?domains=meshwork-studio&token=<TOKEN>&ip=3.208.238.240"`.
+Replace the key path, `USER`, and `HOST` with the values supplied to you; do
+not share the private key. Once connected, change to the application directory
+supplied by the operator, for example `cd /path/to/application`. The rest of
+this section runs in that remote terminal, not on your laptop.
 
-The Elastic IP is managed by Terraform (`infra/aws/network.tf`, resource
-`aws_eip.app`); don't allocate or reassociate it by hand.
+## Inspect the host
 
-## Starting everything
-
-One command wakes the box, starts services, and checks health:
+Start with process and dependency status. PM2 manages the Node application and
+Go sign-in processes. Docker runs packaged services; NGINX receives web requests
+and routes them to the application. The commands below inspect them without
+restarting them:
 
 ```bash
-meshwork-start              # push current dist/, start all, health-check
-meshwork-start --no-push    # start services only (no upload)
-meshwork-start --ssh        # start all, then open an SSH shell
+pm2 list
+pm2 logs meshwork --lines 100 --nostream
+pm2 logs meshwork-auth --lines 100 --nostream
+sudo docker ps -a
+sudo systemctl status nginx --no-pager
+bash scripts/check-release.sh
 ```
 
-(Without the global install: `./scripts/start.sh` with the same flags.)
-Changed code? Run `meshwork-deploy` instead — `start` never builds.
-Details: [`SCRIPTS.md`](./SCRIPTS.md).
+`pm2 list` shows process status; the two `pm2 logs` commands print recent
+application and sign-in logs and then return to the prompt. `docker ps -a`
+shows containers, including stopped ones. `systemctl status` shows whether
+NGINX is running. If a process or container is stopped, or a command reports an
+error, inspect its logs and identify the cause before restarting it.
 
-**What it does behind the scenes:** starts the EC2 instance if stopped → waits
-for SSH → starts Docker, nginx, and the PM2 apps → probes `/health`.
+The release check probes Node and auth readiness and the local NGINX auth
+provider route. It prints `Node, identity and ingress are ready` on success; on
+failure it prints `Deployment failed readiness checks` and exits unsuccessfully. A passing check does not replace testing the public site and an
+authenticated workspace. See [Deployment: check a deployment](DEPLOYMENT.md#check-a-deployment).
+The repository's Compose file names the dependency containers
+`meshwork-postgres`, `meshwork-redis`, and `meshwork-dynamodb-local`; the host
+may use different services. Check its actual configuration before restarting
+anything. To inspect a container's logs, use `sudo docker logs --tail 100 NAME`.
 
-## Stopping the box (saves money)
+## Restart services
 
-When nobody needs the site, stop the instance so AWS stops billing compute:
+Investigate failed checks and logs first. Coordinate restarts with backup and
+deployment work: starting writers during an offline backup invalidates its
+maintenance window. If the host uses the repository's PM2 process names, an
+operator can restart the affected process with `pm2 restart meshwork` or
+`pm2 restart meshwork-auth`. Check readiness and the public site afterwards.
+Restart dependencies only after identifying the affected dependency and its
+impact on users.
 
-```bash
-aws ec2 stop-instances --instance-ids i-0a96823caafbf35b6 --region us-east-1
-```
+From a configured operator checkout, `./scripts/start.sh --no-push` attempts to
+start the host and restart services without uploading a build. It fails if either application restart or the release readiness check fails.
+A passing check does not establish the public user journey. **Omitting `--no-push` uploads and
+swaps your local build.** See [Scripts](SCRIPTS.md#starting-a-host) before use.
 
-Stopping does not change the address — the Elastic IP stays attached to the
-instance across restarts. (An allocated Elastic IP that is _not_ attached to a
-running instance is billed separately; the association here is intentional.)
+For an NGINX configuration change, check `sudo nginx -t` before
+`sudo systemctl reload nginx`. A failed syntax check means the reload should
+not proceed.
 
-Or press Stop in the AWS console. Start again with `meshwork-start`.
+## DNS and instance state
 
-## Deploying new code
+If the site stops resolving after an instance restart, run `dig +short
+YOUR_HOSTNAME` on a computer with DNS tools, replacing `YOUR_HOSTNAME` with the
+site's hostname. Compare the returned address with the address currently
+associated with the intended instance in AWS. DNS translates a hostname into
+the address clients connect to. The Terraform configuration declares an Elastic IP, but the repository
+alone does not prove its current association or DNS record. Make changes through
+the infrastructure owner's normal process; do not paste DNS provider tokens
+into shell commands or incident logs.
 
-Don't follow manual build/upload/restart steps — the scripts do it for you:
-
-- New code → live: [`SCRIPTS.md`](./SCRIPTS.md) (`meshwork-deploy`)
-- Full runbook (CI path, rollback, fresh box): [`DEPLOYMENT.md`](./DEPLOYMENT.md)
-
-## Looking inside the box
-
-```bash
-ssh -i ssh-keys/Mesh-EC2.pem ubuntu@meshwork-studio.duckdns.org
-```
-
-Once in:
-
-```bash
-pm2 status            # are the apps running?
-pm2 logs meshwork     # live backend logs
-pm2 restart meshwork  # restart the backend
-pm2 save              # remember state across reboots
-
-docker compose ps               # are postgres/redis/dynamodb up?
-docker compose logs --tail=100  # dependency logs
-
-sudo nginx -t              # check nginx config syntax
-sudo systemctl reload nginx
-
-curl -i http://localhost:5000/health   # health, from inside
-curl -i https://meshwork-studio.duckdns.org/health   # health, from outside
-```
-
-Restart a dependency only after checking what failed (`docker compose ps`
-first). For backups and disaster recovery, see [`RECOVERY.md`](./RECOVERY.md).
+Stopping an instance interrupts the application and may affect scheduled
+backups. Coordinate the maintenance window, identify the correct instance and
+region in AWS, and confirm the restart and recovery procedure before stopping
+it. AWS billing can continue for attached storage and allocated addresses.

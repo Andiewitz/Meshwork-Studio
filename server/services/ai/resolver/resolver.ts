@@ -1,3 +1,4 @@
+import { aiCatalog } from "@shared/ai-catalog";
 import { createChildLogger } from "@server/lib/logger";
 import { getActiveKeyForProvider, getApiKeyWithPlaintext } from "../db/storage";
 
@@ -7,17 +8,9 @@ export const DEFAULT_PROVIDER = "gemini";
 export const DEFAULT_FREE_MODEL = "gemini-3.5-flash";
 export const DEFAULT_OPENROUTER_FREE_MODEL = "openrouter/free";
 
-const ALLOWED_MODELS: Record<string, readonly string[]> = {
-  gemini: ["gemini-3.5-flash", "gemini-3.5-flash-lite"],
-  openai: ["gpt-4o-mini", "gpt-4", "gpt-4-turbo", "gpt-3.5-turbo"],
-  anthropic: [
-    "claude-3-5-haiku-20241022",
-    "claude-3-5-sonnet",
-    "claude-3-opus",
-  ],
-  openrouter: [DEFAULT_OPENROUTER_FREE_MODEL],
-};
-
+const ALLOWED_MODELS: Record<string, readonly string[]> = Object.fromEntries(
+  aiCatalog.map((p) => [p.id, p.models]),
+);
 function allowedModel(provider: string, requested?: string): string {
   const models = ALLOWED_MODELS[provider] ?? ALLOWED_MODELS.gemini;
   return requested && models.includes(requested) ? requested : models[0];
@@ -31,7 +24,10 @@ export interface ResolvedProvider {
 }
 
 export type ProviderResolutionCode =
-  "BYOK_DECRYPT_FAILED" | "NO_ACTIVE_KEY" | "FALLBACK_NOT_CONFIGURED";
+  | "INVALID_SELECTION"
+  | "BYOK_DECRYPT_FAILED"
+  | "NO_ACTIVE_KEY"
+  | "FALLBACK_NOT_CONFIGURED";
 
 export class ProviderResolutionError extends Error {
   public readonly code: ProviderResolutionCode;
@@ -47,13 +43,29 @@ export async function resolveProviderForRequest(
   userId: string,
   requestedProvider: string | undefined,
   requestedModel: string | undefined,
+  funding?: "byok" | "app",
 ): Promise<ResolvedProvider> {
+  const choice = aiCatalog.find((p) => p.id === requestedProvider);
+  if (
+    (funding !== undefined && funding !== "byok" && funding !== "app") ||
+    (requestedProvider !== undefined && !choice) ||
+    (funding === "byok" && !choice) ||
+    (funding === "app" && choice?.requiresByok) ||
+    (requestedModel !== undefined &&
+      !(choice ?? aiCatalog[0]).models.includes(requestedModel))
+  )
+    throw new ProviderResolutionError(
+      "INVALID_SELECTION",
+      "Unsupported AI provider, model or funding source.",
+    );
+  // Legacy requests without funding keep the original default routing.
   const wantsDefault =
-    !requestedProvider ||
-    requestedProvider === DEFAULT_PROVIDER ||
-    requestedProvider === "openrouter";
+    funding !== "byok" &&
+    (!requestedProvider ||
+      requestedProvider === DEFAULT_PROVIDER ||
+      requestedProvider === "openrouter");
 
-  if (!wantsDefault) {
+  if (!wantsDefault && requestedProvider) {
     const activeKey = await getActiveKeyForProvider(userId, requestedProvider);
 
     if (activeKey) {
@@ -92,7 +104,7 @@ export async function resolveProviderForRequest(
   const geminiKey =
     process.env.GEMINI_API_KEY?.trim() ||
     process.env.GOOGLE_GENAI_API_KEY?.trim();
-  if (geminiKey) {
+  if (geminiKey && !(funding === "app" && requestedProvider === "openrouter")) {
     log.debug({ userId, source: "fallback" }, "Resolved to Gemini fallback");
     return {
       provider: "gemini",
@@ -103,7 +115,7 @@ export async function resolveProviderForRequest(
   }
 
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
-  if (openRouterKey) {
+  if (openRouterKey && !(funding === "app" && requestedProvider === "gemini")) {
     log.debug(
       { userId, source: "fallback" },
       "Resolved to OpenRouter fallback",

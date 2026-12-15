@@ -1,3 +1,4 @@
+import { refreshPresence, type PresenceMember } from "./presence-leases";
 import { WebSocketServer, WebSocket, type RawData } from "ws";
 import { createChildLogger } from "@server/lib/logger";
 import { logTraceback } from "@server/lib/traceback";
@@ -55,13 +56,32 @@ function initRedisSub() {
   if (redisSubInitialized) return;
   const sub = getRedisSub();
   if (sub) {
+    // Reconcile rooms joined during a disconnect after the offline queue expired.
+    sub.on("ready", () => {
+      const channels = Array.from(rooms.keys(), (id) => "ws:room:" + id);
+      if (channels.length)
+        void sub
+          .subscribe(...channels)
+          .catch((err) => log.error({ err }, "Room resubscription failed"));
+    });
+    sub.on("close", () =>
+      log.warn("Room delivery degraded until Redis reconnects"),
+    );
     sub.on("message", (channel: string, message: string) => {
       if (!channel.startsWith("ws:room:")) return;
       try {
         const workspaceId = channel.slice("ws:room:".length);
         const payload = JSON.parse(message);
         if (payload.originServerId === ORIGIN_SERVER_ID) return;
-        enqueueBroadcast(workspaceId, payload.data, payload.excludeUserId);
+        if (payload.presenceChanged) {
+          void synchronizePresence(workspaceId);
+          return;
+        }
+        enqueueBroadcast(
+          workspaceId,
+          payload.data,
+          payload.excludeConnectionId,
+        );
       } catch (err) {
         log.error({ err, channel }, "Error processing pub/sub message");
       }
@@ -71,6 +91,10 @@ function initRedisSub() {
 }
 
 function ensureRedisSub() {
+  if (redisSub?.status === "end") {
+    redisSub = null;
+    redisSubInitialized = false;
+  }
   if (!redisSubInitialized) initRedisSub();
 }
 
@@ -80,23 +104,23 @@ function getRedisSub() {
 }
 
 function getRedisPub() {
-  redisPub ??= getRedis();
+  if (!redisPub || redisPub.status === "end") redisPub = getRedis();
   return redisPub;
 }
 
 function publishToRoom(
   workspaceId: string,
   message: ServerMessage,
-  excludeUserId?: string,
+  excludeConnectionId?: string,
 ) {
-  enqueueBroadcast(workspaceId, message, excludeUserId);
+  enqueueBroadcast(workspaceId, message, excludeConnectionId);
 
   const pub = getRedisPub();
   if (pub) {
     ensureRedisSub();
     const payload = JSON.stringify({
       originServerId: ORIGIN_SERVER_ID,
-      excludeUserId,
+      excludeConnectionId,
       data: message,
     });
     pub.publish(`ws:room:${workspaceId}`, payload).catch((err: unknown) => {
@@ -187,13 +211,13 @@ const MAX_PENDING_MESSAGES = 128;
 function enqueueBroadcast(
   workspaceId: string,
   message: ServerMessage,
-  excludeUserId?: string,
+  excludeConnectionId?: string,
 ) {
   const room = rooms.get(workspaceId);
   if (!room) return;
   const recipients = [...room.entries()].filter(
     ([id, user]) =>
-      id !== excludeUserId && user.ws.readyState === WebSocket.OPEN,
+      id !== excludeConnectionId && user.ws.readyState === WebSocket.OPEN,
   );
   if (!recipients.length) return;
   let queue = roomDeliveryQueues.get(workspaceId);
@@ -242,10 +266,9 @@ async function broadcastToRoom(
   try {
     let allowed: Set<string>;
     if (roomBatchPermissionCheck) {
-      allowed = await roomBatchPermissionCheck(
-        workspaceId,
-        active.map(([uid]) => uid),
-      );
+      allowed = await roomBatchPermissionCheck(workspaceId, [
+        ...new Set(active.map(([, u]) => u.userId)),
+      ]);
     } else {
       // Compatibility for callers without a batch port, bounded to 10 lookups.
       if (!roomPermissionCheck)
@@ -253,9 +276,9 @@ async function broadcastToRoom(
       allowed = new Set();
       for (let offset = 0; offset < active.length; offset += 10) {
         const decisions = await Promise.all(
-          active.slice(offset, offset + 10).map(async ([uid]) => ({
-            uid,
-            access: await roomPermissionCheck!(uid, workspaceId),
+          active.slice(offset, offset + 10).map(async ([, user]) => ({
+            uid: user.userId,
+            access: await roomPermissionCheck!(user.userId, workspaceId),
           })),
         );
         for (const decision of decisions)
@@ -269,7 +292,13 @@ async function broadcastToRoom(
         user.ws.readyState !== WebSocket.OPEN
       )
         continue;
-      if (!allowed.has(uid)) user.ws.close(WS_CLOSE_FORBIDDEN, "forbidden");
+      if (!allowed.has(user.userId))
+        user.ws.close(WS_CLOSE_FORBIDDEN, "forbidden");
+      else if (
+        user.ws.bufferedAmount + Buffer.byteLength(payload) >
+        8 * 1024 * 1024
+      )
+        user.ws.close(1013, "Slow connection; reconnect");
       else user.ws.send(payload);
     }
   } catch (error) {
@@ -283,19 +312,103 @@ async function broadcastToRoom(
   }
 }
 
-function getPresenceList(workspaceId: string): Omit<PresenceUser, "ws">[] {
-  const room = rooms.get(workspaceId);
-  if (!room) return [];
-
-  return Array.from(room.values()).map(({ ws, ...rest }) => rest);
+const presenceQueues = new Map<string, Promise<PresenceMember[]>>();
+const knownPresence = new Map<string, Map<string, PresenceMember>>();
+function presenceMembers(workspaceId: string): PresenceMember[] {
+  return [...(rooms.get(workspaceId)?.entries() ?? [])].map(
+    ([connectionId, u]) => ({
+      connectionId,
+      userId: u.userId,
+      name: u.name,
+      color: u.color,
+    }),
+  );
 }
+function synchronizePresence(
+  workspaceId: string,
+  removed?: PresenceMember,
+  exclude?: string,
+): Promise<PresenceMember[]> {
+  const prior = presenceQueues.get(workspaceId) ?? Promise.resolve([]);
+  const task = prior
+    .catch(() => [])
+    .then(async () => {
+      const client = getRedisPub();
+      let members = presenceMembers(workspaceId);
+      if (client?.status === "ready") {
+        try {
+          members = await refreshPresence(
+            client,
+            workspaceId,
+            members,
+            removed,
+          );
+        } catch (error) {
+          log.warn({ error, workspaceId }, "Presence registry unavailable");
+        }
+      }
+      const previous =
+        knownPresence.get(workspaceId) ?? new Map<string, PresenceMember>();
+      const current = new Map(members.map((member) => [member.userId, member]));
+      for (const [id, member] of current)
+        if (!previous.has(id))
+          enqueueBroadcast(
+            workspaceId,
+            {
+              type: "joined",
+              userId: id,
+              name: member.name,
+              color: member.color,
+            },
+            exclude,
+          );
+      for (const id of previous.keys())
+        if (!current.has(id))
+          enqueueBroadcast(workspaceId, { type: "left", userId: id }, exclude);
+      if (rooms.has(workspaceId)) knownPresence.set(workspaceId, current);
+      else knownPresence.delete(workspaceId);
+      return [...current.values()];
+    });
+  presenceQueues.set(workspaceId, task);
+  void task.finally(() => {
+    if (presenceQueues.get(workspaceId) === task)
+      presenceQueues.delete(workspaceId);
+  });
+  return task;
+}
+function notifyPresence(workspaceId: string) {
+  const pub = getRedisPub();
+  if (pub?.status === "ready")
+    void pub
+      .publish(
+        "ws:room:" + workspaceId,
+        JSON.stringify({
+          originServerId: ORIGIN_SERVER_ID,
+          presenceChanged: true,
+        }),
+      )
+      .catch((err) => log.warn({ err }, "Presence notification failed"));
+}
+const presenceRefresh = setInterval(() => {
+  for (const id of rooms.keys()) void synchronizePresence(id);
+}, 5000);
+presenceRefresh.unref();
 
 function removeFromAllRooms(ws: WebSocket) {
   for (const [workspaceId, room] of rooms.entries()) {
-    for (const [userId, user] of room.entries()) {
+    for (const [connectionId, user] of room.entries()) {
       if (user.ws === ws) {
-        room.delete(userId);
-        publishToRoom(workspaceId, { type: "left", userId });
+        room.delete(connectionId);
+        const userId = user.userId;
+        const removed = {
+          connectionId,
+          userId,
+          name: user.name,
+          color: user.color,
+        };
+        void synchronizePresence(workspaceId, removed).then(() =>
+          notifyPresence(workspaceId),
+        );
 
         if (room.size === 0) {
           rooms.delete(workspaceId);
@@ -353,7 +466,10 @@ export function initializeWebSocket(
   roomBatchPermissionCheck = permissions.canAccessMany;
   // SECURITY: noServer mode — the HTTP 'upgrade' event is authenticated
   // BEFORE any socket is accepted. Anonymous sockets never exist.
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: 6 * 1024 * 1024,
+  });
 
   httpServer.on(
     "upgrade",
@@ -439,6 +555,11 @@ export function initializeWebSocket(
       .subscribe(SESSION_REVOCATION_CHANNEL)
       .then(() => log.info("Subscribed to session revocations"))
       .catch((err: Error) => log.warn({ err }, "Revocation subscribe failed"));
+    sub.on("ready", () => {
+      void sub
+        .subscribe(SESSION_REVOCATION_CHANNEL)
+        .catch((err) => log.warn({ err }, "Revocation resubscription failed"));
+    });
     sub.on("message", (_channel: string, message: string) => {
       try {
         const payload = JSON.parse(message) as {
@@ -446,11 +567,11 @@ export function initializeWebSocket(
           idHashes?: string[];
         };
         for (const [, room] of rooms.entries()) {
-          for (const [uid, user] of room.entries()) {
+          for (const user of room.values()) {
             const auth = socketAuth.get(user.ws);
             if (!auth) continue;
             if (
-              (payload.userId && payload.userId === uid) ||
+              (payload.userId && payload.userId === user.userId) ||
               payload.idHashes?.includes(auth.sidHash)
             ) {
               user.ws.close(WS_CLOSE_UNAUTHORIZED, "session revoked");
@@ -464,6 +585,7 @@ export function initializeWebSocket(
   }
 
   wss.on("connection", (ws: WebSocket, req: IncomingMessage) => {
+    const connectionId = crypto.randomUUID();
     websocketConnectionsActive.inc();
     const auth = socketAuth.get(ws);
     const requestId = auth?.requestId ?? mintRequestId();
@@ -504,11 +626,9 @@ export function initializeWebSocket(
       auth.lastValidatedAt = Date.now();
     }, SESSION_REVALIDATE_MS);
 
-    const handleMessage = async (raw: RawData) => {
+    const handleMessage = async (msg: ClientMessage) => {
       if (ws.readyState !== WebSocket.OPEN) return;
       try {
-        const msg: ClientMessage = JSON.parse(raw.toString());
-
         switch (msg.type) {
           case "join": {
             if (!msg.workspaceId) {
@@ -568,11 +688,13 @@ export function initializeWebSocket(
               .readUInt32BE(0);
             const memberColor = palette[colorHash % palette.length];
 
+            if (ws.readyState !== WebSocket.OPEN) return;
             removeFromAllRooms(ws);
 
             currentUserId = user.id;
             currentWorkspaceId = msg.workspaceId;
 
+            ensureRedisSub();
             if (!rooms.has(msg.workspaceId)) {
               rooms.set(msg.workspaceId, new Map());
               websocketRoomsActive.set(rooms.size);
@@ -587,31 +709,31 @@ export function initializeWebSocket(
 
             const room = rooms.get(msg.workspaceId);
             if (!room) return;
-            room.set(user.id, {
+            room.set(connectionId, {
               userId: user.id,
               name: user.firstName || user.email.split("@")[0] || "Guest",
               color: memberColor,
               cursor: null,
               ws,
             });
-
-            publishToRoom(
+            const members = await synchronizePresence(
               msg.workspaceId,
-              {
-                type: "joined",
-                userId: user.id,
-                name: user.firstName ?? user.email.split("@")[0] ?? "Guest",
-                color: memberColor,
-              },
-              user.id,
+              undefined,
+              connectionId,
             );
-
+            if (ws.readyState !== WebSocket.OPEN) break;
             ws.send(
               JSON.stringify({
                 type: "presence",
-                users: getPresenceList(msg.workspaceId),
+                users: members.map(({ userId, name, color }) => ({
+                  userId,
+                  name,
+                  color,
+                  cursor: null,
+                })),
               }),
             );
+            notifyPresence(msg.workspaceId);
 
             break;
           }
@@ -637,7 +759,7 @@ export function initializeWebSocket(
             const room = rooms.get(currentWorkspaceId);
             if (!room) return;
 
-            const me = room.get(currentUserId);
+            const me = room.get(connectionId);
             if (me) {
               me.cursor = { x: msg.x ?? 0, y: msg.y ?? 0 };
             }
@@ -650,7 +772,7 @@ export function initializeWebSocket(
                 x: msg.x ?? 0,
                 y: msg.y ?? 0,
               },
-              currentUserId,
+              connectionId,
             );
 
             break;
@@ -677,7 +799,7 @@ export function initializeWebSocket(
                 nodeY: msg.nodeY,
                 parentId: msg.parentId,
               },
-              currentUserId,
+              connectionId,
             );
             break;
           }
@@ -694,7 +816,7 @@ export function initializeWebSocket(
                 nodes: msg.nodes,
                 edges: msg.edges,
               },
-              currentUserId,
+              connectionId,
             );
             break;
           }
@@ -710,7 +832,7 @@ export function initializeWebSocket(
                 userId: currentUserId,
                 changes: msg.changes,
               },
-              currentUserId,
+              connectionId,
             );
             break;
           }
@@ -726,7 +848,7 @@ export function initializeWebSocket(
                 userId: currentUserId,
                 changes: msg.changes,
               },
-              currentUserId,
+              connectionId,
             );
             break;
           }
@@ -738,16 +860,50 @@ export function initializeWebSocket(
     };
     let incoming = Promise.resolve();
     let pendingIncoming = 0;
-    ws.on("message", (raw) => {
+    let queuedBytes = 0;
+    let cursor: { msg: ClientMessage; bytes: number } | undefined;
+    ws.on("message", (raw: RawData) => {
+      if (ws.readyState !== WebSocket.OPEN) return;
+      const text = raw.toString();
+      const bytes = Buffer.byteLength(text);
+      let msg: ClientMessage;
+      try {
+        msg = JSON.parse(text);
+        if (!msg || typeof msg.type !== "string") throw Error();
+      } catch {
+        sendWsError(ws, "VALIDATION_FAILED", "Invalid message", requestId);
+        return;
+      }
+      if (queuedBytes + bytes > 8 * 1024 * 1024) {
+        ws.close(1013, "Queue full; reconnect");
+        return;
+      }
+      // Only consecutive positions can supersede one another. Edits and room
+      // changes form ordering barriers and still use the same permission checks.
+      if (msg.type === "cursor" && cursor) {
+        queuedBytes += bytes - cursor.bytes;
+        cursor.msg = msg;
+        cursor.bytes = bytes;
+        return;
+      }
       if (pendingIncoming >= MAX_PENDING_MESSAGES) {
         ws.close(1013, "Too many messages; reconnect");
         return;
       }
+      const slot = { msg, bytes };
+      cursor = msg.type === "cursor" ? slot : undefined;
       pendingIncoming++;
+      queuedBytes += bytes;
       incoming = incoming
-        .then(() => handleMessage(raw))
+        .then(async () => {
+          if (cursor === slot)
+            await new Promise((resolve) => setTimeout(resolve, 16));
+          if (cursor === slot) cursor = undefined;
+          await handleMessage(slot.msg);
+        })
         .finally(() => {
           pendingIncoming--;
+          queuedBytes -= slot.bytes;
         });
     });
 
@@ -780,10 +936,7 @@ export function initializeWebSocket(
     });
 
     ws.on("error", (_err: unknown) => {
-      websocketConnectionsActive.dec();
-      clearInterval(heartbeat);
-      clearInterval(revalidator);
-      removeFromAllRooms(ws);
+      ws.terminate();
     });
   });
 

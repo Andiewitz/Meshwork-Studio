@@ -146,17 +146,20 @@ jobs:
       - name: Wait for DynamoDB Local
         run: |
           for i in $(seq 1 15); do
-            status=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/ || true)
-            if [ "$status" = "200" ] || [ "$status" = "400" ] || [ "$status" = "403" ]; then
+            if curl -fsS --aws-sigv4 aws:amz:us-east-1:dynamodb --user local:local \
+              -H 'X-Amz-Target: DynamoDB_20120810.ListTables' \
+              -H 'Content-Type: application/x-amz-json-1.0' -d '{}' http://localhost:8000/; then
               exit 0
             fi
             sleep 1
           done
           echo "DynamoDB Local did not become reachable"
           exit 1
+      - name: Verify isolated database, document and object restore
+        run: node --import tsx tests/recovery/drill.ts
       - run: npm run test:coverage
       - name: Run PostgreSQL, DynamoDB and WebSocket system tests
-        run: npm run test:system
+        run: npm run test:system -- --maxWorkers=2 --hookTimeout=90000
       # SECURITY GUARD: forbid auth bypass flags in runtime code
       - run: ./scripts/no-auth-bypass.sh
       - uses: actions/upload-artifact@v4
@@ -248,7 +251,7 @@ jobs:
           cat "$RUNNER_TEMP/identity.log"
           exit 1
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- --grep "@smoke|@authenticated"
+      - run: E2E_AUTH_LOG="$RUNNER_TEMP/identity.log" npm run test:e2e -- --grep "@smoke|@authenticated"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

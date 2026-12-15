@@ -92,6 +92,18 @@ describe("workspace outbox PostgreSQL ownership", () => {
     await admin.end();
   });
 
+  it("prevents nonempty folder deletion and opposing moves", async () => {
+    const a = await storage.createCollection({ title: "a", userId: "u" });
+    const b = await storage.createCollection({ title: "b", userId: "u" });
+    const result = await Promise.allSettled([
+      storage.updateCollection(a.id, { parentId: b.id }),
+      storage.updateCollection(b.id, { parentId: a.id }),
+    ]);
+    expect(result.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const parent = result[0].status === "fulfilled" ? b : a;
+    await expect(storage.deleteCollection(parent.id)).rejects.toThrow();
+    expect(await storage.getCollectionById(parent.id)).toBeDefined();
+  });
   it("changes access epochs transactionally on grant, revoke and ownership transfer", async () => {
     await pool.query(
       "INSERT INTO workspaces(id,title,user_id) VALUES ('epoch-workspace','Map','owner')",
@@ -519,7 +531,11 @@ describe("workspace outbox PostgreSQL ownership", () => {
     });
     const claim = (await store.claim())!;
     await store.fail({ ...claim, attempts: 12 }, new Error("final"));
-    await storage.retryCanvasCopy(destination.id);
+    const results = await Promise.allSettled([
+      storage.retryCanvasCopy(destination.id),
+      storage.retryCanvasCopy(destination.id),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect((await state()).events).toHaveLength(2);
     await storage.deleteWorkspaceAndEnqueueCleanup(destination.id);
     expect((await state()).events).toHaveLength(3);
