@@ -3,11 +3,11 @@ import type { Node, Edge } from "@xyflow/react";
 import {
   executeCanvasToolCalls,
   executeEditCanvas,
-} from "@/features/workspace/agent/tools/canvasToolExecutor";
+} from "@/features/workspace/agent/tools/canvas-tool-executor";
 import {
   formatCanvasContext,
   JENKOS_TOOLS,
-} from "@/features/workspace/agent/jenkosAgent";
+} from "@/features/workspace/agent/jenkos-agent";
 
 describe("Jenkos AI Agent Tool Calling & Execution Unit Tests", () => {
   const initialNodes: Node[] = [

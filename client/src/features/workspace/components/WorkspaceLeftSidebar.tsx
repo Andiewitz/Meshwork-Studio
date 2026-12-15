@@ -13,13 +13,13 @@ import StreamingText from "@/components/ui/streaming-text";
 import {
   JenkosAgentMessage,
   runJenkosAgent,
-} from "@/features/workspace/agent/jenkosAgent";
+} from "@/features/workspace/agent/jenkos-agent";
 import {
   canvasMatchesPreview,
   describeCanvasChanges,
   type CanvasChangePreview,
-} from "@/features/workspace/agent/tools/canvasChangePreview";
-import { executeCanvasToolCalls } from "@/features/workspace/agent/tools/canvasToolExecutor";
+} from "@/features/workspace/agent/tools/canvas-change-preview";
+import { executeCanvasToolCalls } from "@/features/workspace/agent/tools/canvas-tool-executor";
 import {
   AdjustmentsHorizontalIcon,
   ArrowsPointingInIcon,

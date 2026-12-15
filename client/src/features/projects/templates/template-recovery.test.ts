@@ -4,7 +4,7 @@ import {
   readPendingTemplate,
   saveTemplateCanvas,
   writePendingTemplate,
-} from "./templateRecovery";
+} from "./template-recovery";
 import { PRELOADED_TEMPLATES } from "@/features/workspace/utils/preloaded-templates";
 import { secureFetch } from "@/lib/secure-fetch";
 vi.mock("@/lib/secure-fetch", () => ({ secureFetch: vi.fn() }));

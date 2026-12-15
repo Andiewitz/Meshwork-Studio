@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { boardLod, LOD_THRESHOLDS } from "./lod";
-import { sketchCategory } from "@/features/canvas/nodes/nodePresentation";
+import { sketchCategory } from "@/features/canvas/nodes/node-presentation";
 import {
   clampSketchiness,
   SKETCHINESS_MAX,

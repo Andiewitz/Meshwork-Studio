@@ -9,19 +9,19 @@ import { nodeBrands } from "@/features/canvas/nodes/SystemNode";
 import {
   legacyFallbackBrand,
   prepareLegacyNodeForEdit,
-} from "@/features/canvas/nodes/legacyNodeAppearance";
-import { mapNodeType } from "@/features/canvas/nodes/unknownNode";
+} from "@/features/canvas/nodes/legacy-node-appearance";
+import { mapNodeType } from "@/features/canvas/nodes/unknown-node";
 import {
   CONTAINER_TYPES,
   NODE_SIZES,
   VALID_TYPES,
-} from "@/features/canvas/nodes/nodeRegistry";
+} from "@/features/canvas/nodes/node-registry";
 import {
   NODE_DESCRIPTIONS,
   nodeTypesList,
   trackNodeUsage,
-} from "@/features/canvas/nodes/nodeTypes";
-import { withNodeDimensions } from "@/features/canvas/nodes/nodeGeometry";
+} from "@/features/canvas/nodes/node-types";
+import { withNodeDimensions } from "@/features/canvas/nodes/node-geometry";
 import {
   duplicateCanvasSubtrees,
   expandNodeSubtreeIds,

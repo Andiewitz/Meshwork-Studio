@@ -5,11 +5,11 @@ import {
   architecturePlanSchema,
   type ArchitecturePlan,
 } from "@shared/architecture-plan";
-import { formatCanvasContext } from "./jenkosAgent";
+import { formatCanvasContext } from "./jenkos-agent";
 import {
   CONTAINER_TYPES,
   resolveNodeType,
-} from "@/features/canvas/nodes/nodeRegistry";
+} from "@/features/canvas/nodes/node-registry";
 
 export function canvasFingerprint(nodes: Node[], edges: Edge[]): string {
   return JSON.stringify({

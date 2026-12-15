@@ -13,7 +13,7 @@ import {
   readPendingTemplate,
   writePendingTemplate,
   saveTemplateCanvas,
-} from "@/features/projects/templates/templateRecovery";
+} from "@/features/projects/templates/template-recovery";
 import { formatUserErrorMessage } from "@/lib/error-utils";
 import { WorkspaceCard } from "@/features/projects/components/WorkspaceCard";
 import { CreateWorkspaceDialog } from "@/features/projects/components/CreateWorkspaceDialog";

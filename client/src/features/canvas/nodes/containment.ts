@@ -1,6 +1,6 @@
 import type { Edge, Node } from "@xyflow/react";
-import { CONTAINER_TYPES } from "@/features/canvas/nodes/nodeRegistry";
-import { getNodeDimensions } from "@/features/canvas/nodes/nodeGeometry";
+import { CONTAINER_TYPES } from "@/features/canvas/nodes/node-registry";
+import { getNodeDimensions } from "@/features/canvas/nodes/node-geometry";
 
 const CONTAINER_PADDING = { top: 48, right: 24, bottom: 24, left: 24 };
 

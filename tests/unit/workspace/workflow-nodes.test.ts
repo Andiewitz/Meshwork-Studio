@@ -4,13 +4,13 @@ import { canvasSnapshotSyncSchema } from "@shared/canvas";
 import {
   searchNodeCatalog,
   nodeTypes,
-} from "@/features/canvas/nodes/nodeTypes";
+} from "@/features/canvas/nodes/node-types";
 import {
   calculateContainment,
   expandNodeSubtreeIds,
 } from "@/features/canvas/nodes/containment";
-import { getNodeSize } from "@/features/canvas/nodes/nodeRegistry";
-import { nodePresentation } from "@/features/canvas/nodes/nodePresentation";
+import { getNodeSize } from "@/features/canvas/nodes/node-registry";
+import { nodePresentation } from "@/features/canvas/nodes/node-presentation";
 
 describe("workflow nodes", () => {
   it("exposes the workflow roles through the existing searchable catalog", () => {

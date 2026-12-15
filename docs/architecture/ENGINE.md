@@ -56,7 +56,7 @@ Every draggable component on the canvas is a **Node**. Meshwork Studio ships wit
 | **Annotations** | `note`, `annotation`, `text`                 | Documentation overlays |
 
 Default node frames live in
-[`nodeRegistry.ts`](../../client/src/features/canvas/nodes/nodeRegistry.ts).
+[`node-registry.ts`](../../client/src/features/canvas/nodes/node-registry.ts).
 For example, a VPC defaults to `600×408px` and a logic node (including a
 Lambda-style function) defaults to `120×72px`. Defaults apply when a node has
 no stored size; user-resized frames are preserved. The durable canvas lives in
@@ -291,7 +291,7 @@ Meshwork Studio ships with 4 pre-built architecture templates that populate a ne
 | `enterprise-k8s` | Kubernetes-based microservices: namespaces, deployments, services, ingress          |
 | `fintech-saas`   | Financial SaaS: multi-region setup with compliance zones, audit logging, encryption |
 
-Each template is a function that returns a `{ nodes, edges }` object with pre-positioned, pre-connected components. Templates use the same node types from `nodeTypes.ts` and are loaded directly into the React Flow state when a user selects one from the workspace new-diagram dialog.
+Each template is a function that returns a `{ nodes, edges }` object with pre-positioned, pre-connected components. Templates use the same node types from `node-types.ts` and are loaded directly into the React Flow state when a user selects one from the workspace new-diagram dialog.
 
 ---
 
@@ -338,8 +338,8 @@ User drags node ──► React Flow fires onNodeDragStop
 | File                                                  | Purpose                                           |
 | ----------------------------------------------------- | ------------------------------------------------- |
 | `client/src/features/canvas/nodes/containment.ts`  | Spatial containment math                          |
-| `client/src/features/canvas/nodes/nodeRegistry.ts` | Authoritative node types, aliases, and defaults   |
-| `client/src/features/canvas/nodes/nodeTypes.ts`    | Node component registry                           |
+| `client/src/features/canvas/nodes/node-registry.ts` | Authoritative node types, aliases, and defaults   |
+| `client/src/features/canvas/nodes/node-types.ts`    | Node component registry                           |
 | `client/src/features/workspace/utils/templates.ts`    | 4 built-in architecture templates                 |
 | `client/src/features/canvas/persistence/canvas-cache.ts`                      | localStorage persistence utilities                |
 | `client/src/features/canvas/persistence/use-canvas.ts`                      | React Query canvas reads and writes |

@@ -50,7 +50,7 @@ The global `primary` token is orange-red and remains in older screens. It is not
 | Dashboard, project cards and previews | `client/src/components/layout/dashboard-theme.css` (`dashboard-*`)                   |
 | Editor surfaces, dialogs and controls | `client/src/workspace-theme.css` (`workspace-*`, `ws-*`)                             |
 | Settings surfaces                     | `client/src/pages/settings.css`                                                      |
-| Diagram layers and shapes             | `client/src/features/canvas/nodes/nodePresentation.ts` and `node-layer-colors.css` |
+| Diagram layers and shapes             | `client/src/features/canvas/nodes/node-presentation.ts` and `node-layer-colors.css` |
 
 These files describe the current implementation. The separate token sets are not fully unified; prefer the established role for the surface being changed and improve shared primitives deliberately.
 

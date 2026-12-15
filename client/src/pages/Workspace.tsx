@@ -34,7 +34,7 @@ import { Helmet } from "react-helmet-async";
 import { DeleteProjectDialog } from "@/features/projects/components/DeleteProjectDialog";
 import { edgeTypes } from "@/features/canvas/edges/SketchEdge";
 import { canvasChangeMessages } from "@/features/workspace/utils/canvas-change-messages";
-import { nodeForRendering } from "@/features/canvas/nodes/unknownNode";
+import { nodeForRendering } from "@/features/canvas/nodes/unknown-node";
 import { useAuth } from "@/hooks/use-auth";
 import { useCanvas } from "@/features/canvas/persistence/use-canvas";
 import { useToast } from "@/hooks/use-toast";
@@ -66,7 +66,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { useParams } from "wouter";
 
-import { nodeAccessibleLabel } from "@/features/canvas/nodes/nodePresentation";
+import { nodeAccessibleLabel } from "@/features/canvas/nodes/node-presentation";
 import { type ConnectionPreset } from "@/features/workspace/utils/connection-styles";
 
 import { CollaboratorCursors } from "@/components/canvas/CollaboratorCursors";
@@ -103,12 +103,12 @@ import {
   getNodeDimensions,
   normalizeNodeDimensions,
   withNodeDimensions,
-} from "@/features/canvas/nodes/nodeGeometry";
+} from "@/features/canvas/nodes/node-geometry";
 import {
   nodeTypes,
   nodeTypesList,
   searchNodeCatalog,
-} from "@/features/canvas/nodes/nodeTypes";
+} from "@/features/canvas/nodes/node-types";
 import { generateTemplate } from "@/features/workspace/utils/templates";
 import { useCanvasEdgeEdits } from "@/features/canvas/editing/use-canvas-edge-edits";
 import { useCanvasExport } from "@/features/canvas/editing/use-canvas-export";

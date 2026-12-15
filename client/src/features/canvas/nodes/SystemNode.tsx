@@ -10,21 +10,21 @@ import {
 import {
   CONTAINER_TYPES,
   EXPANDABLE_TYPES,
-} from "@/features/canvas/nodes/nodeRegistry";
-import { getNodeMinimumDimensions } from "@/features/canvas/nodes/nodeGeometry";
+} from "@/features/canvas/nodes/node-registry";
+import { getNodeMinimumDimensions } from "@/features/canvas/nodes/node-geometry";
 import { fireEnterNode } from "@/features/workspace/utils/canvas-events";
 import type { NodeData } from "@/types/canvas";
 import {
   hasLegacyDefaultAppearance,
   legacyFallbackBrand,
-} from "@/features/canvas/nodes/legacyNodeAppearance";
+} from "@/features/canvas/nodes/legacy-node-appearance";
 import {
   nodePresentation,
   nodeSubtitle,
   nodeTextColor,
   sketchCategory,
   type SketchCategory,
-} from "@/features/canvas/nodes/nodePresentation";
+} from "@/features/canvas/nodes/node-presentation";
 import { Sketch } from "@/lib/sketch/sketch";
 import { getSketchiness, useSketchiness } from "@/lib/sketch/sketchSettings";
 import "./node-layer-colors.css";

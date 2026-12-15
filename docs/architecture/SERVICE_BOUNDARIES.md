@@ -59,7 +59,7 @@ The team module remains for legacy cleanup and internal metrics.
 | Go auth HTTP API                    | `server/services/auth/api/openapi.yaml`                              | A handler, request body, response, or auth rule changes.      |
 | Node workspace/canvas shared routes | `server/shared/routes.ts` and route handlers                         | A typed workspace/canvas endpoint changes.                    |
 | Team, AI, and metrics endpoints     | Their route handlers plus the corresponding feature/operations guide | An endpoint or access rule changes.                           |
-| Canvas node shape                   | `server/shared/canvas.ts` and `nodeRegistry.ts`                      | A persisted node/edge field, alias, or default frame changes. |
+| Canvas node shape                   | `server/shared/canvas.ts` and `node-registry.ts`                      | A persisted node/edge field, alias, or default frame changes. |
 
 Use `401` only for an absent or invalid session. Use `403` for an authenticated
 user who lacks permission. Canvas clients must also handle `409` revision/copy

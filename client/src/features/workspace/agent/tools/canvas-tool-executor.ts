@@ -10,13 +10,13 @@ import {
   getNodeSize,
   resolveNodeType,
   CONTAINER_TYPES,
-} from "@/features/canvas/nodes/nodeRegistry";
+} from "@/features/canvas/nodes/node-registry";
 import {
   getNodeDimensions,
   withNodeDimensions,
-} from "@/features/canvas/nodes/nodeGeometry";
+} from "@/features/canvas/nodes/node-geometry";
 import { expandNodeSubtreeIds } from "@/features/canvas/nodes/containment";
-import { getNodeIdentity } from "@/features/canvas/nodes/nodeIdentity";
+import { getNodeIdentity } from "@/features/canvas/nodes/node-identity";
 
 export interface EditCanvasNodeInput {
   id?: string;

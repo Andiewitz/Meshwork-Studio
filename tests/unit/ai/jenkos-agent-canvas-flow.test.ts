@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import type { Node, Edge } from "@xyflow/react";
-import { executeEditCanvas } from "@/features/workspace/agent/tools/canvasToolExecutor";
+import { executeEditCanvas } from "@/features/workspace/agent/tools/canvas-tool-executor";
 import {
   runJenkosAgent,
-} from "@/features/workspace/agent/jenkosAgent";
+} from "@/features/workspace/agent/jenkos-agent";
 
 // Mock secureFetch for agent execution
 vi.mock("@/lib/secure-fetch", () => ({

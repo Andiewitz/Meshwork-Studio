@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { getNodeIdentity } from "@/features/canvas/nodes/nodeIdentity";
+import { getNodeIdentity } from "@/features/canvas/nodes/node-identity";
 import {
   mapNodeType,
   nodeForRendering,
-} from "@/features/canvas/nodes/unknownNode";
-import { nodeSubtitle } from "@/features/canvas/nodes/nodePresentation";
-import { executeEditCanvas } from "@/features/workspace/agent/tools/canvasToolExecutor";
+} from "@/features/canvas/nodes/unknown-node";
+import { nodeSubtitle } from "@/features/canvas/nodes/node-presentation";
+import { executeEditCanvas } from "@/features/workspace/agent/tools/canvas-tool-executor";
 
 describe("node roles and technologies", () => {
   it("infers a legacy product without changing the saved node", () => {

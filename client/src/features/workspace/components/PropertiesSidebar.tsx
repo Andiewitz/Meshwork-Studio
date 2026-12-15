@@ -20,22 +20,22 @@ import {
   nodePresentation,
   nodeLayerColors,
   darkNodeLayerColors,
-} from "@/features/canvas/nodes/nodePresentation";
+} from "@/features/canvas/nodes/node-presentation";
 import { nodeBrands } from "@/features/canvas/nodes/SystemNode";
 import {
   hasLegacyDefaultAppearance,
   legacyFallbackBrand,
-} from "@/features/canvas/nodes/legacyNodeAppearance";
-import { nodeTypesList } from "@/features/canvas/nodes/nodeTypes";
+} from "@/features/canvas/nodes/legacy-node-appearance";
+import { nodeTypesList } from "@/features/canvas/nodes/node-types";
 import {
   NODE_DEFINITIONS,
   resolveNodeType,
-} from "@/features/canvas/nodes/nodeRegistry";
-import { getNodeIdentity } from "@/features/canvas/nodes/nodeIdentity";
+} from "@/features/canvas/nodes/node-registry";
+import { getNodeIdentity } from "@/features/canvas/nodes/node-identity";
 import {
   getNodeDimensions,
   getNodeMinimumDimensions,
-} from "@/features/canvas/nodes/nodeGeometry";
+} from "@/features/canvas/nodes/node-geometry";
 import type { NodeData, EdgeData, NodeStyle } from "@/types/canvas";
 import { useSketchiness } from "@/lib/sketch/sketchSettings";
 import {

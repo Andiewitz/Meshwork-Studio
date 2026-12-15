@@ -3,7 +3,7 @@ import type { Node, Edge } from "@xyflow/react";
 import {
   canvasMatchesPreview,
   describeCanvasChanges,
-} from "@/features/workspace/agent/tools/canvasChangePreview";
+} from "@/features/workspace/agent/tools/canvas-change-preview";
 
 const a: Node = {
   id: "a",

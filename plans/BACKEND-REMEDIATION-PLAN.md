@@ -127,7 +127,7 @@ Start with **01**. In the audit, all three DynamoDB rows restored and the applic
 
 ## M7 — Align AI behavior with user choices
 
-**Depends on** M6 counters for outcome verification. Coordinate [provider resolution](../server/services/ai/resolver/resolver.ts), [routes](../server/services/ai/routes/aiRoutes.ts), [storage](../server/services/ai/db/storage.ts), [settings](../client/src/pages/Settings.tsx) and [the workspace agent](../client/src/features/workspace/agent/jenkosAgent.ts).
+**Depends on** M6 counters for outcome verification. Coordinate [provider resolution](../server/services/ai/resolver/resolver.ts), [routes](../server/services/ai/routes/aiRoutes.ts), [storage](../server/services/ai/db/storage.ts), [settings](../client/src/pages/Settings.tsx) and [the workspace agent](../client/src/features/workspace/agent/jenkos-agent.ts).
 
 - [ ] **25** `fix(ai): use one catalog for provider capabilities and funding`\
       Drive advertised models, supported tools, key selection and client controls from one contract. Separate application defaults from personal-key requests. Keep legacy default calls explicit in the compatibility adapter. Surface unsupported selections and test all four key availability combinations.

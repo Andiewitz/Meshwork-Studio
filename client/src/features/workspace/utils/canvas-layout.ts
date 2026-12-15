@@ -1,5 +1,5 @@
 import type { Edge, Node } from "@xyflow/react";
-import { getNodeDimensions } from "@/features/canvas/nodes/nodeGeometry";
+import { getNodeDimensions } from "@/features/canvas/nodes/node-geometry";
 
 export type LayoutStrategy = "flow" | "hierarchy" | "grid" | "swimlanes";
 export type LayoutScope = "canvas" | "selection";

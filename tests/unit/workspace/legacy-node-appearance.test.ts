@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   hasLegacyDefaultAppearance,
   prepareLegacyNodeForEdit,
-} from "@/features/canvas/nodes/legacyNodeAppearance";
+} from "@/features/canvas/nodes/legacy-node-appearance";
 import type { Node } from "@xyflow/react";
 const brand = { color: "#4169E1", borderColor: "#3050B0" };
 function oldNode(): Node {

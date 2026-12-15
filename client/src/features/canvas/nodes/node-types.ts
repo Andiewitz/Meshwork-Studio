@@ -1,7 +1,7 @@
 import React from "react";
 import { SystemNode } from "@/features/canvas/nodes/SystemNode";
-import { NODE_DEFINITIONS } from "@/features/canvas/nodes/nodeRegistry";
-export { EXPANDABLE_TYPES } from "@/features/canvas/nodes/nodeRegistry";
+import { NODE_DEFINITIONS } from "@/features/canvas/nodes/node-registry";
+export { EXPANDABLE_TYPES } from "@/features/canvas/nodes/node-registry";
 import {
   K8sPodIcon,
   K8sDeployIcon,

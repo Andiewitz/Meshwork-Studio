@@ -1,5 +1,5 @@
 import type { Edge, Node } from "@xyflow/react";
-import type { EditCanvasToolArgs } from "./canvasToolExecutor";
+import type { EditCanvasToolArgs } from "./canvas-tool-executor";
 
 export interface SelectionScope {
   nodeIds: string[];

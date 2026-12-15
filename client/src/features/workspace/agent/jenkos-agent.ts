@@ -1,18 +1,18 @@
 import { agentSelection } from "@shared/ai-catalog";
 import type { Node, Edge } from "@xyflow/react";
 import { secureFetch } from "@/lib/secure-fetch";
-import { NODE_DEFINITIONS } from "@/features/canvas/nodes/nodeRegistry";
-import { getNodeIdentity } from "@/features/canvas/nodes/nodeIdentity";
+import { NODE_DEFINITIONS } from "@/features/canvas/nodes/node-registry";
+import { getNodeIdentity } from "@/features/canvas/nodes/node-identity";
 import {
   assertSelectionOperation,
   assertSelectionResult,
   type SelectionScope,
-} from "./tools/canvasEditScope";
+} from "./tools/canvas-edit-scope";
 import {
   executeEditCanvas,
   EditCanvasToolArgs,
   CanvasExecutionResult,
-} from "./tools/canvasToolExecutor";
+} from "./tools/canvas-tool-executor";
 
 export interface JenkosAgentMessage {
   id: string;

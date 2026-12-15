@@ -4,7 +4,7 @@ import {
   nodeSubtitle,
   nodeTextColor,
   nodeAccessibleLabel,
-} from "@/features/canvas/nodes/nodePresentation";
+} from "@/features/canvas/nodes/node-presentation";
 
 describe("canvas node presentation", () => {
   it.each([

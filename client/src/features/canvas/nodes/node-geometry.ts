@@ -1,5 +1,5 @@
 import type { Node } from "@xyflow/react";
-import { CONTAINER_TYPES, getNodeSize } from "@/features/canvas/nodes/nodeRegistry";
+import { CONTAINER_TYPES, getNodeSize } from "@/features/canvas/nodes/node-registry";
 
 /** Minimum sizes apply to new resize operations, not to existing saved frames. */
 export function getNodeMinimumDimensions(type?: string): {

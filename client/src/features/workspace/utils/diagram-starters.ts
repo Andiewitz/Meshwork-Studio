@@ -1,5 +1,5 @@
 import type { Edge, Node } from "@xyflow/react";
-import { getNodeSize, NODE_DEFINITIONS } from "@/features/canvas/nodes/nodeRegistry";
+import { getNodeSize, NODE_DEFINITIONS } from "@/features/canvas/nodes/node-registry";
 import { createConnections } from "./connection-styles";
 
 export type DiagramContext = "all" | "architecture" | "workflow" | "data";

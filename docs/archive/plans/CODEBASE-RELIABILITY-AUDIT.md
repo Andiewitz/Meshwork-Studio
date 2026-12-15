@@ -387,7 +387,7 @@ Remaining gaps:
 - No daily global/provider spend budget, bounded canvas-fingerprint cache, or
   cancellation/timeout/cost counters yet.
 - Stream output has safe termination but no request ID in its terminal error.
-- [`jenkosAgent.ts`](../../../client/src/features/workspace/agent/jenkosAgent.ts) lines
+- [`jenkos-agent.ts`](../../../client/src/features/workspace/agent/jenkos-agent.ts) lines
   312–332 executes every edit tool against the same original nodes/edges; a
   two-tool probe retained only the second edit.
 

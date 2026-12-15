@@ -6,7 +6,7 @@ import {
 import {
   canvasFingerprint,
   validatePlanGraph,
-} from "@/features/workspace/agent/architecturePlanner";
+} from "@/features/workspace/agent/architecture-planner";
 import type { Node } from "@xyflow/react";
 
 const plan = {

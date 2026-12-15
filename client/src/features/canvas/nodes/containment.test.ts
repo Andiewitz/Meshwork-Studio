@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Node } from "@xyflow/react";
-import { CONTAINER_TYPES } from "@/features/canvas/nodes/nodeRegistry";
+import { CONTAINER_TYPES } from "@/features/canvas/nodes/node-registry";
 import {
   calculateContainment,
   calculateGlobalPosition,

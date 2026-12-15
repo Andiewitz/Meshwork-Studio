@@ -4,7 +4,7 @@ import {
   arrangeCanvas,
   type LayoutStrategy,
 } from "@/features/workspace/utils/canvas-layout";
-import { getNodeDimensions } from "@/features/canvas/nodes/nodeGeometry";
+import { getNodeDimensions } from "@/features/canvas/nodes/node-geometry";
 
 const make = (
   id: string,

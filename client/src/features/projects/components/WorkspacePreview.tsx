@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useCanvas } from "@/features/canvas/persistence/use-canvas";
 import { getAbsoluteNodePosition } from "@/features/canvas/nodes/containment";
-import { getNodeDimensions } from "@/features/canvas/nodes/nodeGeometry";
-import { nodePresentation } from "@/features/canvas/nodes/nodePresentation";
-import { CONTAINER_TYPES } from "@/features/canvas/nodes/nodeRegistry";
+import { getNodeDimensions } from "@/features/canvas/nodes/node-geometry";
+import { nodePresentation } from "@/features/canvas/nodes/node-presentation";
+import { CONTAINER_TYPES } from "@/features/canvas/nodes/node-registry";
 
 function Diagram({ workspaceId }: { workspaceId: string }) {
   const { data, isError } = useCanvas(workspaceId);

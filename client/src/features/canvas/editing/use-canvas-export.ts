@@ -11,7 +11,7 @@ import {
   exportAsJson,
   importFromJson,
 } from "@/features/workspace/utils/export-canvas";
-import { normalizeNodeDimensions } from "@/features/canvas/nodes/nodeGeometry";
+import { normalizeNodeDimensions } from "@/features/canvas/nodes/node-geometry";
 import { orderNodesByHierarchy } from "@/features/canvas/nodes/containment";
 import { useToast } from "@/hooks/use-toast";
 

@@ -7,7 +7,7 @@ import {
 } from "react";
 import type { Edge, Node, ReactFlowInstance } from "@xyflow/react";
 import type { NestedCanvasLevel } from "@/features/workspace/utils/nested-canvas";
-import { getNodeDimensions } from "@/features/canvas/nodes/nodeGeometry";
+import { getNodeDimensions } from "@/features/canvas/nodes/node-geometry";
 
 /** One open level: the node that was opened, plus the canvas it hid. */
 export interface CanvasLevel extends NestedCanvasLevel {

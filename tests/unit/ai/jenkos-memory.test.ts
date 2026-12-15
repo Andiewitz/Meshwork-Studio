@@ -3,7 +3,7 @@ import {
   formatMemoriesContext,
   formatCanvasContext,
   JENKOS_SYSTEM_PROMPT,
-} from "@/features/workspace/agent/jenkosAgent";
+} from "@/features/workspace/agent/jenkos-agent";
 
 describe("Jenkos Agent & Memory Context Formatting", () => {
   it("formats empty memories correctly", () => {
