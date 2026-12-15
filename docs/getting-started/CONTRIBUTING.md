@@ -100,6 +100,21 @@ native development with hot reload.
 | Account and sign-in | `server/services/auth/` |
 | Service migrations | `server/services/<service>/db/migrations/` |
 
+The product calls a saved diagram a **project**. Older code, database tables,
+and API routes call the same record a **workspace**; for example,
+`/api/v1/workspaces` is the project API. The `features/projects` directory
+handles the dashboard, project actions and sharing. `features/workspace`
+contains the editor interface, while `features/canvas` contains the diagram's
+nodes, editing and persistence. The `jenkos` name refers to the AI assistant.
+These terms appear in persisted data and API contracts, so changing a label
+does not mean those contracts can be renamed without a migration.
+
+In the workspace and canvas feature directories, React component files use
+PascalCase (`WorkspaceHeader.tsx`), and hooks and other modules use kebab-case
+(`use-canvas-persistence.ts`, `node-registry.ts`). Keep a test next to the
+module it exercises when there is already a colocated test; broader integration
+and system tests live under `tests/`.
+
 Run `npm run test:fast` for client, unit and integration tests. The
 [testing guide](../development/TESTING.md) covers focused commands and the
 additional services needed for system tests. See
