@@ -261,3 +261,1863 @@
   background: #fff5df;
   border-color: #e7ce96;
 }
+
+/* ==========================================================================
+   Dashboard fit (2026-12-15): composition ported from the attached
+   `Meshwork Studio Dashboard.html`, scoped under .dash-app (build task 9.3).
+   Legacy dashboard-* classes above stay as aliases for Templates,
+   Connectors, and the create dialog (D10).
+   ========================================================================== */
+
+/* ---- dashboard composition (built only from system primitives: .paper, .btn, .field, .seg, .avatar, .tool, data-hand) ---- */
+.dash-app [hidden] {
+  display: none !important;
+}
+
+.dash-app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--board-top),
+    var(--board-bot)
+  );
+}
+.dash-app > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* sidebar: a full-height sheet of paper with one hand-drawn edge */
+.dash-app .side {
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 12px 12px;
+  min-height: 0;
+}
+.dash-app .side .edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -2px;
+  width: 4px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 4;
+}
+.dash-app .side .edge path {
+  fill: none;
+  stroke: var(--paper-line);
+  stroke-linecap: round;
+}
+.dash-app .side .edge .e1 {
+  stroke-width: 1.5;
+}
+.dash-app .side .edge .e2 {
+  stroke-width: 0.9;
+  opacity: 0.5;
+}
+.dash-app .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px 12px;
+  font: 800 14px/20px var(--font-ui);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.dash-app .logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-inverse);
+  flex: none;
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--fill-top),
+    var(--fill-bot)
+  );
+  box-shadow: 0 1px 3px oklch(var(--sh) / 0.4);
+}
+.dash-app .logo svg {
+  width: 17px;
+  height: 17px;
+}
+.dash-app .nav.ws {
+  height: 44px;
+  padding: 0 10px 0 9px;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.dash-app .ws .grow {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dash-app .ws .chev {
+  width: 15px;
+  height: 15px;
+  color: var(--graphite);
+}
+.dash-app .sf {
+  margin: 10px 0 8px;
+}
+.dash-app .sf > svg:not(.hand__svg) {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: var(--graphite-soft);
+  stroke-width: 2.2;
+  pointer-events: none;
+}
+.dash-app .sf input {
+  padding-left: 34px;
+  padding-right: 52px;
+}
+.dash-app .keycap {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 700 10.5px/14px var(--font-ui);
+  color: var(--graphite-soft);
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1.5px dashed var(--hairline);
+  pointer-events: none;
+}
+
+.dash-app .nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1.5px solid transparent;
+  background: none;
+  font: 600 13px/18px var(--font-ui);
+  color: var(--graphite);
+  text-decoration: none;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition:
+    color var(--dur-state),
+    background var(--dur-state);
+}
+.dash-app .nav svg:not(.hand__svg) {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.1;
+  flex: none;
+}
+.dash-app .nav:hover {
+  background: var(--well);
+  color: var(--ink);
+}
+.dash-app .nav[aria-current="page"] {
+  color: var(--ink);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  box-shadow: var(--e-btn);
+  border-color: var(--paper-line);
+}
+.dash-app .nav[aria-current="location"] {
+  color: var(--ink);
+  background: var(--well);
+  font-weight: 800;
+}
+.dash-app .nav .pchev {
+  margin-left: auto;
+  display: grid;
+  transition: transform var(--dur-state);
+}
+.dash-app .nav .pchev svg:not(.hand__svg) {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+.dash-app .nav[aria-expanded="true"] .pchev {
+  transform: rotate(90deg);
+}
+.dash-app .nav.sub {
+  height: 30px;
+  padding-left: 36px;
+  font-weight: 500;
+  font-size: 12.5px;
+}
+.dash-app .nav.sub[aria-current="location"] {
+  font-weight: 800;
+}
+.dash-app .nav:focus-visible,
+.dash-app .mini:focus-visible,
+.dash-app .proj .tool:focus-visible,
+.dash-app .new:focus-visible,
+.dash-app .folder:focus-visible,
+.dash-app .crumb:focus-visible,
+.dash-app .mi:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--ring-halo);
+}
+.dash-app .sec {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 10px 4px;
+  min-height: 22px;
+}
+.dash-app .mini {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 0;
+  background: none;
+  color: var(--graphite);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.dash-app .mini svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+.dash-app .mini:hover {
+  background: var(--well);
+  color: var(--ink);
+}
+.dash-app .recents {
+  display: grid;
+  gap: 1px;
+  overflow: visible;
+  min-height: 0;
+}
+.dash-app .recents .nav {
+  height: 30px;
+  font-weight: 500;
+  font-size: 12.5px;
+}
+.dash-app .grow-1 {
+  flex: 1 1 auto;
+  min-height: 8px;
+}
+.dash-app .share {
+  margin-top: 8px;
+  padding: 11px 10px 11px 12px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--well);
+  box-shadow: var(--e-well);
+  border: 1.5px solid var(--paper-line);
+}
+.dash-app .share b {
+  display: block;
+  font: 700 12.5px/16px var(--font-ui);
+  color: var(--ink);
+}
+.dash-app .share span {
+  display: block;
+  font: 500 11.5px/15px var(--font-ui);
+  color: var(--graphite-soft);
+  margin-top: 1px;
+}
+.dash-app .btn.sq {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  flex: none;
+}
+.dash-app .me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 6px 2px;
+  font: 700 13px/18px var(--font-ui);
+  color: var(--ink);
+}
+.dash-app .me .grow {
+  flex: 1;
+}
+.dash-app .me .mini {
+  width: 28px;
+  height: 28px;
+}
+.dash-app .me .mini svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* main: page header, filter row, folders, project grid */
+.dash-app .main {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 32px 40px 96px;
+}
+.dash-app .page {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.dash-app .page h1 {
+  margin: 0;
+  font: 800 28px/34px var(--font-ui);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.dash-app .page p {
+  margin: 6px 0 0;
+  font: 500 14px/20px var(--font-ui);
+  color: var(--graphite);
+}
+.dash-app .actions {
+  display: flex;
+  gap: 10px;
+  flex: none;
+}
+.dash-app .bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 24px 0;
+  flex-wrap: wrap;
+  min-height: 36px;
+}
+.dash-app .bar__r {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dash-app .bar .seg button {
+  padding: 0 14px;
+  white-space: nowrap;
+}
+.dash-app #view button {
+  width: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.dash-app #view svg:not(.hand__svg) {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.2;
+}
+.dash-app .search2 {
+  width: 240px;
+  background: linear-gradient(var(--well), var(--well)), var(--paper-bot);
+} /* solid paper under the well so nothing shows through the placeholder */
+.dash-app .search2 > svg:not(.hand__svg) {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: var(--graphite-soft);
+  stroke-width: 2.2;
+  pointer-events: none;
+}
+.dash-app .search2 input {
+  padding-left: 34px;
+}
+.dash-app #sortBtn {
+  gap: 8px;
+  padding: 0 12px 0 14px;
+  white-space: nowrap;
+  width: 132px;
+  justify-content: space-between;
+}
+.dash-app #sortBtn svg:not(.hand__svg) {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+
+.dash-app .crumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  font: 600 13px/18px var(--font-ui);
+  color: var(--ink);
+}
+.dash-app .crumb {
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  color: var(--graphite);
+  cursor: pointer;
+}
+.dash-app .crumb:hover {
+  background: var(--well);
+  color: var(--ink);
+}
+.dash-app .crumbs .sep svg {
+  width: 14px;
+  height: 14px;
+  color: var(--graphite-soft);
+  stroke-width: 2.4;
+  display: block;
+}
+.dash-app .crumbs b {
+  font-weight: 800;
+  padding: 0 8px;
+}
+
+.dash-app .folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(268px, 100%), 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.dash-app .folder {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--paper-line);
+  text-decoration: none;
+  color: var(--ink);
+  cursor: pointer;
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  box-shadow: var(--e-btn);
+  transition:
+    box-shadow var(--dur-state) var(--ease-out),
+    transform var(--dur-lift) var(--ease-spring);
+}
+.dash-app .folder:hover {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-hover-top),
+    var(--paper-hover-bot)
+  );
+  box-shadow: var(--e-btn-hover);
+  transform: translateY(-1px);
+}
+.dash-app .folder > svg:not(.hand__svg) {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+  color: var(--graphite);
+  flex: none;
+}
+.dash-app .folder .fn {
+  min-width: 0;
+  display: grid;
+}
+.dash-app .folder b {
+  font: 700 13.5px/18px var(--font-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dash-app .folder .fn span {
+  font: 500 12px/16px var(--font-ui);
+  color: var(--graphite-soft);
+}
+
+.dash-app .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(268px, 100%), 1fr));
+  gap: 24px;
+  align-items: stretch;
+}
+.dash-app .proj {
+  position: relative;
+  border-radius: 14px;
+  border: 1.5px solid var(--paper-line);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  box-shadow: var(--e-btn);
+  transition:
+    box-shadow var(--dur-state) var(--ease-out),
+    transform var(--dur-lift) var(--ease-spring);
+}
+.dash-app .proj:hover {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-hover-top),
+    var(--paper-hover-bot)
+  );
+  box-shadow: var(--e-btn-hover);
+  transform: translateY(-1px);
+}
+.dash-app .proj__link {
+  color: var(--ink);
+  text-decoration: none;
+  font: 700 14px/20px var(--font-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  border-radius: 4px;
+}
+.dash-app .proj__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 1;
+  border-radius: 14px;
+}
+.dash-app .proj__link:focus-visible {
+  outline: none;
+}
+.dash-app .proj__link:focus-visible::after {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px var(--ring-halo);
+}
+.dash-app .thumb {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 12.5px 12.5px 0 0;
+  overflow: hidden;
+  border-bottom: 1.5px solid var(--hairline);
+  background: var(--thumb-bg);
+}
+.dash-app .thumb .dash-diagram {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dash-app .thumb .empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 600 13px/18px var(--font-hand);
+  color: var(--graphite);
+}
+.dash-app .thumb .w-data {
+  fill: var(--wash-data);
+  mix-blend-mode: var(--wash-blend);
+}
+.dash-app .thumb .w-compute {
+  fill: var(--wash-compute);
+  mix-blend-mode: var(--wash-blend);
+}
+.dash-app .thumb .pencil {
+  stroke-width: 1.7;
+}
+.dash-app .thumb .pencil2 {
+  stroke-width: 1.1;
+  opacity: 0.55;
+}
+.dash-app .thumb .line {
+  stroke-width: 2;
+}
+.dash-app .meta {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px 14px;
+  min-width: 0;
+}
+.dash-app .meta .name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dash-app .meta > span {
+  font: 500 12px/16px var(--font-ui);
+  color: var(--graphite-soft);
+}
+.dash-app .chip {
+  flex: none;
+  font: 700 10.5px/14px var(--font-ui);
+  font-style: normal;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--graphite-soft);
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1.5px dashed var(--hairline);
+}
+.dash-app .rename {
+  position: relative;
+  z-index: 6;
+  box-sizing: border-box;
+  width: calc(100% + 14px);
+  margin: -3px -7px;
+  padding: 2px 6px;
+  font: 700 14px/20px var(--font-ui);
+  color: var(--ink);
+  background: var(--well);
+  border: 1.5px solid var(--ring);
+  border-radius: 7px;
+  outline: none;
+  box-shadow: 0 0 0 4px var(--ring-halo);
+}
+.dash-app .proj .tool {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  opacity: 0;
+  transition: opacity var(--dur-state);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  box-shadow: var(--e-btn);
+}
+.dash-app .proj .star {
+  right: 46px;
+}
+.dash-app .proj .more {
+  right: 8px;
+}
+.dash-app .proj .tool svg:not(.hand__svg) {
+  width: 16px;
+  height: 16px;
+}
+.dash-app .proj .tool:hover {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-hover-top),
+    var(--paper-hover-bot)
+  );
+}
+.dash-app .proj:hover .tool,
+.dash-app .proj:focus-within .tool,
+.dash-app .proj .tool[aria-pressed="true"],
+.dash-app .proj .tool[aria-expanded="true"] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .dash-app .proj .tool {
+    opacity: 1;
+  }
+}
+.dash-app .proj .star[aria-pressed="true"]::before {
+  inset: 5px 4px 6px 5px;
+}
+.dash-app .proj .star[aria-pressed="true"] svg:not(.hand__svg) {
+  fill: currentColor;
+}
+
+.dash-app .new {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 230px;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: 700 13px/18px var(--font-ui);
+  color: var(--graphite);
+  border-radius: 14px;
+  transition:
+    color var(--dur-state),
+    background var(--dur-state);
+}
+.dash-app .new:hover {
+  color: var(--ink);
+  background: var(--well);
+}
+.dash-app .new svg.ic {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.1;
+}
+.dash-app .new .dash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.dash-app .new .dash path {
+  fill: none;
+  stroke: var(--line-ctl);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-dasharray: 9 8;
+}
+.dash-app .none {
+  grid-column: 1 / -1;
+  padding: 40px 0;
+  text-align: center;
+  font: 600 14px/20px var(--font-ui);
+  color: var(--graphite);
+}
+.dash-app .empty-state {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 72px 0;
+  text-align: center;
+}
+.dash-app .empty-state h2 {
+  margin: 0;
+  font: 700 16px/22px var(--font-ui);
+  color: var(--ink);
+}
+.dash-app .empty-state p {
+  margin: 0 0 14px;
+  font: 500 13px/18px var(--font-ui);
+  color: var(--graphite);
+}
+.dash-app .empty-state .actions {
+  justify-content: center;
+}
+
+/* list view: same cards, one per row */
+.dash-app .grid.is-list {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.dash-app .is-list .proj {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  align-items: center;
+}
+.dash-app .is-list .thumb {
+  border-radius: 12.5px 0 0 12.5px;
+  border-bottom: 0;
+  border-right: 1.5px solid var(--hairline);
+}
+.dash-app .is-list .meta {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding: 0 108px 0 18px;
+}
+.dash-app .is-list .proj .tool {
+  top: calc(50% - 16px);
+}
+.dash-app .is-list .proj .star {
+  right: 54px;
+}
+.dash-app .is-list .proj .more {
+  right: 16px;
+}
+.dash-app .is-list .new {
+  min-height: 64px;
+  grid-auto-flow: column;
+  justify-content: center;
+}
+
+/* popover menu (card actions, sort) */
+.dash-app .menu,
+.dashboard-workspace-menu,
+.dash-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 14px;
+}
+.dash-app .mi-list {
+  display: grid;
+  gap: 1px;
+}
+.dash-app .mi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font: 600 13px/18px var(--font-ui);
+  color: var(--ink);
+}
+.dash-app .mi svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.1;
+  color: var(--graphite);
+  flex: none;
+}
+.dash-app .mi:hover,
+.dash-app .mi:focus-visible {
+  background: var(--well);
+}
+.dash-app .mi:focus-visible {
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.dash-app .mi .ck {
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+}
+.dash-app .msep {
+  height: 1.5px;
+  margin: 4px 6px;
+  background: var(--hairline);
+}
+
+/* toast with undo */
+.dash-app .toasts {
+  position: fixed;
+  left: 248px;
+  right: 0;
+  bottom: 24px;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  padding: 0 80px;
+}
+.dash-app .toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 8px 8px 18px;
+  border-radius: 14px;
+  font: 600 13px/18px var(--font-ui);
+  color: var(--ink);
+  max-width: 100%;
+}
+.dash-app .toast .btn {
+  height: 32px;
+  padding: 0 14px;
+}
+
+.global-theme-toggle {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 20;
+}
+
+/* ---- quiet lines: an outline scales with how much separation its surface needs ----
+   boxes (cards, folders, menus, toast, sidebar edge) = soft; controls (fields, buttons, tabs) = medium (light mode ~2:1 on purpose: 3:1 read as harsh on white; prefers-contrast:more restores full ink);
+   black/chalk is kept for text, the primary button and the diagrams themselves */
+.dash-app,
+.dash-app .menu,
+.dashboard-workspace-menu,
+.dash-menu,
+.dash-app .toasts,
+.global-theme-toggle {
+  --line-box: oklch(0.9 0.004 255);
+  --line-ctl: oklch(0.76 0.005 258);
+  --paper-line: var(--line-ctl);
+  --thumb-bg: oklch(0.974 0.003 250);
+}
+[data-theme="dark"] .dash-app,
+[data-theme="dark"] .dash-app .menu,
+[data-theme="dark"] .dashboard-workspace-menu,
+[data-theme="dark"] .dash-menu,
+[data-theme="dark"] .dash-app .toasts,
+[data-theme="dark"] .global-theme-toggle {
+  --line-box: oklch(0.5 0.005 262);
+  --line-ctl: oklch(0.7 0.005 262);
+  --thumb-bg: linear-gradient(var(--well), var(--well)), var(--paper-bot);
+}
+.dash-app .proj,
+.dash-app .folder,
+.dash-app .share,
+.dash-app .menu,
+.dashboard-workspace-menu,
+.dash-menu,
+.dash-app .toast,
+.global-theme-toggle,
+.dash-app .side .edge,
+.dash-app .nav[aria-current="page"],
+.dash-app .new {
+  --paper-line: var(--line-box);
+}
+.dash-app .field,
+.dash-app .btn,
+.dash-app .seg {
+  --paper-line: var(--line-ctl);
+}
+.dash-app .thumb .pencil,
+.dash-app .thumb .pencil2,
+.dash-app .thumb .line {
+  stroke: var(--graphite);
+}
+[data-theme="dark"] .dash-app .hand__svg,
+[data-theme="dark"] .dash-app .menu,
+[data-theme="dark"] .dashboard-workspace-menu,
+[data-theme="dark"] .dash-menu .hand__svg,
+[data-theme="dark"] .dash-app .toasts .hand__svg,
+[data-theme="dark"] .global-theme-toggle .hand__svg {
+  filter: none;
+}
+/* flatter page tone in light; dark keeps the approved board gradient */
+.dash-app {
+  background: linear-gradient(
+    in oklab 180deg,
+    oklch(0.958 0.003 250),
+    oklch(0.936 0.004 252)
+  );
+}
+[data-theme="dark"] .dash-app {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--board-top),
+    var(--board-bot)
+  );
+}
+/* ---- polish: one radius scale, one alignment column (x = 24), crisp 1px lines, soft shadows ---- */
+.dash-app .btn,
+.dash-app .field,
+.dash-app .nav,
+.dash-app .seg,
+.dash-app .proj,
+.dash-app .folder,
+.dash-app .share,
+.dash-app .menu,
+.dashboard-workspace-menu,
+.dash-menu,
+.dash-app .toast,
+.dash-app .new,
+.global-theme-toggle {
+  border-width: 1px;
+}
+.dash-app .menu,
+.dashboard-workspace-menu,
+.dash-menu,
+.dash-app .toast,
+.global-theme-toggle {
+  border-style: solid;
+  border-color: var(--line-box);
+}
+.dash-app .btn,
+.dash-app .field,
+.dash-app .nav,
+.dash-app .proj .tool {
+  border-radius: 8px;
+}
+.dash-app .seg {
+  border-radius: 10px;
+}
+.dash-app .seg button {
+  border-radius: 7px;
+  border-width: 1px;
+}
+.dash-app .seg button[aria-pressed="true"] {
+  border-color: var(--line-box);
+}
+.dash-app .proj,
+.dash-app .folder,
+.dash-app .share,
+.dash-app .menu,
+.dashboard-workspace-menu,
+.dash-menu,
+.dash-app .toast,
+.dash-app .new,
+.dash-app .proj__link::after {
+  border-radius: 12px;
+}
+.dash-app .mini,
+.dash-app .crumb,
+.dash-app .mi {
+  border-radius: 6px;
+}
+.dash-app .thumb {
+  border-radius: 11px 11px 0 0;
+}
+.dash-app .is-list .thumb {
+  border-radius: 11px 0 0 11px;
+}
+.dash-app #tabs {
+  grid-auto-columns: auto;
+}
+
+/* sidebar: everything starts at x = 24 (12 container inset + 12 item inset) */
+.dash-app .side {
+  border: 0;
+  border-right: 1px solid var(--line-box);
+  box-shadow: none;
+}
+.dash-app .brand {
+  padding: 0 12px 12px;
+}
+.dash-app .nav {
+  padding: 0 11px;
+}
+.dash-app .nav.ws {
+  padding: 0 11px;
+}
+.dash-app .nav.sub {
+  padding-left: 37px;
+}
+.dash-app .sec {
+  margin: 14px 12px 4px;
+}
+.dash-app .sf > svg:not(.hand__svg) {
+  left: 11px;
+}
+.dash-app .share {
+  padding: 11px 10px 11px 11px;
+}
+.dash-app .me {
+  padding: 12px 12px 2px;
+}
+.dash-app .avatar {
+  font: 800 12px/1 var(--font-ui);
+}
+.dash-app .ws .avatar,
+.dash-app .me .avatar {
+  width: 28px;
+  height: 28px;
+  margin-left: 0;
+}
+.dash-app .keycap,
+.dash-app .chip {
+  border: 1px solid var(--hairline);
+}
+
+/* soft, diffused shadows instead of the hard paper offset */
+.dash-app .proj,
+.dash-app .folder {
+  box-shadow:
+    0 1px 2px oklch(var(--sh) / 0.1),
+    0 2px 8px oklch(var(--sh) / 0.05);
+}
+.dash-app .proj:hover,
+.dash-app .folder:hover {
+  box-shadow:
+    0 2px 4px oklch(var(--sh) / 0.1),
+    0 8px 20px oklch(var(--sh) / 0.1);
+}
+.dash-app .menu,
+.dashboard-workspace-menu,
+.dash-menu,
+.dash-app .toast {
+  box-shadow:
+    0 2px 6px oklch(var(--sh) / 0.1),
+    0 12px 32px oklch(var(--sh) / 0.18);
+}
+
+/* new-project tile: same footprint as a card, crisp dashed border */
+.dash-app .new {
+  display: block;
+  min-height: 0;
+  border: 1px dashed var(--line-ctl);
+}
+.dash-app .sketch-chrome .new {
+  border-color: transparent;
+}
+.dash-app .new .ghost {
+  display: block;
+  width: 100%;
+}
+.dash-app .new .ghost.t {
+  aspect-ratio: 16 / 10;
+}
+.dash-app .new .ghost.m {
+  height: 65px;
+}
+.dash-app .new .lbl {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+}
+.dash-app .new .ic {
+  display: grid;
+}
+.dash-app .new .ic svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.1;
+}
+.dash-app .is-list .new .ghost {
+  display: none;
+}
+.dash-app .is-list .new .lbl {
+  position: static;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 22px 0;
+}
+.dash-app .thumb .empty {
+  font: 600 12.5px/18px var(--font-ui);
+}
+.dash-app #tabs button {
+  font-size: 13px;
+  line-height: 18px;
+}
+.dash-app #sortBtn:disabled {
+  cursor: default;
+  background: none;
+  box-shadow: none;
+  border-color: var(--line-box);
+  transform: none;
+}
+.dash-app #sortBtn:disabled svg {
+  visibility: hidden;
+}
+/* ---- subtle tactility: ONE soft cue per surface ----
+   flat fills, a 1px line, one small shadow. nothing glosses, nothing lifts, nothing is carved in.
+   cards/menus: shadow only. buttons: top highlight + 1px shadow. fields/tabs: faint inset. pressed: faint inset. */
+.dash-app,
+.dash-app .menu,
+.dashboard-workspace-menu,
+.dash-menu,
+.dash-app .toasts,
+.global-theme-toggle {
+  --sk-sh: oklch(var(--sh) / 0.09);
+  --sk-hi: oklch(1 0 0 / 0.75);
+  --sk-in: oklch(var(--sh) / 0.075);
+  --sk-pop: oklch(var(--sh) / 0.14);
+  --e-btn: inset 0 1px 0 var(--sk-hi), 0 1px 1px var(--sk-sh);
+  --e-btn-hover:
+    inset 0 1px 0 var(--sk-hi), 0 1px 2px var(--sk-sh), 0 2px 8px var(--sk-sh);
+  --e-pressed: inset 0 1px 2px var(--sk-in);
+  --e-well: inset 0 1px 1px var(--sk-in);
+  --e-sheet: 0 1px 2px var(--sk-sh);
+}
+[data-theme="dark"] .dash-app,
+[data-theme="dark"] .dash-app .menu,
+[data-theme="dark"] .dashboard-workspace-menu,
+[data-theme="dark"] .dash-menu,
+[data-theme="dark"] .dash-app .toasts,
+[data-theme="dark"] .global-theme-toggle {
+  --sk-sh: oklch(0 0 0 / 0.32);
+  --sk-hi: oklch(1 0 0 / 0.07);
+  --sk-in: oklch(0 0 0 / 0.3);
+  --sk-pop: oklch(0 0 0 / 0.45);
+  --thumb-bg: linear-gradient(var(--well), var(--well)), var(--paper-top);
+}
+
+.dash-app .side {
+  background: var(--paper-bot);
+}
+.dash-app .proj,
+.dash-app .folder {
+  background: var(--paper-top);
+  box-shadow: 0 1px 2px var(--sk-sh);
+  transform: none;
+  transition:
+    box-shadow var(--dur-state) var(--ease-out),
+    border-color var(--dur-state) var(--ease-out);
+}
+.dash-app .proj:hover,
+.dash-app .folder:hover {
+  background: var(--paper-top);
+  transform: none;
+  box-shadow:
+    0 1px 2px var(--sk-sh),
+    0 4px 14px var(--sk-sh);
+  --paper-line: color-mix(in oklab, var(--line-box), var(--line-ctl) 55%);
+}
+
+.dash-app .btn {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    color-mix(in oklab, var(--paper-top) 55%, var(--paper-bot))
+  );
+  transition:
+    box-shadow var(--dur-state) var(--ease-out),
+    background var(--dur-state) var(--ease-out);
+}
+.dash-app .btn:hover {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-hover-top),
+    color-mix(in oklab, var(--paper-hover-top) 55%, var(--paper-hover-bot))
+  );
+}
+.dash-app .btn:active {
+  transform: none;
+  background: var(--paper-bot);
+}
+.dash-app .btn--primary,
+.dash-app .btn--primary:hover {
+  background: var(--fill-bot);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.12),
+    0 1px 1px var(--sk-sh);
+}
+.dash-app .btn--primary:hover {
+  background: var(--fill-hover-bot);
+}
+.dash-app .btn--primary:active {
+  transform: none;
+  background: var(--fill-bot);
+  box-shadow: inset 0 1px 3px oklch(0 0 0 / 0.35);
+}
+.dash-app .seg button[aria-pressed="true"] {
+  background: var(--paper-top);
+  box-shadow: 0 1px 1px var(--sk-sh);
+}
+.dash-app .nav[aria-current="page"] {
+  background: var(--paper-top);
+  box-shadow: 0 1px 1px var(--sk-sh);
+}
+.dash-app .share {
+  box-shadow: none;
+}
+.dash-app .proj .tool {
+  background: var(--paper-top);
+  border: 1px solid var(--line-box);
+  box-shadow: 0 1px 1px var(--sk-sh);
+}
+.dash-app .proj .tool:hover {
+  background: var(--paper-hover-top);
+}
+.dash-app .menu,
+.dashboard-workspace-menu,
+.dash-menu,
+.dash-app .toast {
+  background: var(--paper-top);
+  box-shadow:
+    0 1px 3px var(--sk-sh),
+    0 8px 24px var(--sk-pop);
+}
+.global-theme-toggle {
+  background: var(--paper-top);
+  box-shadow: 0 1px 2px var(--sk-sh);
+}
+.dash-app .logo {
+  background: var(--fill-bot);
+  box-shadow: none;
+}
+.dash-app .avatar {
+  background: linear-gradient(var(--wash), var(--wash)), var(--paper-top);
+  border: 1px solid var(--line-box);
+  box-shadow: none;
+}
+.dash-app button,
+.dash-app a,
+.dash-app .menu button,
+.dashboard-workspace-menu button,
+.dash-menu button {
+  touch-action: manipulation;
+}
+
+/* ---- responsive ----
+   > 900px: sidebar + content. <= 900px: the sidebar is a drawer behind a menu button. <= 640px: phone layout. */
+.dash-app .topbar,
+.dash-app .scrim,
+.dash-app .brand .close,
+.dash-app .ts {
+  display: none;
+}
+.dash-app .side__foot {
+  display: contents;
+}
+@media (max-width: 1100px) {
+  .dash-app .main {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  .dash-app .search2 {
+    width: 200px;
+  }
+}
+@media (max-width: 900px) {
+  .dash-app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .dash-app .topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    height: calc(56px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 64px 0
+      calc(8px + env(safe-area-inset-left));
+    border-bottom: 1px solid var(--line-box);
+    background: var(--paper-bot);
+    color: var(--ink);
+    font: 800 14px/20px var(--font-ui);
+    letter-spacing: -0.01em;
+  }
+  .dash-app .tbtn {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .dash-app .tbtn svg {
+    width: 22px;
+    height: 22px;
+    stroke-width: 2.1;
+  }
+  .dash-app .tbtn:hover {
+    background: var(--well);
+  }
+  .dash-app .tbtn:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--ring-halo);
+  }
+  .dash-app .tname {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .dash-app > .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    background: oklch(0 0 0 / 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-lift) var(--ease-out);
+  }
+  .dash-app > .scrim.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .dash-app > .side {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    width: min(304px, 86vw);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(12px + env(safe-area-inset-top)) 12px 0
+      calc(12px + env(safe-area-inset-left));
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform var(--dur-lift) var(--ease-out),
+      visibility 0s linear var(--dur-lift);
+  }
+  .dash-app > .side.is-open {
+    transform: none;
+    visibility: visible;
+    transition-delay: 0s;
+    box-shadow: 0 8px 40px oklch(0 0 0 / 0.3);
+  }
+  .dash-app > .side > * {
+    flex-shrink: 0;
+  } /* the drawer scrolls; rows must not squash to fit */
+  .dash-app .recents {
+    overflow: visible;
+  }
+  /* share card + account row stay pinned to the bottom of the drawer; the rest scrolls under a short fade */
+  .dash-app .side__foot {
+    display: block;
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-top: auto;
+    padding: 0 0 calc(12px + env(safe-area-inset-bottom));
+    background: var(--paper-bot);
+  }
+  .dash-app .side__foot::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -16px;
+    height: 16px;
+    pointer-events: none;
+    background: linear-gradient(transparent, var(--paper-bot));
+  }
+  .dash-app .brand {
+    align-items: center;
+    padding-bottom: 8px;
+  }
+  .dash-app .brand .close {
+    display: grid;
+    margin-left: auto;
+  }
+  .global-theme-toggle {
+    top: calc(6px + env(safe-area-inset-top));
+    right: calc(8px + env(safe-area-inset-right));
+    bottom: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    box-shadow: none;
+  }
+  .global-theme-toggle .tool {
+    border-radius: 8px;
+  }
+  body.drawer-open .global-theme-toggle {
+    visibility: hidden;
+  }
+
+  .dash-app .main {
+    padding: 20px calc(16px + env(safe-area-inset-right))
+      calc(32px + env(safe-area-inset-bottom))
+      calc(16px + env(safe-area-inset-left));
+  }
+  .dash-app .page {
+    gap: 16px;
+  }
+  .dash-app .page h1 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .dash-app .actions {
+    width: 100%;
+  }
+  .dash-app .actions .btn {
+    flex: 1;
+  }
+  .dash-app .bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .dash-app #tabs {
+    display: grid;
+    width: 100%;
+  }
+  .dash-app .bar .seg button {
+    padding: 0 6px;
+  }
+  .dash-app .bar__r {
+    gap: 8px;
+  }
+  .dash-app .search2 {
+    flex: 1 1 100%;
+    width: auto;
+  }
+  .dash-app #sortBtn {
+    flex: 1;
+    width: auto;
+  }
+
+  /* touch: 44px for anything primary, 40px for small icon buttons; 16px inputs so iOS doesn't zoom */
+  .dash-app .btn {
+    height: 44px;
+  }
+  .dash-app .btn.sq {
+    width: 44px;
+    height: 44px;
+  }
+  .dash-app .toast .btn {
+    height: 40px;
+  }
+  .dash-app .field {
+    height: 44px;
+  }
+  .dash-app .field input,
+  .dash-app .rename {
+    font-size: 16px;
+  }
+  .dash-app .keycap {
+    display: none;
+  }
+  .dash-app .sf input {
+    padding-right: 12px;
+  }
+  .dash-app .seg button {
+    height: 36px;
+  }
+  .dash-app #view button {
+    width: 44px;
+  }
+  .dash-app .nav,
+  .dash-app .nav.ws {
+    height: 44px;
+  }
+  .dash-app .nav.sub,
+  .dash-app .recents .nav {
+    height: 40px;
+  }
+  .dash-app .sec {
+    margin: 12px 12px 2px;
+  }
+  .dash-app .mini,
+  .dash-app .me .mini {
+    width: 40px;
+    height: 40px;
+  }
+  .dash-app .crumb {
+    height: 44px;
+  }
+  .dash-app .proj .tool {
+    width: 40px;
+    height: 40px;
+  }
+  .dash-app .proj .star {
+    right: 52px;
+  }
+  .dash-app .mi {
+    height: 44px;
+  }
+  .dash-app .menu,
+  .dashboard-workspace-menu,
+  .dash-menu {
+    min-width: 220px;
+    max-width: calc(100vw - 16px);
+  }
+
+  .dash-app .toasts {
+    left: 0;
+    padding: 0 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .dash-app .toast {
+    width: min(100%, 420px);
+  }
+  .dash-app .toast > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .dash-app > .side,
+  .dash-app .scrim {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+@media (max-width: 374px) {
+  /* three full tab labels don't fit under ~375px: use the short ones */
+  .dash-app .tl {
+    display: none;
+  }
+  .dash-app .ts {
+    display: inline;
+  }
+}
+@media (max-width: 640px) {
+  .dash-app .folders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .dash-app .folder {
+    gap: 10px;
+    padding: 0 12px;
+  }
+  .dash-app .grid {
+    gap: 16px;
+  }
+  .dash-app .new .ghost {
+    display: none;
+  }
+  .dash-app .new .lbl {
+    position: static;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 18px 0;
+  }
+  .dash-app .grid.is-list {
+    gap: 10px;
+  }
+  .dash-app .is-list .proj {
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 70px;
+  }
+  .dash-app .is-list .thumb {
+    aspect-ratio: auto;
+  }
+  .dash-app .is-list .meta {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 2px;
+    padding: 8px 100px 8px 12px;
+  }
+  .dash-app .is-list .proj .tool {
+    top: calc(50% - 20px);
+  }
+  .dash-app .is-list .proj .star {
+    right: 52px;
+  }
+  .dash-app .is-list .proj .more {
+    right: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-app > .side,
+  .dash-app > .scrim {
+    transition-duration: 1ms;
+    transition-delay: 0s;
+  }
+}
+@media (prefers-contrast: more) {
+  .dash-app,
+  .dash-app .menu,
+  .dashboard-workspace-menu,
+  .dash-menu,
+  .dash-app .toasts,
+  .global-theme-toggle {
+    --line-box: var(--ink);
+    --line-ctl: var(--ink);
+  }
+}
+
+/* ---- Dashboard fit manual rules (2026-12-15, R-26..R-30) ---- */
+body:has(.dash-app) {
+  overflow: hidden;
+}
+body .global-theme-toggle {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--line-box, var(--hairline));
+  background: var(--paper-top) !important;
+  color: var(--graphite) !important;
+  box-shadow: 0 1px 2px var(--sk-sh, oklch(var(--sh) / 0.09)) !important;
+}
+body .global-theme-toggle:hover {
+  background: var(--paper-hover-top) !important;
+  color: var(--ink) !important;
+}
+body .global-theme-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 900px) {
+  body .global-theme-toggle {
+    top: calc(6px + env(safe-area-inset-top));
+    right: calc(8px + env(safe-area-inset-right));
+    bottom: auto;
+    border-radius: 8px;
+  }
+  body.drawer-open .global-theme-toggle {
+    visibility: hidden;
+  }
+}
+/* Sort / profile popovers rendered inside the dashboard scroll area. */
+.dash-pop {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 200px;
+}
+.dash-pop.left {
+  right: auto;
+  left: 0;
+}
+.dash-skel {
+  background: var(--well);
+  border-radius: 6px;
+}
+.dash-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--paper-top);
+  border: 1px solid var(--line-box);
+  box-shadow: 0 1px 2px var(--sk-sh);
+  font: 500 12.5px/18px var(--font-ui);
+  color: var(--graphite);
+}
+.dash-blueprint {
+  margin-bottom: 16px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--well);
+  border: 1px solid var(--line-ctl);
+  font: 600 12.5px/18px var(--font-ui);
+  color: var(--ink);
+  text-align: center;
+}
+.dash-browseall {
+  display: inline-block;
+  margin-top: 20px;
+  font: 600 13px/18px var(--font-ui);
+  color: var(--graphite);
+  text-decoration: none;
+}
+.dash-browseall:hover {
+  color: var(--ink);
+}
+.dash-app .field .dash-field-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: var(--graphite-soft);
+  pointer-events: none;
+}
+.dash-app .thumb .dash-copy-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 5;
+}
+@media (prefers-contrast: more) {
+  body .global-theme-toggle {
+    --line-box: var(--ink);
+    border-color: var(--ink);
+  }
+}
+
+/* Dashboard fit (2026-12-15): tile ghosts, hand hosts, preview empties. */
+.dash-app .dash-skel-ghost {
+  background: linear-gradient(var(--well), var(--well)), var(--paper-bot);
+}
+.dash-app .dash-empty-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 600 12.5px/18px var(--font-ui);
+  color: var(--graphite);
+}
+.dash-app .proj .dash-diagram {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dash-app .seg {
+  height: 36px;
+}
+.dash-app button:focus-visible,
+.dash-app a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--ring-halo);
+}
+.dash-app .btn:focus-visible {
+  outline: none;
+}
+
+/* Dashboard fit helpers (2026-12-15): drawer inert rows stay hidden on desktop. */
+/* The pencil edge hangs 2px past the sidebar. Clip only the horizontal axis
+   so it never creates a sideways scrollbar (reported 2026-12-15). */
+.dash-app .dash-side {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.dash-app .dash-side > * {
+  flex-shrink: 0;
+}
+.dash-app .dash-side .edge {
+  right: 0;
+}
+.dash-app .main {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.dash-app .dash-me {
+  width: 100%;
+  background: none;
+  border: 0;
+  text-align: left;
+}
+.dash-app .dash-gift {
+  pointer-events: none;
+}
+@media (min-width: 901px) {
+  .dash-app .brand .close {
+    display: none !important;
+  }
+}
+
+/* Scrollbars: quiet sketch chrome (same 1px line language as fields/buttons).
+   Scoped to the dashboard + portaled dashboard menus so other pages keep
+   their own global scrollbar rules. */
+.dash-app .main,
+.dash-app .dash-side,
+.dash-menu,
+.dash-pop {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-ctl) transparent;
+}
+.dash-app .main::-webkit-scrollbar,
+.dash-app .dash-side::-webkit-scrollbar,
+.dash-menu::-webkit-scrollbar,
+.dash-pop::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+.dash-app .main::-webkit-scrollbar-track,
+.dash-app .dash-side::-webkit-scrollbar-track,
+.dash-menu::-webkit-scrollbar-track,
+.dash-pop::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dash-app .main::-webkit-scrollbar-thumb,
+.dash-app .dash-side::-webkit-scrollbar-thumb,
+.dash-menu::-webkit-scrollbar-thumb,
+.dash-pop::-webkit-scrollbar-thumb {
+  background-color: var(--line-ctl);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+.dash-app .main::-webkit-scrollbar-thumb:hover,
+.dash-app .dash-side::-webkit-scrollbar-thumb:hover,
+.dash-menu::-webkit-scrollbar-thumb:hover,
+.dash-pop::-webkit-scrollbar-thumb:hover {
+  background-color: var(--graphite);
+}
+.dash-app .main::-webkit-scrollbar-corner,
+.dash-app .dash-side::-webkit-scrollbar-corner {
+  background: transparent;
+}

@@ -1,45 +1,83 @@
 import "@/components/layout/dashboard-theme.css";
-import { ReactNode, useState, useRef, useEffect } from "react";
+import { ReactNode, useState, useRef, useEffect, useCallback } from "react";
 import { Link, useLocation } from "wouter";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  Squares2X2Icon as LayoutDashboard,
-  CubeIcon as Package,
-  UserGroupIcon as Users,
-  Cog6ToothIcon as Settings,
-  QuestionMarkCircleIcon as HelpCircle,
-  ArrowRightStartOnRectangleIcon as LogOut,
-  MagnifyingGlassIcon as Search,
-  StarIcon as Star,
-  FolderIcon as FolderKanban,
-  PlusIcon as Plus,
-  ChevronDownIcon as ChevronDown,
-  GiftIcon as Gift,
-} from "@heroicons/react/24/outline";
+  LayoutDashboard,
+  Box as Package,
+  Cable as Users,
+  Settings,
+  CircleHelp as HelpCircle,
+  LogOut,
+  Search,
+  Star,
+  Folder as FolderKanban,
+  Plus,
+  ChevronDown,
+  ChevronRight,
+  Gift,
+  Menu as MenuIcon,
+  X as XIcon,
+} from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useWorkspaces } from "@/hooks/use-workspaces";
-import { MeshworkLogo } from "@/components/MeshworkLogo";
-import Lenis from "lenis";
-import "lenis/dist/lenis.css";
 import {
   OnboardingFlow,
   useOnboardingComplete,
 } from "@/components/ui/onboarding-modal";
 import { PageErrorBoundary } from "@/components/ui/page-error-boundary";
 import { ActionSearchBar } from "@/components/ui/action-searchbar";
+import { Hand } from "@/lib/sketch/Hand";
+import { Sketch } from "@/lib/sketch/sketch";
 
+/**
+ * Brand glyph from the dashboard HTML (mesh network mark, currentColor).
+ * The demo's logo tile is a light sheet with this dark mark in dark mode,
+ * so a colored-gradient logo does not fit the tile tokens.
+ */
+function MeshBrandMark() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="6" cy="6" r="2.2" />
+      <circle cx="18" cy="8" r="2.2" />
+      <circle cx="9" cy="18" r="2.2" />
+      <path d="M7.9 7l8.2.7M7.2 8l1.1 7.8M16.9 9.9l-6.6 6.7" />
+    </svg>
+  );
+}
+
+/**
+ * DashboardLayout (dashboard fit, R-26/R-27/R-30): fixed 248px paper
+ * sidebar + scrolling main. On narrow screens the sidebar becomes a
+ * drawer behind a top bar. Keeps the onboarding gate, the ⌘K search
+ * dialog, and the account menu; scrolls natively (no Lenis).
+ */
 export function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const { data: workspaces } = useWorkspaces();
   const [location] = useLocation();
 
-  const isOverview = location === "/home";
+  const isOverview = location === "/home" || location === "/workspaces";
   const isTemplates = location === "/templates";
   const isConnectors = location === "/connectors";
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [projectsOpen, setProjectsOpen] = useState(true);
   const profileRef = useRef<HTMLDivElement>(null);
+  const sideRef = useRef<HTMLElement>(null);
+  const edgeRef = useRef<SVGSVGElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -81,30 +119,67 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("onboarding-complete", handler);
   }, []);
 
-  useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      orientation: "vertical",
-      gestureOrientation: "vertical",
-      smoothWheel: true,
-      wheelMultiplier: 1,
-      touchMultiplier: 2,
-    });
-    let frameId: number;
-    const raf = (t: number) => {
-      lenis.raf(t);
-      frameId = requestAnimationFrame(raf);
-    };
-    frameId = requestAnimationFrame(raf);
-    return () => {
-      cancelAnimationFrame(frameId);
-      lenis.destroy();
-    };
+  // Sidebar pencil edge: one long connector line along the right edge,
+  // redrawn on resize (same seeds as the demo, R-26).
+  const drawEdge = useCallback(() => {
+    const side = sideRef.current;
+    const svg = edgeRef.current;
+    if (!side || !svg) return;
+    const h = side.offsetHeight;
+    if (!h) return;
+    svg.setAttribute("viewBox", `0 0 4 ${h}`);
+    const e1 = svg.querySelector(".e1");
+    const e2 = svg.querySelector(".e2");
+    e1?.setAttribute(
+      "d",
+      Sketch.connector([2, 0], "b", [2, h], "t", "edge:1").d,
+    );
+    e2?.setAttribute(
+      "d",
+      Sketch.connector([2.8, 0], "b", [2.8, h], "t", "edge:2").d,
+    );
   }, []);
+
+  useEffect(() => {
+    drawEdge();
+    if (typeof ResizeObserver === "undefined" || !sideRef.current) return;
+    const ro = new ResizeObserver(drawEdge);
+    ro.observe(sideRef.current);
+    return () => ro.disconnect();
+  }, [drawEdge, drawerOpen]);
+
+  // Drawer: body class hides the theme toggle; Escape closes; focus moves
+  // to the close button on open and back to the menu button on close.
+  useEffect(() => {
+    document.body.classList.toggle("drawer-open", drawerOpen);
+    if (drawerOpen) {
+      closeBtnRef.current?.focus({ preventScroll: true });
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === "Escape") setDrawerOpen(false);
+      };
+      document.addEventListener("keydown", onKey);
+      return () => {
+        document.removeEventListener("keydown", onKey);
+        document.body.classList.remove("drawer-open");
+      };
+    }
+    document.body.classList.remove("drawer-open");
+  }, [drawerOpen]);
+
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    menuBtnRef.current?.focus({ preventScroll: true });
+  };
 
   const userName = user?.firstName || user?.email?.split("@")[0] || "User";
   const userInitial = userName.charAt(0).toUpperCase();
+  const recents = [...(workspaces ?? [])]
+    .sort(
+      (a, b) =>
+        new Date(b.updatedAt || b.createdAt || 0).getTime() -
+        new Date(a.updatedAt || a.createdAt || 0).getTime(),
+    )
+    .slice(0, 3);
 
   if (location === "/settings") {
     return (
@@ -114,190 +189,246 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
     );
   }
 
+  const navRow = (
+    label: string,
+    icon: React.ReactNode,
+    href: string,
+    current: boolean,
+    seed: string,
+  ) => {
+    const row = (
+      <Link
+        href={href}
+        className="nav dash-nav cursor-figma-pointer"
+        aria-current={current ? "page" : undefined}
+        onClick={() => setDrawerOpen(false)}
+      >
+        {icon}
+        <span>{label}</span>
+      </Link>
+    );
+    return current ? (
+      <Hand seed={seed} r={9}>
+        {row}
+      </Hand>
+    ) : (
+      row
+    );
+  };
+
   return (
-    <div className="paper dashboard-shell dashboard-ground dashboard-ink font-body selection:bg-primary/20 selection:text-foreground min-h-screen antialiased flex flex-col lg:flex-row p-2.5 gap-2.5 cursor-figma">
-      {/* ── Sidebar (240px / w-60) ── */}
-      <aside className="paper dashboard-rail hidden lg:flex w-60 shrink-0 flex flex-col justify-between h-[calc(100vh-20px)] sticky top-2.5 z-50 select-none p-2.5">
-        <div className="flex flex-col flex-1 overflow-y-auto space-y-4 pr-1 hide-scrollbar">
-          {/* Logo & Workspace Dropdown Header */}
-          <div className="space-y-2">
-            <div className="flex items-end gap-2 px-2 py-1 pb-1.5">
-              <div className="w-5 h-5 flex items-center justify-center shrink-0">
-                <MeshworkLogo />
-              </div>
-              <span className="font-headline font-bold dashboard-ink tracking-tight text-sm leading-none">
-                Meshwork Studio
-              </span>
-            </div>
+    <div
+      className={`app dash-app paper dashboard-shell dashboard-ground dashboard-ink font-body antialiased ${
+        drawerOpen ? "drawer-open" : ""
+      }`}
+    >
+      <header className="topbar dash-topbar">
+        <button
+          ref={menuBtnRef}
+          type="button"
+          className="tbtn"
+          aria-label="Open menu"
+          aria-controls="dash-side"
+          aria-expanded={drawerOpen}
+          onClick={() => setDrawerOpen(true)}
+        >
+          <MenuIcon aria-hidden="true" />
+        </button>
+        <span className="logo dash-logo" aria-hidden="true">
+          <MeshBrandMark />
+        </span>
+        <span className="tname">Meshwork Studio</span>
+      </header>
 
-            {/* Workspace Selector Pill */}
-            <div className="dashboard-nav w-full flex items-center justify-between gap-2 p-2 rounded-[10px] border-[1.5px] dashboard-border dashboard-hover-border transition-all">
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="avatar ml-0 shrink-0">{userInitial}</div>
-                <span className="text-[12.5px] font-semibold dashboard-secondary truncate">
-                  {userName}&apos;s Studio
-                </span>
-              </div>
-              <ChevronDown className="w-3.5 h-3.5 dashboard-muted shrink-0" />
-            </div>
-          </div>
+      <div
+        className={`scrim dash-scrim ${drawerOpen ? "is-open" : ""}`}
+        aria-hidden="true"
+        onClick={closeDrawer}
+      />
 
-          {/* Navigation Section */}
-          <div className="space-y-0.5">
-            <Link href="/home">
-              <button
-                data-active={isOverview}
-                className={`dashboard-nav w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-figma-pointer ${
-                  isOverview
-                    ? "dashboard-ink"
-                    : "dashboard-secondary dashboard-hover-tint dashboard-hover-ink"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <LayoutDashboard className="w-4 h-4" />
-                  <span>Dashboard</span>
-                </div>
-              </button>
-            </Link>
+      <aside
+        ref={sideRef}
+        id="dash-side"
+        className={`side dash-side paper ${drawerOpen ? "is-open" : ""}`}
+        aria-label="Sidebar"
+      >
+        <svg ref={edgeRef} className="edge dash-edge" aria-hidden="true">
+          <path className="e2" />
+          <path className="e1" />
+        </svg>
 
-            <button
-              onClick={() => setSearchOpen(true)}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-figma-pointer dashboard-secondary dashboard-hover-tint dashboard-hover-ink"
-            >
-              <div className="flex items-center gap-2.5">
-                <Search className="w-4 h-4" />
-                <span>Search</span>
-              </div>
-              <kbd className="kbd dashboard-muted">⌘K</kbd>
-            </button>
-
-            <Link href="/templates">
-              <button
-                data-active={isTemplates}
-                className={`dashboard-nav w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-figma-pointer ${
-                  isTemplates
-                    ? "dashboard-ink"
-                    : "dashboard-secondary dashboard-hover-tint dashboard-hover-ink"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Package className="w-4 h-4" />
-                  <span>Templates</span>
-                </div>
-              </button>
-            </Link>
-
-            <Link href="/connectors">
-              <button
-                data-active={isConnectors}
-                className={`dashboard-nav w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-figma-pointer ${
-                  isConnectors
-                    ? "dashboard-ink"
-                    : "dashboard-secondary dashboard-hover-tint dashboard-hover-ink"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Users className="w-4 h-4" />
-                  <span>Connectors</span>
-                </div>
-              </button>
-            </Link>
-          </div>
-
-          {/* Library Section */}
-          <div className="pt-2 space-y-1">
-            <p className="px-3 text-[11px] font-semibold dashboard-muted tracking-wider">
-              Library
-            </p>
-            <div className="space-y-0.5">
-              <Link href="/workspaces">
-                <button className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[12.5px] dashboard-secondary dashboard-hover-tint dashboard-hover-ink transition-colors cursor-figma-pointer">
-                  <Star className="w-3.5 h-3.5" />
-                  <span>Starred</span>
-                </button>
-              </Link>
-              <Link href="/workspaces">
-                <button className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[12.5px] dashboard-secondary dashboard-hover-tint dashboard-hover-ink transition-colors cursor-figma-pointer">
-                  <FolderKanban className="w-3.5 h-3.5" />
-                  <span>Projects</span>
-                </button>
-              </Link>
-            </div>
-          </div>
-
-          {/* Recents Section */}
-          {workspaces && workspaces.length > 0 && (
-            <div className="pt-2 space-y-1">
-              <div className="flex items-center justify-between px-3">
-                <p className="text-[11px] font-semibold dashboard-muted tracking-wider">
-                  Recents
-                </p>
-                <Plus className="w-3.5 h-3.5 dashboard-muted dashboard-hover-ink cursor-pointer" />
-              </div>
-              <div className="space-y-0.5">
-                {workspaces.slice(0, 6).map((ws) => (
-                  <Link href={`/workspace/${ws.id}`} key={ws.id}>
-                    <button className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[12px] dashboard-muted dashboard-hover-tint dashboard-hover-ink transition-all cursor-figma-pointer group">
-                      <svg
-                        className="w-3 h-3 dashboard-muted group-hover:text-purple-400 shrink-0 transition-colors"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                        <polyline points="2 17 12 22 22 17" />
-                        <polyline points="2 12 12 17 22 12" />
-                      </svg>
-                      <span className="truncate">{ws.title}</span>
-                    </button>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
+        <div className="brand dash-brand">
+          <span className="logo dash-logo" aria-hidden="true">
+            <MeshBrandMark />
+          </span>
+          <span>Meshwork Studio</span>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            className="mini close cursor-figma-pointer"
+            aria-label="Close menu"
+            onClick={closeDrawer}
+          >
+            <XIcon aria-hidden="true" />
+          </button>
         </div>
 
-        {/* Bottom Section — Share Meshwork Card & Profile */}
-        <div className="pt-2 space-y-2 shrink-0">
-          {/* Share Referral Box */}
-          <div className="paper p-3 rounded-[10px] border-[1.5px] dashboard-border flex items-center justify-between group dashboard-hover-border transition-colors">
-            <div className="space-y-0.5">
-              <p className="text-[11.5px] font-semibold dashboard-secondary">
-                Share Meshwork
-              </p>
-              <p className="text-[10px] dashboard-muted">
-                Invite teammates to collaborate
-              </p>
-            </div>
-            <div className="w-7 h-7 rounded-lg dashboard-tint border dashboard-border flex items-center justify-center dashboard-secondary dashboard-group-hover-ink dashboard-group-hover-tint transition-colors">
-              <Gift className="w-3.5 h-3.5" />
-            </div>
-          </div>
+        <div className="nav ws dash-ws" aria-label={`${userName}'s Studio`}>
+          <span
+            className="avatar"
+            style={{ "--wash": "var(--wash-compute)" } as React.CSSProperties}
+            aria-hidden="true"
+          >
+            {userInitial}
+          </span>
+          <span className="grow">{userName}&apos;s Studio</span>
+          <ChevronDown className="chev" aria-hidden="true" />
+        </div>
 
-          {/* Profile Menu Trigger */}
-          <div className="relative" ref={profileRef}>
-            <button
-              onClick={() => setProfileOpen((v) => !v)}
-              className="w-full flex items-center justify-between p-2 rounded-xl dashboard-hover-tint transition-colors cursor-figma-pointer"
+        <Hand seed="global-search" r={6}>
+          <label className="field sf dash-sf">
+            <Search className="dash-field-icon" aria-hidden="true" />
+            <input
+              readOnly
+              placeholder="Search"
+              aria-label="Search"
+              onClick={() => setSearchOpen(true)}
+              onFocus={() => setSearchOpen(true)}
+            />
+            <span className="keycap" aria-hidden="true">
+              ⌘K
+            </span>
+          </label>
+        </Hand>
+
+        <nav aria-label="Main" style={{ display: "grid", gap: 2 }}>
+          {navRow(
+            "Dashboard",
+            <LayoutDashboard aria-hidden="true" />,
+            "/home",
+            isOverview,
+            "nav:home",
+          )}
+          {navRow(
+            "Templates",
+            <Package aria-hidden="true" />,
+            "/templates",
+            isTemplates,
+            "nav:templates",
+          )}
+          {navRow(
+            "Connectors",
+            <Users aria-hidden="true" />,
+            "/connectors",
+            isConnectors,
+            "nav:connectors",
+          )}
+        </nav>
+
+        <div className="sec dash-sec">
+          <span className="label">Library</span>
+        </div>
+        <nav aria-label="Library" style={{ display: "grid", gap: 2 }}>
+          <Link
+            href="/workspaces"
+            className="nav dash-nav cursor-figma-pointer"
+            onClick={() => setDrawerOpen(false)}
+          >
+            <Star aria-hidden="true" />
+            <span>Starred</span>
+          </Link>
+          <button
+            type="button"
+            className="nav dash-nav cursor-figma-pointer"
+            aria-expanded={projectsOpen}
+            onClick={() => setProjectsOpen((v) => !v)}
+          >
+            <FolderKanban aria-hidden="true" />
+            <span>Projects</span>
+            <span className="pchev">
+              <ChevronRight aria-hidden="true" />
+            </span>
+          </button>
+          {projectsOpen && (
+            <Link
+              href="/workspaces"
+              className="nav sub dash-nav cursor-figma-pointer"
+              aria-current={location === "/workspaces" ? "location" : undefined}
+              onClick={() => setDrawerOpen(false)}
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="avatar ml-0 overflow-hidden shrink-0">
-                  {user?.profileImageUrl ? (
-                    <img
-                      alt=""
-                      className="w-full h-full object-cover"
-                      src={user.profileImageUrl}
-                    />
-                  ) : (
-                    userInitial
-                  )}
-                </div>
-                <span className="text-[12px] font-medium dashboard-secondary truncate">
-                  {userName}
-                </span>
+              <span>All projects</span>
+            </Link>
+          )}
+        </nav>
+
+        <div className="sec dash-sec">
+          <span className="label">Recents</span>
+          <Link
+            href="/workspaces"
+            className="mini cursor-figma-pointer"
+            aria-label="New project"
+            onClick={() => setDrawerOpen(false)}
+          >
+            <Plus aria-hidden="true" />
+          </Link>
+        </div>
+        <nav className="recents dash-recents" aria-label="Recents">
+          {recents.map((ws) => (
+            <Link
+              key={ws.id}
+              href={`/workspace/${ws.id}`}
+              className="nav dash-nav cursor-figma-pointer"
+              onClick={() => setDrawerOpen(false)}
+            >
+              <span className="truncate">{ws.title || "Untitled"}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="grow-1" />
+
+        <div className="side__foot dash-side__foot">
+          <Hand seed="share-box" r={12}>
+            <div className="share dash-share">
+              <div>
+                <b>Share Meshwork</b>
+                <span>Invite teammates to collaborate</span>
               </div>
-              <HelpCircle className="w-3.5 h-3.5 dashboard-muted shrink-0" />
+              <span className="btn sq dash-gift" aria-hidden="true">
+                <Gift aria-hidden="true" />
+              </span>
+            </div>
+          </Hand>
+
+          <div className="relative dash-me-wrap" ref={profileRef}>
+            <button
+              type="button"
+              onClick={() => setProfileOpen((v) => !v)}
+              className="me dash-me cursor-figma-pointer"
+              aria-haspopup="menu"
+              aria-expanded={profileOpen}
+            >
+              <span
+                className="avatar overflow-hidden"
+                style={
+                  { "--wash": "var(--wash-compute)" } as React.CSSProperties
+                }
+                aria-hidden="true"
+              >
+                {user?.profileImageUrl ? (
+                  <img
+                    alt=""
+                    className="w-full h-full object-cover"
+                    src={user.profileImageUrl}
+                  />
+                ) : (
+                  userInitial
+                )}
+              </span>
+              <span className="grow truncate">{userName}</span>
+              <span className="mini" aria-hidden="true">
+                <HelpCircle />
+              </span>
             </button>
 
             <AnimatePresence>
@@ -307,33 +438,54 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95, y: -4 }}
                   transition={{ duration: 0.12 }}
-                  className="absolute bottom-full left-0 right-0 mb-2 dashboard-popover rounded-[14px] overflow-hidden z-50 p-1"
+                  className="menu dash-pop dash-menu dashboard-popover overflow-hidden z-50"
+                  role="menu"
+                  style={{
+                    bottom: "calc(100% + 6px)",
+                    top: "auto",
+                    left: 0,
+                    right: 0,
+                  }}
                 >
-                  <div className="px-3 py-2 border-b dashboard-border">
-                    <p className="text-[12px] font-semibold dashboard-ink truncate">
-                      {userName}
-                    </p>
-                    <p className="text-[10px] dashboard-muted truncate">
-                      {user?.email}
-                    </p>
-                  </div>
-                  <div className="py-1">
+                  <div className="mi-list">
+                    <div style={{ padding: "6px 10px" }}>
+                      <div
+                        style={{
+                          font: "700 13px/18px var(--font-ui)",
+                          color: "var(--ink)",
+                        }}
+                        className="truncate"
+                      >
+                        {userName}
+                      </div>
+                      <div
+                        className="truncate"
+                        style={{
+                          font: "500 11.5px/15px var(--font-ui)",
+                          color: "var(--graphite-soft)",
+                        }}
+                      >
+                        {user?.email}
+                      </div>
+                    </div>
                     <Link
                       href="/settings"
+                      className="mi cursor-figma-pointer"
+                      role="menuitem"
                       onClick={() => setProfileOpen(false)}
                     >
-                      <button className="w-full text-left px-3 py-1.5 rounded-md text-xs dashboard-secondary dashboard-hover-ink dashboard-hover-tint flex items-center gap-2.5 transition-colors cursor-figma-pointer">
-                        <Settings className="w-3.5 h-3.5" /> Settings
-                      </button>
+                      <Settings aria-hidden="true" /> Settings
                     </Link>
                     <button
+                      type="button"
+                      className="mi cursor-figma-pointer"
+                      role="menuitem"
                       onClick={() => {
                         setProfileOpen(false);
                         logout();
                       }}
-                      className="w-full text-left px-3 py-1.5 rounded-md text-xs text-red-400/70 hover:text-red-400 dashboard-hover-tint flex items-center gap-2.5 transition-colors cursor-figma-pointer"
                     >
-                      <LogOut className="w-3.5 h-3.5" /> Log out
+                      <LogOut aria-hidden="true" /> Log out
                     </button>
                   </div>
                 </motion.div>
@@ -343,57 +495,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <nav
-        aria-label="Main navigation"
-        className="paper flex items-center gap-1 overflow-x-auto rounded-[14px] border-[1.5px] dashboard-border dashboard-content-surface p-2 lg:hidden"
-      >
-        <Link
-          href="/home"
-          className="shrink-0 rounded-lg px-3 py-2 text-sm dashboard-ink dashboard-hover-tint"
-        >
-          Home
-        </Link>
-        <Link
-          href="/workspaces"
-          className="shrink-0 rounded-lg px-3 py-2 text-sm dashboard-ink dashboard-hover-tint"
-        >
-          Projects
-        </Link>
-        <Link
-          href="/templates"
-          className="shrink-0 rounded-lg px-3 py-2 text-sm dashboard-ink dashboard-hover-tint"
-        >
-          Templates
-        </Link>
-        <Link
-          href="/connectors"
-          className="shrink-0 rounded-lg px-3 py-2 text-sm dashboard-ink dashboard-hover-tint"
-        >
-          Connectors
-        </Link>
-        <button
-          type="button"
-          onClick={() => setSearchOpen(true)}
-          className="shrink-0 rounded-lg px-3 py-2 text-sm dashboard-ink dashboard-hover-tint"
-        >
-          Search
-        </button>
-        <Link
-          href="/settings"
-          className="shrink-0 rounded-lg px-3 py-2 text-sm dashboard-ink dashboard-hover-tint"
-        >
-          Settings
-        </Link>
-        <button
-          type="button"
-          onClick={() => logout()}
-          className="shrink-0 rounded-lg px-3 py-2 text-sm dashboard-ink dashboard-hover-tint"
-        >
-          Log out
-        </button>
-      </nav>
-      {/* ── Main Canvas View Container — Curved rounded-[24px] box ── */}
-      <main className="paper dashboard-content flex-1 rounded-[24px] overflow-hidden border-[1.5px] dashboard-border relative min-w-0 min-h-[calc(100vh-84px)] lg:min-h-[calc(100vh-20px)] flex flex-col">
+      <main className="main dash-main" id="main">
         <PageErrorBoundary resetKey={location}>{children}</PageErrorBoundary>
       </main>
 

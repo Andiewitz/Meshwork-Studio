@@ -8,13 +8,13 @@ import { CONTAINER_TYPES } from "@/features/workspace/utils/nodeRegistry";
 function Diagram({ workspaceId }: { workspaceId: string }) {
   const { data, isError } = useCanvas(workspaceId);
   if (isError)
-    return <span className="dashboard-muted text-xs">Preview unavailable</span>;
+    return <span className="dash-empty-label">Preview unavailable</span>;
   if (!data)
     return (
       <div
         role="status"
         aria-label="Loading project preview"
-        className="h-1/2 w-2/3 rounded-lg dashboard-tint motion-safe:animate-pulse"
+        className="dash-skel h-1/2 w-2/3 motion-safe:animate-pulse"
       />
     );
   const nodes = data.nodes
@@ -24,7 +24,7 @@ function Diagram({ workspaceId }: { workspaceId: string }) {
     )
     .slice(0, 200);
   if (!nodes.length)
-    return <span className="dashboard-muted text-xs">Empty canvas</span>;
+    return <span className="dash-empty-label">Empty canvas</span>;
   const frames = nodes.map((node) => ({
     node,
     ...getAbsoluteNodePosition(node, nodes),
@@ -39,7 +39,7 @@ function Diagram({ workspaceId }: { workspaceId: string }) {
   return (
     <svg
       aria-hidden="true"
-      className="h-full w-full p-4"
+      className="dash-diagram h-full w-full p-4"
       viewBox={`${left - padding} ${top - padding} ${right - left + padding * 2} ${bottom - top + padding * 2}`}
       preserveAspectRatio="xMidYMid meet"
     >

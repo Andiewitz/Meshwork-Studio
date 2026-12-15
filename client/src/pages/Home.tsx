@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useLocation } from "wouter";
 import {
@@ -17,11 +17,38 @@ import {
   Bars3Icon as List,
   CubeIcon as Package,
   PlusIcon as Plus,
+  ChevronDownIcon as ChevronDown,
+  CheckIcon as Check,
 } from "@heroicons/react/24/outline";
-import { motion, AnimatePresence } from "framer-motion";
+import { Hand } from "@/lib/sketch/Hand";
 
-const TABS = ["My projects", "Recently viewed"] as const;
-type Tab = (typeof TABS)[number];
+type Tab = "mine" | "shared" | "recent";
+type SortKey = "edited" | "name" | "created";
+type ViewMode = "grid" | "list";
+
+const SORT_LABELS: Record<SortKey, string> = {
+  edited: "Last edited",
+  name: "Name",
+  created: "Date created",
+};
+const VIEW_KEY = "meshwork.home.view";
+const SORT_KEY = "meshwork.home.sort";
+
+function readView(): ViewMode {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid";
+  } catch {
+    return "grid";
+  }
+}
+function readSort(): SortKey {
+  try {
+    const v = localStorage.getItem(SORT_KEY);
+    return v === "name" || v === "created" ? v : "edited";
+  } catch {
+    return "edited";
+  }
+}
 
 export default function Home() {
   const [location, setLocation] = useLocation();
@@ -84,8 +111,43 @@ export default function Home() {
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [activeTab, setActiveTab] = useState<Tab>("My projects");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [activeTab, setActiveTab] = useState<Tab>("mine");
+  const [viewMode, setViewMode] = useState<ViewMode>(readView);
+  const [sortKey, setSortKey] = useState<SortKey>(readSort);
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, viewMode);
+    } catch {
+      /* private mode: keep the choice in memory only */
+    }
+  }, [viewMode]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(SORT_KEY, sortKey);
+    } catch {
+      /* private mode: keep the choice in memory only */
+    }
+  }, [sortKey]);
+  useEffect(() => {
+    if (!sortOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+        setSortOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSortOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [sortOpen]);
 
   const isWorkspacesPage = location === "/workspaces";
 
@@ -97,32 +159,46 @@ export default function Home() {
 
   const filteredWorkspaces = useMemo(() => {
     if (!workspaces) return [];
-    let result = workspaces.filter(
-      (ws) =>
-        ws.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        ws.type.toLowerCase().includes(searchTerm.toLowerCase()),
-    );
-    if (activeTab === "Recently viewed") {
-      result = [...result].sort((a, b) => {
-        const dateA = new Date(a.updatedAt || a.createdAt || 0).getTime();
-        const dateB = new Date(b.updatedAt || b.createdAt || 0).getTime();
-        return dateB - dateA;
-      });
+    const q = searchTerm.trim().toLowerCase();
+    let result = workspaces.filter((ws) => {
+      if (q && !ws.title.toLowerCase().includes(q)) return false;
+      const owned = !ws.userId || !user?.id || ws.userId === user.id;
+      if (activeTab === "mine") return owned;
+      if (activeTab === "shared") return !owned;
+      return true;
+    });
+    const edited = (ws: (typeof workspaces)[number]) =>
+      new Date(ws.updatedAt || ws.createdAt || 0).getTime();
+    if (activeTab === "recent") {
+      result = [...result].sort((a, b) => edited(b) - edited(a));
+    } else if (sortKey === "name") {
+      result = [...result].sort((a, b) =>
+        a.title.localeCompare(b.title, undefined, { sensitivity: "base" }),
+      );
+    } else if (sortKey === "created") {
+      result = [...result].sort(
+        (a, b) =>
+          new Date(b.createdAt || 0).getTime() -
+          new Date(a.createdAt || 0).getTime(),
+      );
     } else {
-      result = [...result].sort((a, b) => {
-        if (a.isFavorite && !b.isFavorite) return -1;
-        if (!a.isFavorite && b.isFavorite) return 1;
-        const dateA = new Date(a.updatedAt || a.createdAt || 0).getTime();
-        const dateB = new Date(b.updatedAt || b.createdAt || 0).getTime();
-        return dateB - dateA;
-      });
+      result = [...result].sort((a, b) => edited(b) - edited(a));
     }
     return result;
-  }, [workspaces, searchTerm, activeTab]);
+  }, [workspaces, searchTerm, activeTab, sortKey, user?.id]);
 
   const displayWorkspaces = isWorkspacesPage
     ? filteredWorkspaces
     : filteredWorkspaces.slice(0, 20);
+
+  const TABS: { key: Tab; long: string; short: string }[] = [
+    { key: "mine", long: "My projects", short: "My projects" },
+    { key: "shared", long: "Shared with me", short: "Shared" },
+    { key: "recent", long: "Recently viewed", short: "Recent" },
+  ];
+
+  const sortLabel =
+    activeTab === "recent" ? "Last viewed" : SORT_LABELS[sortKey];
 
   return (
     <>
@@ -130,246 +206,283 @@ export default function Home() {
         <title>{isWorkspacesPage ? "Projects" : "Home"}</title>
       </Helmet>
 
-      {/* Blueprint Generation Banner */}
+      <header className="page dash-page">
+        <div>
+          <h1>What should we build, {firstName}?</h1>
+          <p>Design, auto-sync, and manage cloud infrastructure diagrams.</p>
+        </div>
+        <div className="actions">
+          <Hand seed="act-templates" r={8}>
+            <Link href="/templates" className="btn">
+              <Package aria-hidden="true" /> Browse templates
+            </Link>
+          </Hand>
+          <Hand seed="act-new" r={8}>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => setIsCreateOpen(true)}
+            >
+              <Plus aria-hidden="true" /> New project
+            </button>
+          </Hand>
+        </div>
+      </header>
+
       {isGeneratingBlueprint && (
-        <div className="absolute top-0 left-0 right-0 z-50 bg-primary/10 border-b border-primary/20 px-6 py-2 flex items-center justify-center animate-pulse">
-          <span className="text-xs text-primary font-medium">
-            Generating Architecture Blueprint... Please wait.
-          </span>
+        <div className="dash-blueprint" role="status">
+          Generating Architecture Blueprint... Please wait.
         </div>
       )}
 
-      {/* Main Canvas view sitting inside DashboardLayout's rounded container */}
-      <div className="home-canvas relative flex-1 flex flex-col justify-between overflow-hidden dashboard-home-surface min-h-full">
-        {/* Board paper: the same dot grid + tonal mottle as the canvas.
-            Replaces the old blurred colour blobs (no blur, no glass, H2). */}
-        <div
-          aria-hidden="true"
-          className="board absolute inset-0 -z-0 pointer-events-none"
-        />
-
-        {/* ── Center Hero ── */}
-        <div className="flex-1 flex flex-col items-center justify-center pt-10 pb-6 relative z-10 px-6">
-          {/* Heading */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-            className="flex flex-col items-center text-center"
-          >
-            <h1 className="text-[clamp(2.2rem,4vw,3.2rem)] font-bold dashboard-ink leading-tight tracking-tight mb-3 font-headline">
-              What should we build, {firstName}?
-            </h1>
-            <p className="text-[14.5px] dashboard-secondary mb-8 max-w-md leading-relaxed">
-              Design, auto-sync, and manage cloud infrastructure diagrams.
-            </p>
-            <div className="flex flex-wrap justify-center gap-3">
+      <div className="bar">
+        <Hand seed="tabs" r={10}>
+          <div className="seg" id="tabs" role="group" aria-label="Projects">
+            {TABS.map((tab) => (
               <button
-                onClick={() => setIsCreateOpen(true)}
-                className="btn btn--primary px-6 text-sm cursor-figma-pointer"
+                key={tab.key}
+                type="button"
+                aria-pressed={activeTab === tab.key}
+                onClick={() => setActiveTab(tab.key)}
               >
-                <Plus className="w-4 h-4" />
-                New project
+                <span className="tl">{tab.long}</span>
+                <span className="ts">{tab.short}</span>
               </button>
-              <Link href="/templates" className="btn px-6 text-sm">
-                <Package className="h-4 w-4" /> Browse templates
-              </Link>
-            </div>
-          </motion.div>
-        </div>
+            ))}
+          </div>
+        </Hand>
 
-        {/* ── Bottom Floating Card Container (Nested inside the curved canvas) ── */}
-        <div className="p-4 sm:p-6 relative z-20 shrink-0">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-            className="home-projects w-full dashboard-projects-surface rounded-[14px] p-5 sm:p-6 flex flex-col min-h-[480px] max-h-[600px]"
-          >
-            {/* Header / Tabs */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b dashboard-border mb-3">
-              <div className="flex flex-wrap items-center gap-2">
-                {/* Search icon button */}
-                <div className="relative flex items-center">
-                  <Search className="absolute left-2.5 w-3.5 h-3.5 dashboard-muted" />
-                  <input
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    type="text"
-                    placeholder="Search..."
-                    className="dashboard-tint border-[1.5px] dashboard-border rounded-[6px] pl-8 pr-3 py-1.5 text-xs dashboard-ink dashboard-placeholder outline-none dashboard-focus-border transition-colors w-36 sm:w-44"
-                  />
-                </div>
+        <div className="bar__r">
+          <Hand seed="search2" r={6}>
+            <label className="field search2 dash-search2">
+              <Search className="dash-field-icon" aria-hidden="true" />
+              <input
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                type="search"
+                placeholder="Search projects"
+                aria-label="Search projects"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </label>
+          </Hand>
 
-                {/* Tabs: Sketch segmented control (pressed = raised paper). */}
-                <div className="seg" role="group" aria-label="Project list">
-                  {TABS.map((tab) => (
+          <div ref={sortRef} style={{ position: "relative" }}>
+            <Hand seed="sort" r={8}>
+              <button
+                type="button"
+                id="sortBtn"
+                className="btn"
+                disabled={activeTab === "recent"}
+                aria-haspopup="menu"
+                aria-expanded={sortOpen}
+                onClick={() => setSortOpen((v) => !v)}
+              >
+                <span>{sortLabel}</span>
+                <ChevronDown aria-hidden="true" />
+              </button>
+            </Hand>
+            {sortOpen && activeTab !== "recent" && (
+              <div className="menu dash-pop dash-menu" role="menu">
+                <div className="mi-list">
+                  {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
                     <button
-                      key={tab}
+                      key={key}
                       type="button"
-                      aria-pressed={activeTab === tab}
-                      onClick={() => setActiveTab(tab)}
-                      className="px-3 cursor-figma-pointer"
+                      role="menuitemradio"
+                      aria-checked={sortKey === key}
+                      className="mi"
+                      onClick={() => {
+                        setSortKey(key);
+                        setSortOpen(false);
+                      }}
                     >
-                      {tab}
+                      <span>{SORT_LABELS[key]}</span>
+                      {sortKey === key && (
+                        <span className="ck">
+                          <Check aria-hidden="true" />
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>
               </div>
+            )}
+          </div>
 
-              <div className="flex items-center gap-2">
-                {/* View toggle: Sketch segmented control. */}
-                <div className="seg" role="group" aria-label="View mode">
-                  <button
-                    type="button"
-                    aria-label="Grid view"
-                    aria-pressed={viewMode === "grid"}
-                    onClick={() => setViewMode("grid")}
-                    className="w-7 cursor-figma-pointer"
-                  >
-                    <LayoutGrid className="mx-auto h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="List view"
-                    aria-pressed={viewMode === "list"}
-                    onClick={() => setViewMode("list")}
-                    className="w-7 cursor-figma-pointer"
-                  >
-                    <List className="mx-auto h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                {!isWorkspacesPage && filteredWorkspaces.length > 20 && (
-                  <Link href="/workspaces">
-                    <span className="text-xs dashboard-muted dashboard-hover-ink transition-colors cursor-figma-pointer font-medium ml-2">
-                      Browse all →
-                    </span>
-                  </Link>
-                )}
-              </div>
+          <Hand seed="view" r={10}>
+            <div className="seg" id="view" role="group" aria-label="View mode">
+              <button
+                type="button"
+                aria-label="Grid view"
+                aria-pressed={viewMode === "grid"}
+                onClick={() => setViewMode("grid")}
+              >
+                <LayoutGrid aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="List view"
+                aria-pressed={viewMode === "list"}
+                onClick={() => setViewMode("list")}
+              >
+                <List aria-hidden="true" />
+              </button>
             </div>
-
-            {/* Grid / Content Container */}
-            <div className="overflow-y-auto flex-1 pr-1">
-              {isWorkspacesError && (
-                <div
-                  role="alert"
-                  className="mb-3 rounded-lg border dashboard-border p-3 text-xs dashboard-secondary"
-                >
-                  <p>
-                    {formatUserErrorMessage(
-                      workspacesError,
-                      "Project listing is temporarily unavailable.",
-                    )}
-                  </p>
-                  {workspaces && (
-                    <p className="mt-1">
-                      Previously loaded projects may be out of date.
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    disabled={isWorkspacesFetching}
-                    onClick={() => {
-                      void refetchWorkspaces();
-                    }}
-                    className="mt-2 rounded-lg dashboard-tint px-3 py-1 dashboard-ink dashboard-hover-tint disabled:opacity-50"
-                  >
-                    Retry
-                  </button>
-                </div>
-              )}
-              {isWorkspacesLoading ? (
-                <div
-                  role="status"
-                  aria-label="Loading projects"
-                  className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
-                >
-                  {[1, 2, 3].map((i) => (
-                    <div
-                      key={i}
-                      aria-hidden="true"
-                      className="overflow-hidden rounded-xl border dashboard-border motion-safe:animate-pulse"
-                    >
-                      <div className="aspect-video dashboard-tint" />
-                      <div className="space-y-2 p-4">
-                        <div className="h-4 w-2/3 rounded dashboard-tint" />
-                        <div className="h-3 w-1/2 rounded dashboard-tint" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : isWorkspacesError &&
-                !workspaces ? null : filteredWorkspaces.length === 0 &&
-                !searchTerm ? (
-                <div className="flex flex-col items-center justify-center py-8 text-center gap-2">
-                  <Package className="h-6 w-6 dashboard-muted" />
-                  <p className="text-xs font-medium dashboard-secondary">
-                    No projects yet
-                  </p>
-                  <button
-                    onClick={() => setIsCreateOpen(true)}
-                    className="px-3 py-1 rounded-lg dashboard-tint text-xs dashboard-ink dashboard-hover-tint transition-all cursor-figma-pointer"
-                  >
-                    Create one
-                  </button>
-                </div>
-              ) : (
-                <AnimatePresence mode="popLayout">
-                  {viewMode === "grid" ? (
-                    <motion.div
-                      key="grid"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
-                    >
-                      {displayWorkspaces.map((workspace) => (
-                        <WorkspaceCard
-                          key={workspace.id}
-                          workspace={workspace}
-                          onDelete={handleDelete}
-                          viewMode="grid"
-                        />
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => setIsCreateOpen(true)}
-                        className="dashboard-create-tile flex min-h-40 flex-col items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-dashed p-6 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
-                      >
-                        <Plus className="h-7 w-7" /> New project
-                      </button>
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="list"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="flex flex-col gap-2"
-                    >
-                      {displayWorkspaces.map((workspace) => (
-                        <WorkspaceCard
-                          key={workspace.id}
-                          workspace={workspace}
-                          onDelete={handleDelete}
-                          viewMode="list"
-                        />
-                      ))}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              )}
-            </div>
-          </motion.div>
+          </Hand>
         </div>
       </div>
+
+      {isWorkspacesError && (
+        <div role="alert" className="dash-error">
+          <span>
+            {formatUserErrorMessage(
+              workspacesError,
+              "Project listing is temporarily unavailable.",
+            )}
+            {workspaces && " Previously loaded projects may be out of date."}
+          </span>
+          <button
+            type="button"
+            className="btn"
+            disabled={isWorkspacesFetching}
+            onClick={() => {
+              void refetchWorkspaces();
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {isWorkspacesLoading ? (
+        <div
+          role="status"
+          aria-label="Loading projects"
+          className={`grid dash-grid ${viewMode === "list" ? "is-list" : ""}`}
+        >
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="proj" aria-hidden="true">
+              <div className="thumb">
+                <div className="dash-skel" style={{ height: "100%" }} />
+              </div>
+              <div className="meta">
+                <div
+                  className="dash-skel"
+                  style={{ height: 14, width: "60%" }}
+                />
+                <div
+                  className="dash-skel"
+                  style={{ height: 12, width: "40%" }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : isWorkspacesError &&
+        !workspaces ? null : filteredWorkspaces.length === 0 ? (
+        <div className="empty-state dash-empty-state">
+          <h2>
+            {searchTerm
+              ? "No projects match your search"
+              : activeTab === "shared"
+                ? "Nothing shared with you yet"
+                : activeTab === "recent"
+                  ? "No recently viewed projects"
+                  : "No projects yet"}
+          </h2>
+          <p>
+            {searchTerm
+              ? "Try a different search."
+              : "Create your first project to get started."}
+          </p>
+          {!searchTerm && activeTab === "mine" && (
+            <div className="actions">
+              <Hand seed="empty-new" r={8}>
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => setIsCreateOpen(true)}
+                >
+                  <Plus aria-hidden="true" /> New project
+                </button>
+              </Hand>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          <section
+            aria-label="Projects"
+            className={`grid dash-grid ${viewMode === "list" ? "is-list" : ""}`}
+          >
+            {displayWorkspaces.map((workspace) => (
+              <WorkspaceCard
+                key={workspace.id}
+                workspace={workspace}
+                onDelete={handleDelete}
+                viewMode={viewMode}
+              />
+            ))}
+            {activeTab === "mine" && !searchTerm && (
+              <NewProjectTile onClick={() => setIsCreateOpen(true)} />
+            )}
+          </section>
+
+          {!isWorkspacesPage && filteredWorkspaces.length > 20 && (
+            <Link href="/workspaces" className="dash-browseall">
+              Browse all →
+            </Link>
+          )}
+        </>
+      )}
 
       <CreateWorkspaceDialog
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
       />
     </>
+  );
+}
+
+function NewProjectTile({ onClick }: { onClick: () => void }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const host = svg.parentElement;
+    if (!host) return;
+    const w = host.offsetWidth;
+    const h = host.offsetHeight;
+    if (!w || !h) return;
+    // Same dashed hand loop as the demo (Sketch.box with dasharray stroke).
+    import("@/lib/sketch/sketch").then(({ Sketch }) => {
+      if (!svgRef.current?.isConnected) return;
+      svgRef.current.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      const b = Sketch.box(w, h, 12, "newtile", { amp: 1.1 });
+      const path = svgRef.current.querySelector("path");
+      path?.setAttribute("d", b.a);
+    });
+  }, []);
+  return (
+    <button type="button" className="new dash-new" onClick={onClick}>
+      <svg
+        ref={svgRef}
+        className="dash"
+        aria-hidden="true"
+        preserveAspectRatio="none"
+      >
+        <path />
+      </svg>
+      <span className="ghost t dash-skel-ghost" aria-hidden="true" />
+      <span className="ghost m dash-skel-ghost" aria-hidden="true" />
+      <span className="lbl">
+        <span className="ic">
+          <Plus aria-hidden="true" />
+        </span>
+        New project
+      </span>
+    </button>
   );
 }

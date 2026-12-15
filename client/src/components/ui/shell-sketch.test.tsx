@@ -314,46 +314,25 @@ describe("task 5.1 — workspace shell (R-16, H2)", () => {
   });
 });
 
-describe("task 5.2 — dashboard (R-16)", () => {
-  it("dashboard shell is paper, layout unchanged (sidebar + main)", () => {
+describe("task 5.2 — dashboard (R-16, R-26..R-29)", () => {
+  it("dashboard shell is the fixed 248px sidebar grid with a pencil edge (R-26)", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({
-        ok: false,
-        status: 401,
-        json: async () => ({}),
-      })),
-    );
-    const host = mount(
-      <QueryClientProvider client={new QueryClient()}>
-        <AuthProvider>
-          <Router>
-            <DashboardLayout>
-              <p>Board list</p>
-            </DashboardLayout>
-          </Router>
-        </AuthProvider>
-      </QueryClientProvider>,
-    );
-    const shell = host.querySelector(".dashboard-shell");
-    expect(shell).not.toBeNull();
-    expect(shell!.classList.contains("paper")).toBe(true);
-    expect(host.querySelector("aside")).not.toBeNull();
-    expect(host.querySelector("main")).not.toBeNull();
-    expectNoBlurOrGlass(host, "dashboard");
-    // Copy/layout preserved: nav labels still present.
-    expect(host.textContent).toContain("Dashboard");
-    expect(host.textContent).toContain("Templates");
-    expect(host.textContent).toContain("Connectors");
-  });
-
-  it("dashboard rail and content are paper sheets with a pencil outline", () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => ({
-        ok: false,
-        status: 401,
-        json: async () => ({}),
+        ok: true,
+        status: 200,
+        json: async () => ({
+          user: {
+            id: "me",
+            email: "me@example.com",
+            firstName: "Me",
+            lastName: null,
+            profileImageUrl: null,
+            authProvider: "email",
+          },
+          expiresAt: "2030-01-01T00:00:00.000Z",
+          accessTokenExpiresAt: "2030-01-01T00:00:00.000Z",
+        }),
       })),
     );
     const host = mount(
@@ -367,22 +346,67 @@ describe("task 5.2 — dashboard (R-16)", () => {
         </AuthProvider>
       </QueryClientProvider>,
     );
-    const rail = host.querySelector(".dashboard-rail");
-    expect(rail, "sidebar rail").not.toBeNull();
-    expect(rail!.classList.contains("paper")).toBe(true);
-    const content = host.querySelector("main");
-    expect(content, "main content panel").not.toBeNull();
-    expect(content!.classList.contains("paper")).toBe(true);
-    // Whiteboard look: content gradient, no black drop shadow utility.
-    expect(content!.classList.contains("shadow-2xl")).toBe(false);
-    const homeRow = Array.from(host.querySelectorAll(".dashboard-nav")).find(
-      (el) => (el.textContent ?? "").includes("Dashboard"),
-    );
-    expect(homeRow, "active Dashboard row").toBeDefined();
-    expect(homeRow!.getAttribute("data-active")).toBe("true");
+    const shell = host.querySelector(".dash-app");
+    expect(shell, "dash grid").not.toBeNull();
+    expect(shell!.classList.contains("dashboard-shell")).toBe(true);
+    expect(host.querySelector(".dash-side")).not.toBeNull();
+    expect(host.querySelector(".dash-edge")).not.toBeNull();
+    expect(host.querySelector("main.dash-main")).not.toBeNull();
+    // Mobile chrome exists alongside the sidebar (drawer <=900px, R-30).
+    expect(host.querySelector(".dash-topbar")).not.toBeNull();
+    expect(host.querySelector(".dash-scrim")).not.toBeNull();
+    expectNoBlurOrGlass(host, "dashboard");
+    expect(host.textContent).toContain("Dashboard");
+    expect(host.textContent).toContain("Templates");
+    expect(host.textContent).toContain("Connectors");
+    expect(host.textContent).toContain("Share Meshwork");
+    expect(host.textContent).toContain("Library");
   });
 
-  it("home sits on the board paper with no blurred ambience", () => {
+  it("active nav row is a hand-drawn paper row (R-27)", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          user: {
+            id: "me",
+            email: "me@example.com",
+            firstName: "Me",
+            lastName: null,
+            profileImageUrl: null,
+            authProvider: "email",
+          },
+          expiresAt: "2030-01-01T00:00:00.000Z",
+          accessTokenExpiresAt: "2030-01-01T00:00:00.000Z",
+        }),
+      })),
+    );
+    const host = mount(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthProvider>
+          <Router hook={memoryLocation({ path: "/home" }).hook}>
+            <DashboardLayout>
+              <p>Board list</p>
+            </DashboardLayout>
+          </Router>
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+    const rows = Array.from(host.querySelectorAll(".dash-nav"));
+    const homeRow = rows.find((el) =>
+      (el.textContent ?? "").includes("Dashboard"),
+    );
+    expect(homeRow, "active Dashboard row").toBeDefined();
+    expect(homeRow!.getAttribute("aria-current")).toBe("page");
+    expect(homeRow!.getAttribute("data-hand")).toBe("");
+    expect(homeRow!.getAttribute("data-seed")).toBe("nav:home");
+    // The global search field opens the real search dialog (R-27).
+    expect(host.querySelector(".dash-sf")?.getAttribute("data-hand")).toBe("");
+  });
+
+  it("home is a flat page: greeting, three tabs, sort button, search, view switch (R-28)", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) })),
@@ -398,18 +422,35 @@ describe("task 5.2 — dashboard (R-16)", () => {
         </QueryClientProvider>
       </HelmetProvider>,
     );
-    expect(host.querySelector(".home-canvas .board")).not.toBeNull();
-    expect(host.querySelector(".dashboard-ambience")).toBeNull();
-    const blurred = Array.from(host.querySelectorAll("*")).filter((el) =>
-      (el.getAttribute("style") ?? "").includes("blur("),
+    const page = host.querySelector(".dash-page");
+    expect(page, "flat page header").not.toBeNull();
+    const h1 = page!.querySelector("h1");
+    expect(h1?.textContent).toContain("What should we build");
+    // No hero panel, no bottom sheet from the old layout.
+    expect(host.querySelector(".home-projects")).toBeNull();
+    expect(host.querySelector(".dashboard-home-surface")).toBeNull();
+    // Three tabs: My projects / Shared with me / Recently viewed.
+    const tabs = host.querySelector("#tabs");
+    expect(tabs, "tabs seg").not.toBeNull();
+    expect(tabs!.textContent).toContain("My projects");
+    expect(tabs!.textContent).toContain("Shared with me");
+    expect(tabs!.textContent).toContain("Recently viewed");
+    expect(tabs!.querySelectorAll("button[aria-pressed]").length).toBe(3);
+    expect(tabs!.getAttribute("data-hand")).toBe("");
+    // Sort button + page search + view switch are hand-drawn controls.
+    const sort = host.querySelector("#sortBtn");
+    expect(sort, "sort button").not.toBeNull();
+    expect(sort!.textContent).toContain("Last edited");
+    expect(sort!.getAttribute("data-hand")).toBe("");
+    expect(host.querySelector(".dash-search2")?.getAttribute("data-hand")).toBe(
+      "",
     );
-    expect(blurred.map((el) => el.getAttribute("class"))).toEqual([]);
-    // Tabs and view switch are Sketch segmented controls now.
-    expect(host.querySelectorAll(".seg button[aria-pressed]").length).toBe(4);
+    expect(host.querySelector("#view")?.getAttribute("data-hand")).toBe("");
+    expect(host.querySelectorAll(".seg button[aria-pressed]").length).toBe(5);
     expectNoBlurOrGlass(host, "home");
   });
 
-  it("workspace card draws its own pencil outline", () => {
+  it("workspace card is a flat paper sheet with stretched link and shared chip (R-29)", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) })),
@@ -433,13 +474,16 @@ describe("task 5.2 — dashboard (R-16)", () => {
         </AuthProvider>
       </QueryClientProvider>,
     );
-    const card = host.querySelector(".dashboard-workspace-card");
+    const card = host.querySelector(".proj, .dashboard-workspace-card");
     expect(card, "workspace card").not.toBeNull();
     expect(card!.getAttribute("data-hand")).toBe("");
+    expect(card!.getAttribute("data-seed")).toBe("proj:w1");
     expect(card!.classList.contains("sketch-hand-host")).toBe(true);
     expect(card!.classList.contains("dashboard-workspace-card--selected")).toBe(
       true,
     );
+    // No lift on hover (R-30): no motion whileHover transform.
+    expect(card!.getAttribute("style") ?? "").not.toContain("translateY");
   });
 });
 

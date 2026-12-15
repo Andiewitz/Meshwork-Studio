@@ -140,3 +140,71 @@ _Note: today `ThemeProvider.readTheme()` defaults to dark and ignores the OS. Th
 - Rounding OKLCH to hex or "fixing" out-of-gamut washes — rejected (H5).
 - Removing existing status/replica UI — rejected by user (re-skin only, D-OP1).
 - Utility-class rewrite of `sketch.css` — rejected (H7).
+
+## Dashboard fit (2026-12-15, `Meshwork Studio Dashboard.html`)
+
+The attached HTML is the design target. It is the Sketch system fitted to
+the dashboard only. The workspace editor is out of scope and must not change.
+
+**R-26 Shell.** Given light or dark mode, When DashboardLayout renders, Then
+the layout is a fixed full-height grid: a 248px paper sidebar on the left
+and a scrolling main area on the right, on the flat board gradient. The
+sidebar is a flat sheet (`--paper-bot`, no shadow) with one 1px right edge
+(`--line-box`) plus a hand-drawn pencil edge line. All sidebar rows start
+at the same left line (x=24). There are no floating rounded panels and no
+page padding frame around the shell.
+
+**R-27 Sidebar content.** Given the sidebar, Then it shows, top to bottom:
+brand row (dense-fill logo tile + "Meshwork Studio"), the workspace pill
+(initial avatar + "{firstName}'s Studio"), a global search field (`.field`,
+hand outline, ⌘K keycap) that opens the existing search dialog, Main nav
+(Dashboard / Templates / Connectors), Library (Starred, collapsible
+Projects), Recents (top 3 by last edited, plus button), then the foot:
+Share Meshwork well box and the account row. The active nav row is a raised
+paper row with a hand outline. The account row keeps the real Settings /
+Log out menu. Starred and Projects link to `/workspaces` (existing route);
+there is no starred-only filter in the app today.
+
+**R-28 Home page.** Given Home, Then the page is flat (no hero panel, no
+bottom sheet): an `h1` "What should we build, {firstName}?" (800, 28/34),
+the sub line, and actions "Browse templates" then "New project" (primary),
+both hand-drawn. Below, a bar: the tab segmented control (My projects /
+Shared with me / Recently viewed, short labels ≤374px), a sort button
+(132px, hand outline), a search field (240px, hand outline), and the
+grid/list segmented control. View and sort persist in localStorage
+(`meshwork.home.view`, `meshwork.home.sort`). Sort keys: Last edited,
+Name, Date created. On the Recently viewed tab the sort button is disabled
+and reads "Last viewed".
+
+**R-29 Data mapping (no fake data).**
+
+- My projects = workspaces the user owns (`userId === user.id`, plus legacy
+  rows with no owner). Shared with me = workspaces owned by someone else.
+  Recently viewed = all workspaces, newest edited first. There is no
+  viewed-at field; `updatedAt` is the proxy (recorded deviation).
+- Rows have no folder field, so there are no folder tiles, no folder
+  breadcrumb, and no "Move to…" menu item. Collections exist server-side
+  but are not wired to this list; wiring them is future work, not faked here.
+- Cards keep the real actions: open, rename (owners), duplicate, favorite
+  star (owners), delete (owners), retry canvas copy (when failed), and
+  Copy link (copies the workspace URL). Shared cards show a "Shared" chip
+  and have no star, rename, or delete. The sub-line is "Last edited {ago}".
+- Search filters by title. The grid ends with a dashed "New project" tile
+  (ghost card footprint) on My projects when not searching. List view
+  collapses cards and the tile to single rows.
+- Loading skeletons, the error + Retry banner, the pending-template flow,
+  and the create dialog keep working unchanged.
+
+**R-30 Themes, lines, shadows, responsive.** Given either theme, Then
+cards and the sidebar use the soft box line (`--line-box`), controls
+(fields, buttons, segmented controls) use the medium control line
+(`--line-ctl`), all borders are 1px, fills are flat, and each surface has
+at most one soft shadow (no lift, no gloss). `prefers-contrast: more` sets
+both lines to `--ink`. At ≤900px the sidebar becomes a drawer behind a
+56px top bar, with scrim, Escape to close, and focus moved to the close
+button then restored; the theme toggle moves to the top right and hides
+while the drawer is open. Touch targets are 44px primary / 40px small and
+inputs use 16px text. Breakpoints: 1100px (main padding, search width),
+900px (drawer), 640px (phone grid/list), 374px (short tab labels).
+Safe-area insets are respected. Existing `data-theme` + `meshwork-theme`
+key remain the theme source of truth (the demo's local toggle is not used).

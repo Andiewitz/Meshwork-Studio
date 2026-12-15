@@ -79,3 +79,15 @@ Gate: build + typecheck + lint + client unit tests green. Conventional Commit: `
 - Mutation spot-checks: K clamp boundary, lod boundary, category map edge (unknown type), connector hot/dash flags, theme OS/saved matrix.
 - Adversarial inputs: 0-size node, unknown node type, junction handles, missing edge endpoints, corrupt localStorage values, K=0 and K=3.
 - Screenshots: every screen × light/dark (attach to commit 8 / PR). Safari/Firefox/perf/screen-reader honestly listed as unverified unless actually run.
+
+## Dashboard fit (2026-12-15)
+
+| #   | Task                                                                                                                                                     | Plan          | Req              | Acceptance                                                                            |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---------------- | ------------------------------------------------------------------------------------- |
+| 9.1 | Lock requirements R-26…R-30, decisions D10…D18                                                                                                           | —             | R-26…R-30        | Docs appended, user mapping questions answered or defaulted with a recorded deviation |
+| 9.2 | Update dashboard tests first (shell, tabs, sort button, card seed/chip)                                                                                  | D10           | R-26…R-29        | Tests fail on the old layout for the new assertions                                   |
+| 9.3 | `dashboard-theme.css`: quiet lines, flat fills, soft shadows, `.dash-*` composition + responsive drawer rules                                            | D10, D15      | R-26, R-30       | Both themes carry `--line-box`/`--line-ctl`; legacy classes still resolve             |
+| 9.4 | `DashboardLayout`: fixed 248px sidebar (brand, pill, search field, Main/Library/Recents, foot), pencil edge, mobile top bar + drawer, native main scroll | D14, D15, D17 | R-26, R-27, R-30 | ⌘K still opens search; profile menu, onboarding gate, and search dialog still work    |
+| 9.5 | `Home`: flat page header, tabs (Mine/Shared/Recent), sort menu, search, view toggle, persisted view/sort, new-project tile, empty/error/loading states   | D11, D12, D18 | R-28, R-29       | Pending-template flow unchanged; filters/sorts match R-29                             |
+| 9.6 | `WorkspaceCard`: flat paper card, real preview, stretched-link name, Shared chip, star/more tools, Copy link, rename input restyle                       | D13, D16      | R-29             | All existing card actions still fire; no lift transform                               |
+| 9.7 | Verify: `npm run check`, dashboard tests, build; screenshots light/dark if a signed-in session is available                                              | —             | R-23, R-25       | Results reported honestly, incl. what could not be checked                            |

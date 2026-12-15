@@ -1,17 +1,15 @@
 import "@/components/layout/dashboard-theme.css";
 import { Workspace } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns/formatDistanceToNow";
-import { motion } from "framer-motion";
 import {
-  EllipsisVerticalIcon,
+  EllipsisHorizontalIcon,
   PencilIcon,
   TrashIcon,
-  ArrowTopRightOnSquareIcon,
   DocumentDuplicateIcon,
   StarIcon,
-  UserGroupIcon,
   ArrowPathIcon,
   ExclamationTriangleIcon,
+  LinkIcon,
 } from "@heroicons/react/24/outline";
 import { StarIcon as StarSolid } from "@heroicons/react/24/solid";
 import {
@@ -24,6 +22,7 @@ import {
 import {
   ContextMenu,
   ContextMenuContent,
+  ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { useLocation } from "wouter";
@@ -49,6 +48,12 @@ interface WorkspaceCardProps {
   viewMode?: "grid" | "list";
 }
 
+/**
+ * WorkspaceCard (dashboard fit, R-29): a flat paper project card.
+ * Keeps every real action (open, rename, duplicate, favorite, delete,
+ * retry canvas copy) and adds Copy link; the name is a stretched link so
+ * the whole card opens the project. No lift transform (R-30).
+ */
 export function WorkspaceCard({
   workspace,
   onDelete,
@@ -72,10 +77,10 @@ export function WorkspaceCard({
   const [isRenaming, setIsRenaming] = useState(false);
   const [title, setTitle] = useState(workspace.title);
   const inputRef = useRef<HTMLInputElement>(null);
-  // Card = a small paper sheet with a pencil outline (R-16). Seed per
+  // Card = a small paper sheet with a pencil outline (R-16/R-29). Seed per
   // workspace so a re-render or resize keeps the same drawn shape.
   const cardHandRef = useHandOutline<HTMLDivElement>({
-    seed: `workspace-card-${workspace.id}`,
+    seed: `proj:${workspace.id}`,
   });
 
   useEffect(() => {
@@ -152,6 +157,21 @@ export function WorkspaceCard({
     }
   };
 
+  const handleCopyLink = async (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const url = `${window.location.origin}/workspace/${workspace.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ title: "Link copied" });
+    } catch {
+      toast({
+        title: "Copy failed",
+        description: "The link could not be copied.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const displayDate = workspace.updatedAt
     ? new Date(workspace.updatedAt)
     : workspace.createdAt
@@ -178,43 +198,50 @@ export function WorkspaceCard({
 
   const MenuItems = () => (
     <>
-      <DropdownMenuItem
-        onClick={openWorkspace}
-        className="cursor-figma-pointer focus:bg-surface-container-high focus:text-primary"
-      >
-        <ArrowTopRightOnSquareIcon className="w-4 h-4 mr-2" /> Open
-      </DropdownMenuItem>
       {!isShared && (
-        <DropdownMenuItem
-          onClick={(e) => {
-            e.stopPropagation();
-            setIsRenaming(true);
-          }}
-          className="cursor-figma-pointer focus:bg-surface-container-high dashboard-focus-ink"
-        >
-          <PencilIcon className="w-4 h-4 mr-2" /> Rename
-        </DropdownMenuItem>
+        <>
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsRenaming(true);
+            }}
+            className="dash-mi cursor-figma-pointer dashboard-focus-ink"
+          >
+            <PencilIcon className="w-4 h-4 mr-2" aria-hidden="true" /> Rename
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDuplicate();
+            }}
+            className="dash-mi cursor-figma-pointer dashboard-focus-ink"
+          >
+            <DocumentDuplicateIcon
+              className="w-4 h-4 mr-2"
+              aria-hidden="true"
+            />{" "}
+            Duplicate
+          </DropdownMenuItem>
+        </>
       )}
-      <DropdownMenuItem
-        onClick={(e) => {
-          e.stopPropagation();
-          handleDuplicate();
-        }}
-        className="cursor-figma-pointer focus:bg-surface-container-high dashboard-focus-ink"
-      >
-        <DocumentDuplicateIcon className="w-4 h-4 mr-2" /> Duplicate
-      </DropdownMenuItem>
       {canvasCopyFailed && (
         <DropdownMenuItem
           onClick={(event) => {
             event.stopPropagation();
             void handleRetryCanvasCopy();
           }}
-          className="cursor-figma-pointer focus:bg-surface-container-high dashboard-focus-ink"
+          className="dash-mi cursor-figma-pointer dashboard-focus-ink"
         >
-          <ArrowPathIcon className="w-4 h-4 mr-2" /> Retry canvas copy
+          <ArrowPathIcon className="w-4 h-4 mr-2" aria-hidden="true" /> Retry
+          canvas copy
         </DropdownMenuItem>
       )}
+      <DropdownMenuItem
+        onClick={(e) => void handleCopyLink(e)}
+        className="dash-mi cursor-figma-pointer dashboard-focus-ink"
+      >
+        <LinkIcon className="w-4 h-4 mr-2" aria-hidden="true" /> Copy link
+      </DropdownMenuItem>
       {!isShared && (
         <>
           <DropdownMenuSeparator className="bg-outline-variant/20" />
@@ -223,28 +250,85 @@ export function WorkspaceCard({
               e.stopPropagation();
               onDelete?.(workspace.id);
             }}
-            className="text-error focus:bg-error/10 focus:text-error cursor-figma-pointer"
+            className="dash-mi cursor-figma-pointer text-error focus:bg-error/10 focus:text-error"
           >
-            <TrashIcon className="w-4 h-4 mr-2" /> Delete
+            <TrashIcon className="w-4 h-4 mr-2" aria-hidden="true" /> Delete
           </DropdownMenuItem>
         </>
       )}
     </>
   );
 
+  const ContextMenuItems = () => (
+    <>
+      {!isShared && (
+        <>
+          <ContextMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsRenaming(true);
+            }}
+            className="dash-mi cursor-figma-pointer"
+          >
+            <PencilIcon className="w-4 h-4 mr-2" aria-hidden="true" /> Rename
+          </ContextMenuItem>
+          <ContextMenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDuplicate();
+            }}
+            className="dash-mi cursor-figma-pointer"
+          >
+            <DocumentDuplicateIcon
+              className="w-4 h-4 mr-2"
+              aria-hidden="true"
+            />{" "}
+            Duplicate
+          </ContextMenuItem>
+        </>
+      )}
+      {canvasCopyFailed && (
+        <ContextMenuItem
+          onClick={(event) => {
+            event.stopPropagation();
+            void handleRetryCanvasCopy();
+          }}
+          className="dash-mi cursor-figma-pointer"
+        >
+          <ArrowPathIcon className="w-4 h-4 mr-2" aria-hidden="true" /> Retry
+          canvas copy
+        </ContextMenuItem>
+      )}
+      <ContextMenuItem
+        onClick={(e) => void handleCopyLink(e)}
+        className="dash-mi cursor-figma-pointer"
+      >
+        <LinkIcon className="w-4 h-4 mr-2" aria-hidden="true" /> Copy link
+      </ContextMenuItem>
+      {!isShared && (
+        <ContextMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete?.(workspace.id);
+          }}
+          className="dash-mi cursor-figma-pointer text-error focus:bg-error/10 focus:text-error"
+        >
+          <TrashIcon className="w-4 h-4 mr-2" aria-hidden="true" /> Delete
+        </ContextMenuItem>
+      )}
+    </>
+  );
+
   return (
     <ContextMenu>
-      <ContextMenuTrigger>
-        <motion.div
+      <ContextMenuTrigger asChild>
+        <div
           ref={cardHandRef}
           data-hand=""
-          layout
-          whileHover={viewMode === "grid" ? { y: -4 } : { x: 4 }}
+          data-seed={`proj:${workspace.id}`}
+          data-pid={workspace.id}
           className={cn(
-            "sketch-hand-host group transition-all duration-300 cursor-figma-pointer relative dashboard-workspace-card",
-            viewMode === "grid"
-              ? "p-1 rounded-[14px] flex flex-col"
-              : "p-3 rounded-[14px] flex flex-row items-center gap-6",
+            "proj sketch-hand-host group relative dashboard-workspace-card",
             isSelected && "dashboard-workspace-card--selected",
             isDeleting && "opacity-50 pointer-events-none grayscale",
           )}
@@ -253,43 +337,43 @@ export function WorkspaceCard({
           }
         >
           {isSelected && (
-            <div className="absolute inset-0 bg-primary/5 rounded-lg pointer-events-none z-10 border border-primary/30" />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 rounded-[12px] pointer-events-none z-10"
+              style={{ boxShadow: "0 0 0 2px var(--ring)" }}
+            />
           )}
 
           {/* Thumbnail */}
-          <div
-            className={cn(
-              "overflow-hidden rounded-sm relative shrink-0 dashboard-workspace-preview",
-              viewMode === "grid"
-                ? "aspect-video mb-3 w-full"
-                : "w-32 aspect-video",
-            )}
-          >
+          <div className="thumb">
             <WorkspacePreview workspaceId={workspace.id} />
 
-            {/* Shared badge */}
+            {/* Shared badge (kept hook for presence tests; chip in meta carries the label) */}
             {isShared && (
-              <div className="paper workspace-shared-badge absolute top-3 left-3 z-20 flex items-center gap-1 px-2 py-0.5 rounded-full border-[1.5px] dashboard-border">
-                <UserGroupIcon className="w-3 h-3" />
-                <span className="text-[9px] font-bold uppercase tracking-widest">
-                  Shared
-                </span>
-              </div>
+              <span className="paper workspace-shared-badge chip sr-only">
+                Shared
+              </span>
             )}
 
             {(canvasCopyPending || canvasCopyFailed) && (
               <div
                 className={cn(
-                  "paper absolute bottom-3 left-3 z-20 flex items-center gap-1 px-2 py-0.5 rounded-full border",
+                  "paper dash-copy-badge flex items-center gap-1 px-2 py-0.5 rounded-full border",
                   canvasCopyFailed
                     ? "workspace-copy-failed bg-red-500/20 border-red-400/30 text-red-300"
                     : "workspace-copy-pending bg-amber-500/20 border-amber-300/30 text-amber-200",
                 )}
               >
                 {canvasCopyFailed ? (
-                  <ExclamationTriangleIcon className="w-3 h-3" />
+                  <ExclamationTriangleIcon
+                    className="w-3 h-3"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <ArrowPathIcon className="w-3 h-3 animate-spin" />
+                  <ArrowPathIcon
+                    className="w-3 h-3 animate-spin"
+                    aria-hidden="true"
+                  />
                 )}
                 <span className="text-[9px] font-bold uppercase tracking-widest">
                   {canvasCopyFailed ? "Copy failed" : "Copying"}
@@ -300,41 +384,62 @@ export function WorkspaceCard({
             {/* Favorite star */}
             {!isShared && (
               <button
+                type="button"
                 onClick={handleToggleFavorite}
+                aria-pressed={!!workspace.isFavorite}
                 aria-label={
                   workspace.isFavorite
                     ? "Remove from favorites"
                     : "Add to favorites"
                 }
                 className={cn(
-                  "absolute top-3 right-3 w-7 h-7 flex items-center justify-center rounded-full transition-all duration-200 z-20",
-                  workspace.isFavorite
-                    ? "dashboard-ink"
-                    : "dashboard-muted opacity-0 group-hover:opacity-100 dashboard-hover-ink",
+                  "tool star cursor-figma-pointer",
+                  workspace.isFavorite ? "dashboard-ink" : "dashboard-muted",
                 )}
               >
                 {workspace.isFavorite ? (
-                  <StarSolid className="w-4 h-4 fill-current" />
+                  <StarSolid
+                    className="w-4 h-4 fill-current"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <StarIcon className="w-4 h-4" />
+                  <StarIcon className="w-4 h-4" aria-hidden="true" />
                 )}
               </button>
             )}
+
+            {/* Actions menu */}
+            <div onClick={(e) => e.stopPropagation()}>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Project actions"
+                    className="tool more cursor-figma-pointer dashboard-muted dashboard-hover-ink"
+                  >
+                    <EllipsisHorizontalIcon
+                      className="w-4 h-4"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="menu dash-menu dashboard-workspace-menu overflow-hidden p-1.5 min-w-[200px] z-50"
+                >
+                  <MenuItems />
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
 
-          <div
-            className={cn(
-              "flex-1 flex",
-              viewMode === "grid"
-                ? "px-3 pb-3 flex-col justify-between"
-                : "items-center justify-between pr-4",
-            )}
-          >
-            <div>
+          <div className="meta">
+            <div className="name">
               {isRenaming ? (
                 <input
                   ref={inputRef}
                   value={title}
+                  aria-label="Project name"
                   onChange={(e) => setTitle(e.target.value)}
                   onBlur={handleRename}
                   onKeyDown={(e) => {
@@ -345,60 +450,35 @@ export function WorkspaceCard({
                     }
                   }}
                   onClick={(e) => e.stopPropagation()}
-                  className="bg-transparent font-sans font-semibold dashboard-ink border-b-[1.5px] border-[var(--ring)] outline-none py-0 w-full mb-2"
+                  className="rename"
                 />
               ) : (
-                <h4
-                  className={cn(
-                    "font-sans font-semibold dashboard-ink group-hover:text-primary transition-colors",
-                    viewMode === "grid" ? "text-sm mb-1.5" : "text-lg mb-1",
-                  )}
-                >
-                  {workspace.title || "Untitled"}
-                </h4>
-              )}
-              {viewMode === "list" && (
-                <span className="text-[10px] dashboard-muted font-label tracking-tight uppercase">
-                  Last edited {updatedText}
-                </span>
-              )}
-            </div>
-
-            <div
-              className={cn(
-                "flex items-center",
-                viewMode === "grid" ? "justify-between mt-auto" : "gap-8",
-              )}
-            >
-              {viewMode === "grid" && (
-                <span className="text-[10px] dashboard-muted font-label tracking-tight uppercase truncate mr-4">
-                  Last edited {updatedText}
-                </span>
-              )}
-
-              {/* 3-dot vertical menu */}
-              <div onClick={(e) => e.stopPropagation()}>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button className="w-7 h-7 rounded-md flex items-center justify-center dashboard-muted dashboard-hover-ink dashboard-hover-tint transition-all opacity-0 group-hover:opacity-100 cursor-figma-pointer">
-                      <EllipsisVerticalIcon className="w-4 h-4" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="dashboard-workspace-menu rounded-xl shadow-2xl overflow-hidden p-1 min-w-[160px] z-50"
+                <>
+                  <button
+                    type="button"
+                    className="proj__link"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openWorkspace();
+                    }}
                   >
-                    <MenuItems />
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+                    {workspace.title || "Untitled"}
+                  </button>
+                  {isShared && <span className="chip">Shared</span>}
+                </>
+              )}
             </div>
+            <span>
+              {isShared
+                ? `Shared · edited ${updatedText}`
+                : `Last edited ${updatedText}`}
+            </span>
           </div>
-        </motion.div>
+        </div>
       </ContextMenuTrigger>
 
-      <ContextMenuContent className="dashboard-workspace-menu rounded-xl shadow-2xl p-1 min-w-[160px]">
-        <MenuItems />
+      <ContextMenuContent className="menu dash-menu dashboard-workspace-menu p-1.5 min-w-[200px]">
+        <ContextMenuItems />
       </ContextMenuContent>
     </ContextMenu>
   );
