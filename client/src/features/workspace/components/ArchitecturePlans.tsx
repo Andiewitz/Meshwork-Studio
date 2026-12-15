@@ -18,8 +18,8 @@ import {
   canvasFingerprint,
   generateArchitecturePlan,
   validatePlanGraph,
-} from "../agent/architecturePlanner";
-import { executeCanvasToolCalls } from "../agent/tools/canvasToolExecutor";
+} from "../agent/architecture-planner";
+import { executeCanvasToolCalls } from "../agent/tools/canvas-tool-executor";
 
 export function ArchitecturePlans({
   workspaceId,

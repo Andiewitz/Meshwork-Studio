@@ -29,11 +29,11 @@ import {
   applyConnectionPreset,
   dashForStyle,
   type ConnectionPreset,
-} from "@/features/workspace/utils/connectionStyles";
+} from "@/features/workspace/utils/connection-styles";
 import type {
   EdgeType,
   EdgeStyle,
-} from "@/features/workspace/utils/canvasSettings";
+} from "@/features/workspace/utils/canvas-settings";
 
 interface WorkspaceToolbarProps {
   drawingMode: "select" | "pan" | "annotation" | "infrastructure";

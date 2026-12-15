@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MarkerType, type Node } from "@xyflow/react";
-import { executeEditCanvas } from "@/features/workspace/agent/tools/canvasToolExecutor";
+import { executeEditCanvas } from "@/features/workspace/agent/tools/canvas-tool-executor";
 import { validateAndRepairCanvas } from "@/lib/ai-canvas-utils";
 import { canvasSnapshotSyncSchema } from "@shared/canvas";
 

@@ -9,7 +9,7 @@ import {
   ExclamationTriangleIcon as AlertCircle,
 } from "@heroicons/react/24/outline";
 import { MeshworkLogo } from "@/components/MeshworkLogo";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/query-client";
 import { formatUserErrorMessage } from "@/lib/error-utils";
 import { refreshCsrfToken } from "@/lib/secure-fetch";
 import { PASSWORD_POLICY, validatePasswordStrength } from "@shared/auth";

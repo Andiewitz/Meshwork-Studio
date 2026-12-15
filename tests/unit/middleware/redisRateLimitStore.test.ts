@@ -13,7 +13,7 @@ vi.mock("@server/lib/redis", () => ({
       : null,
 }));
 
-import { RedisRateLimitStore } from "@server/middleware/redisRateLimitStore";
+import { RedisRateLimitStore } from "@server/middleware/redis-rate-limit-store";
 import type { Options } from "express-rate-limit";
 
 const options = { windowMs: 60_000 } as Options;

@@ -1,1 +1,1 @@
-export * from "./canvasRoutes";
+export * from "./canvas-routes";

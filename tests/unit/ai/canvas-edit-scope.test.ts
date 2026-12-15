@@ -3,8 +3,8 @@ import type { Edge, Node } from "@xyflow/react";
 import {
   assertSelectionOperation,
   assertSelectionResult,
-} from "@/features/workspace/agent/tools/canvasEditScope";
-import { executeEditCanvas } from "@/features/workspace/agent/tools/canvasToolExecutor";
+} from "@/features/workspace/agent/tools/canvas-edit-scope";
+import { executeEditCanvas } from "@/features/workspace/agent/tools/canvas-tool-executor";
 
 const nodes: Node[] = [
   { id: "a", type: "server", position: { x: 0, y: 0 }, data: { label: "A" } },

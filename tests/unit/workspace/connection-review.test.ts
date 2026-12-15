@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Edge, Node } from "@xyflow/react";
-import { reviewConnections } from "@/features/workspace/utils/connectionReview";
+import { reviewConnections } from "@/features/workspace/utils/connection-review";
 
 const nodes: Node[] = [
   { id: "a", position: { x: 0, y: 0 }, data: { label: "Frontend" } },

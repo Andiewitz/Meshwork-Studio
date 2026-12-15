@@ -55,7 +55,7 @@ Implicit tradeoff surfaced: `ThemeProvider` currently defaults to dark with no O
 
 ### D5 — Category mapping (node colour)
 
-Current layers (`nodePresentation.ts`): client, edge, compute, data, async, external, other.
+Current layers (`node-presentation.ts`): client, edge, compute, data, async, external, other.
 Sketch categories: compute, data, network, stream, security, external.
 
 | Sketch cat | From current layer/types                                              | Notes                                                                                                                              |
@@ -97,10 +97,10 @@ client/src/main.tsx
        │    ├─ sketch.css      (Appendix A verbatim, tokens+recipes)
        │    ├─ sketch.ts       (Appendix B ported as module export `Sketch`, unmodified logic)
        │    ├─ useHandOutline.ts / Hand.tsx   (R-14, commit 4)
-       │    ├─ sketchSettings.ts (theme/K storage keys, R-18)
+       │    ├─ sketch-settings.ts (theme/K storage keys, R-18)
        │    └─ SketchDefs.tsx  (R-4, render once in App)
        ├─ components/canvas/nodes/SystemNode.tsx  (R-8/R-9/R-11, commit 3)
-       │    ├─ nodePresentation.ts (category mapping D5, commit 3)
+       │    ├─ node-presentation.ts (category mapping D5, commit 3)
        │    └─ node-layer-colors.css → DELETED commit 8 (tokens move to sketch.css vars)
        ├─ features/workspace/edges/SketchEdge.tsx (R-10, commit 3) ── registered in Workspace.tsx edgeTypes
        ├─ pages/Workspace.tsx (board .board[data-lod] R-5/R-6, ink layer container, shell R-16)

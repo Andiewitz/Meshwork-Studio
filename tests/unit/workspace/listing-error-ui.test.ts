@@ -21,7 +21,7 @@ const { query } = vi.hoisted(() => {
   };
   return { query };
 });
-vi.mock("@/hooks/use-workspaces", () => ({
+vi.mock("@/features/projects/api/use-workspaces", () => ({
   useWorkspaces: () => query,
   useDeleteWorkspace: () => ({ mutate: vi.fn() }),
   useCreateWorkspace: () => ({ mutateAsync: vi.fn() }),
@@ -34,10 +34,10 @@ vi.mock("wouter", () => ({
   Link: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("react-helmet-async", () => ({ Helmet: () => null }));
-vi.mock("@/features/workspace/components/CreateWorkspaceDialog", () => ({
+vi.mock("@/features/projects/components/CreateWorkspaceDialog", () => ({
   CreateWorkspaceDialog: () => null,
 }));
-vi.mock("@/features/workspace/components/WorkspaceCard", () => ({
+vi.mock("@/features/projects/components/WorkspaceCard", () => ({
   WorkspaceCard: () => React.createElement("div", null, "Cached project"),
 }));
 vi.mock("framer-motion", () => ({

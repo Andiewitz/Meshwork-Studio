@@ -41,7 +41,7 @@ import { AuthProvider } from "@/auth/auth-provider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import { WorkspaceCard } from "@/features/workspace/components/WorkspaceCard";
+import { WorkspaceCard } from "@/features/projects/components/WorkspaceCard";
 import { PresenceIndicator } from "@/components/canvas/CollaboratorCursors";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";

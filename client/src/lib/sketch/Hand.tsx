@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Sketch } from "./sketch";
-import { useSketchiness } from "./sketchSettings";
+import { useSketchiness } from "./sketch-settings";
 
 /**
  * useHandOutline — R-14/D6.

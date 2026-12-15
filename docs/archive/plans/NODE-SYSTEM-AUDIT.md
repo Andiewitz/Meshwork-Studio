@@ -37,13 +37,13 @@ not inspected, so an older deployed schema cannot be ruled out.
 
 ### N01 — P1: AI operations can overwrite or omit nodes before saving
 
-`client/src/features/workspace/agent/jenkosAgent.ts:314` executes every tool
+`client/src/features/workspace/agent/jenkos-agent.ts:314` executes every tool
 call against the same original `currentNodes/currentEdges`, replacing
 `canvasResult` each time. Two independent add calls leave only the last add
 in the final result. Reproducing that loop with an initial `root` and adds
 `one`, then `two`, yields `[root, two]`.
 
-`canvasToolExecutor.ts:240` also stores additions in a map keyed by ID.
+`canvas-tool-executor.ts:240` also stores additions in a map keyed by ID.
 An `add` that reuses an existing ID overwrites that node. Reproduced:
 adding a database with the existing server's ID replaces the server.
 
@@ -110,9 +110,9 @@ or center containment, then fit/grow the container accordingly.
 ### N04 — P1: AI layout ignores container sizes and child coordinate spaces
 
 `EditCanvasNodeInput` and the exposed tool schema have no size fields.
-`canvasToolExecutor.ts:307` assigns defaults to new nodes; `replace_all`
+`canvas-tool-executor.ts:307` assigns defaults to new nodes; `replace_all`
 reconstructs a payload without incoming styles or dimensions. The AI's
-current-canvas context also omits dimensions (`jenkosAgent.ts:181`).
+current-canvas context also omits dimensions (`jenkos-agent.ts:181`).
 
 Reproduced at viewport center `(500,300)`:
 
@@ -176,7 +176,7 @@ extensible component metadata; a closed node-type enum is not the solution.
 
 ### N07 — P2: Different import formats and lossy conversion mimic save rejection
 
-`exportCanvas.ts:17` accepts arbitrary type strings and extra node fields,
+`export-canvas.ts:17` accepts arbitrary type strings and extra node fields,
 but requires export metadata `exportedAt`. A plain AI `{nodes, edges}` document
 fails with `exportedAt: Required`.
 

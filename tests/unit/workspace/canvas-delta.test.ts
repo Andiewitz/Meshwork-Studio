@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Edge, Node } from "@xyflow/react";
-import { planCanvasSave } from "@/lib/canvas-delta";
+import { planCanvasSave } from "@/features/canvas/persistence/canvas-delta";
 
 const node = (id: string, x = 0): Node => ({
   id,

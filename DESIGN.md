@@ -44,13 +44,13 @@ Use semantic roles and the active theme. The light dashboard uses near-white sur
 
 The global `primary` token is orange-red and remains in older screens. It is not a reliable proxy for newer dashboard or workspace action colors. Use the surface-specific roles below where those designs apply rather than changing the global token across unrelated pages. Red, green and amber have feedback meanings; ensure icons, text, backgrounds and actions are legible in both themes.
 
-| Area                                  | Current implementation                                                               |
-| ------------------------------------- | ------------------------------------------------------------------------------------ |
-| Shared semantic colors and typography | `client/src/index.css`, exposed through `tailwind.config.ts`                         |
-| Dashboard, project cards and previews | `client/src/components/layout/dashboard-theme.css` (`dashboard-*`)                   |
-| Editor surfaces, dialogs and controls | `client/src/workspace-theme.css` (`workspace-*`, `ws-*`)                             |
-| Settings surfaces                     | `client/src/pages/settings.css`                                                      |
-| Diagram layers and shapes             | `client/src/components/canvas/nodes/nodePresentation.ts` and `node-layer-colors.css` |
+| Area                                  | Current implementation                                                              |
+| ------------------------------------- | ----------------------------------------------------------------------------------- |
+| Shared semantic colors and typography | `client/src/index.css`, exposed through `tailwind.config.ts`                        |
+| Dashboard, project cards and previews | `client/src/components/layout/dashboard-theme.css` (`dashboard-*`)                  |
+| Editor surfaces, dialogs and controls | `client/src/workspace-theme.css` (`workspace-*`, `ws-*`)                            |
+| Settings surfaces                     | `client/src/pages/settings.css`                                                     |
+| Diagram layers and shapes             | `client/src/features/canvas/nodes/node-presentation.ts` and `node-layer-colors.css` |
 
 These files describe the current implementation. The separate token sets are not fully unified; prefer the established role for the surface being changed and improve shared primitives deliberately.
 

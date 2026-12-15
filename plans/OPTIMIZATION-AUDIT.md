@@ -47,7 +47,7 @@ Traffic mix: 45% canvas reads, 15% workspace lists, 20% canvas saves,
 
 ## 1. The big one: canvas save triggers a full re-read
 
-`client/src/hooks/use-canvas.ts:58` — after a successful save the mutation
+`client/src/features/canvas/persistence/use-canvas.ts:58` — after a successful save the mutation
 invalidates `[url]`, and React Query immediately refetches the full canvas
 (nodes + edges + revision = 3 DDB calls, one PG row, access check). The save
 response already contains the new `revision` and the client just persisted the
@@ -66,7 +66,7 @@ and total API calls by ~22%, with no behaviour change.
 
 ## 2. Canvas GET: 3 DynamoDB calls → 1
 
-`server/services/canvas/routes/canvasRoutes.ts:70-74` fetches nodes, edges and
+`server/services/canvas/routes/canvas-routes.ts:70-74` fetches nodes, edges and
 revision in parallel; `server/services/canvas/db/dynamo.ts:342,350,246` issues
 two paginated `Query`s plus a `GetItem`, all `ConsistentRead: true`. All three
 items live in the same partition (`pk = ws#<id>`, `sk = node#… | edge#… |
@@ -185,7 +185,7 @@ by `ws:<id>:rev:<revision>` only.
   container restart window (`proxy_next_upstream error timeout http_502
 http_503;`).
 
-- **SSE buffering**: AI chat streams (`aiRoutes.ts:390,423,456,489`) set
+- **SSE buffering**: AI chat streams (`ai-routes.ts:390,423,456,489`) set
   `text/event-stream` but no `X-Accel-Buffering: no`; nginx buffers proxied
   responses by default, so tokens can arrive in bursts. Add the header in the
   route (or `proxy_buffering off;` on a dedicated `/api/v1/ai/` location).

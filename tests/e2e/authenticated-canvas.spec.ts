@@ -113,8 +113,6 @@ test("@authenticated registers, saves a nested canvas, and reloads it", async ({
   );
 
   await page.goto(`/workspace/${workspace.id}`);
-  await expect(
-    page.getByRole("button", { name: title, exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".workspace-floating-title")).toHaveText(title);
   await expect(page.locator(".react-flow__node")).toHaveCount(3);
 });

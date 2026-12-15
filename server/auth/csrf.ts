@@ -5,7 +5,7 @@
 
 import type { Request, RequestHandler } from "express";
 import crypto from "node:crypto";
-import { fail } from "../lib/errorEnvelope";
+import { fail } from "../lib/error-envelope";
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 

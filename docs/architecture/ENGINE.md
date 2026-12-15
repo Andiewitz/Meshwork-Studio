@@ -33,8 +33,8 @@ Under the hood, this is powered by **four layers** working together:
 │  LOCAL CACHE (Fail-safe Persistence)                          │
 │  Instantly saves every change to localStorage — zero network  │
 ├──────────────────────────────────────────────────────────────┤
-│  UPSERT SYNC (Long-term Persistence)                          │
-│  Efficiently saves only what changed to PostgreSQL            │
+│  CANVAS SYNC (Long-term Persistence)                          │
+│  Saves validated snapshots to DynamoDB            │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -56,7 +56,7 @@ Every draggable component on the canvas is a **Node**. Meshwork Studio ships wit
 | **Annotations** | `note`, `annotation`, `text`                 | Documentation overlays |
 
 Default node frames live in
-[`nodeRegistry.ts`](../../client/src/features/workspace/utils/nodeRegistry.ts).
+[`node-registry.ts`](../../client/src/features/canvas/nodes/node-registry.ts).
 For example, a VPC defaults to `600×408px` and a logic node (including a
 Lambda-style function) defaults to `120×72px`. Defaults apply when a node has
 no stored size; user-resized frames are preserved. The durable canvas lives in
@@ -83,7 +83,7 @@ This behavior is enforced by dynamically toggling React Flow's `nodesDraggable` 
 
 ## Spatial Containment
 
-This is the logic that makes dragging an EC2 instance into a VPC actually **nest** it inside that VPC. It lives in `client/src/features/workspace/utils/containment.ts`.
+This is the logic that makes dragging an EC2 instance into a VPC actually **nest** it inside that VPC. It lives in `client/src/features/canvas/nodes/containment.ts`.
 
 ### How It Works
 
@@ -274,9 +274,7 @@ COMMIT;
 | Add 1 new node                      | 16,000 row ops          | 1 row op            |
 | No changes (idle save)              | 16,000 row ops          | 0 row ops           |
 
-The current implementation lives in `server/services/canvas/db/dynamo.ts` in
-`DynamoCanvasStorage.syncCanvas()`. It preserves the same diffing goal while
-writing changed canvas items to DynamoDB.
+Current saves publish atomic snapshots through `server/services/canvas/db/snapshots.ts`. Clients can send deltas, which the server applies and validates before publication.
 
 ---
 
@@ -293,7 +291,7 @@ Meshwork Studio ships with 4 pre-built architecture templates that populate a ne
 | `enterprise-k8s` | Kubernetes-based microservices: namespaces, deployments, services, ingress          |
 | `fintech-saas`   | Financial SaaS: multi-region setup with compliance zones, audit logging, encryption |
 
-Each template is a function that returns a `{ nodes, edges }` object with pre-positioned, pre-connected components. Templates use the same node types from `nodeTypes.ts` and are loaded directly into the React Flow state when a user selects one from the workspace new-diagram dialog.
+Each template is a function that returns a `{ nodes, edges }` object with pre-positioned, pre-connected components. Templates use the same node types from `node-types.ts` and are loaded directly into the React Flow state when a user selects one from the workspace new-diagram dialog.
 
 ---
 
@@ -337,14 +335,14 @@ User drags node ──► React Flow fires onNodeDragStop
 
 ## Key Files
 
-| File                                                  | Purpose                                           |
-| ----------------------------------------------------- | ------------------------------------------------- |
-| `client/src/features/workspace/utils/containment.ts`  | Spatial containment math                          |
-| `client/src/features/workspace/utils/nodeRegistry.ts` | Authoritative node types, aliases, and defaults   |
-| `client/src/features/workspace/utils/nodeTypes.ts`    | Node component registry                           |
-| `client/src/features/workspace/utils/templates.ts`    | 4 built-in architecture templates                 |
-| `client/src/lib/canvas-cache.ts`                      | localStorage persistence utilities                |
-| `client/src/hooks/use-canvas.ts`                      | React Query hook + debounced sync + normalization |
-| `server/services/canvas/db/dynamo.ts`                 | DynamoDB diff sync + database operations          |
-| `server/services/canvas/routes/canvasRoutes.ts`       | Canvas API endpoints                              |
-| `server/shared/schema/index.ts`                       | Client/server canvas contract types               |
+| File                                                     | Purpose                                         |
+| -------------------------------------------------------- | ----------------------------------------------- |
+| `client/src/features/canvas/nodes/containment.ts`        | Spatial containment math                        |
+| `client/src/features/canvas/nodes/node-registry.ts`      | Authoritative node types, aliases, and defaults |
+| `client/src/features/canvas/nodes/node-types.ts`         | Node component registry                         |
+| `client/src/features/workspace/utils/templates.ts`       | 4 built-in architecture templates               |
+| `client/src/features/canvas/persistence/canvas-cache.ts` | localStorage persistence utilities              |
+| `client/src/features/canvas/persistence/use-canvas.ts`   | React Query canvas reads and writes             |
+| `server/services/canvas/db/dynamo.ts`                    | DynamoDB client and storage configuration       |
+| `server/services/canvas/routes/canvas-routes.ts`         | Canvas API endpoints                            |
+| `server/shared/schema/index.ts`                          | Client/server canvas contract types             |

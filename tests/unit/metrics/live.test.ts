@@ -2,7 +2,7 @@ import { it, vi, expect } from "vitest";
 import request from "supertest";
 import express from "express";
 import { httpRequestsTotal, aiChatRequestsTotal } from "@server/lib/metrics";
-import { registerMetricsRoutes } from "@services/metrics/routes/metricsRoutes";
+import { registerMetricsRoutes } from "@services/metrics/routes/metrics-routes";
 vi.mock("@server/auth", () => ({
   requireAuth: (
     req: express.Request,

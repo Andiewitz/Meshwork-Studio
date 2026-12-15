@@ -6,7 +6,7 @@
 Meshwork Studio runs as a Node app plus a Go login service. The code is
 organised into domain services (workspace, team, AI, metrics, canvas) so that
 a future split into separate services won't require shared database access.
-The Node modules still share one runtime, registry, and event bus; they are not
+The Node modules still share one runtime and event bus; they are not
 independently deployable services. The
 [service boundary audit and extraction plan](../../plans/SERVICE-BOUNDARY-AUDIT.md)
 records the remaining coupling and proposed implementation order.
@@ -18,15 +18,14 @@ records the remaining coupling and proposed implementation order.
 | Identity, sessions, MFA, OAuth, audit           | Go auth service        | `auth_db`, Redis | [`api/openapi.yaml`](../../server/services/auth/api/openapi.yaml)       |
 | Workspaces and collections                      | Node workspace service | `workspace_db`   | [`server/shared/routes.ts`](../../server/shared/routes.ts)              |
 | Canvas nodes and edges                          | Node canvas service    | DynamoDB         | Canvas routes and [`CANVAS_SCHEMA.md`](./CANVAS_SCHEMA.md)              |
-| Teams, members, sharing roles                   | Node team service      | `team_db`        | Team routes                                                             |
+| Legacy team cleanup and internal metrics        | Node team service      | `team_db`        | Internal routes                                                         |
 | AI conversations and encrypted BYOK credentials | Node AI service        | `ai_db`          | [`JENKOS_AI.md`](../features/JENKOS_AI.md)                              |
 | Application metrics history                     | Node metrics service   | `metrics_db`     | Metrics routes and [operations runbook](../operations/OBSERVABILITY.md) |
 
 The Node process has one connection pool per domain database. A service must
-not import another service's schema or pool. The architecture-boundary test
-checks selected direct imports; it does not yet enforce all relative,
-transitive, or service-root imports. The registry also exposes full foreign
-storage interfaces, which the audit proposes replacing with narrow module APIs.
+not import another service's schema or pool. The boundary checker follows resolved imports, including relative, dynamic and
+transitive contract imports. The composition root is allowed to wire private
+implementations into narrow interfaces.
 AI selects `JENKOS_DATABASE_URL` when set, otherwise `AI_DATABASE_URL`; both
 names currently configure the same logical AI module.
 
@@ -45,17 +44,13 @@ Public browser endpoints use session authentication and CSRF protection for
 state changes. Internal Node-to-Node HTTP calls use `INTERNAL_API_KEY`; Go
 auth-to-Node internal calls use `AUTH_INTERNAL_KEY`.
 
-## Workspace ownership mirror
+## Workspace access
 
-Workspace ownership is written in `workspace_db`. The team service maintains a
-read-through ownership mirror so shared-role checks can run without a
-cross-database import. It refreshes unknown ownership through the internal
-workspace lookup endpoint.
-
-Route guards always accept a direct owner when `workspace.userId` equals the
-authenticated user ID. They use the team resolver for everyone else. This
-prevents an ownership-mirror outage from denying a creator access to their own
-workspace, while never granting an unverified non-owner write access.
+Workspace owns collaborator grants in `workspace_db`. The composition root
+passes its access reader to Workspace, Canvas, Team, and live collaboration.
+Owners are recognized directly from workspace metadata. A collaborator's
+`view` or `edit` grant determines access. Team membership grants no access.
+The team module remains for legacy cleanup and internal metrics.
 
 ## Contract ownership
 
@@ -64,7 +59,7 @@ workspace, while never granting an unverified non-owner write access.
 | Go auth HTTP API                    | `server/services/auth/api/openapi.yaml`                              | A handler, request body, response, or auth rule changes.      |
 | Node workspace/canvas shared routes | `server/shared/routes.ts` and route handlers                         | A typed workspace/canvas endpoint changes.                    |
 | Team, AI, and metrics endpoints     | Their route handlers plus the corresponding feature/operations guide | An endpoint or access rule changes.                           |
-| Canvas node shape                   | `server/shared/canvas.ts` and `nodeRegistry.ts`                      | A persisted node/edge field, alias, or default frame changes. |
+| Canvas node shape                   | `server/shared/canvas.ts` and `node-registry.ts`                     | A persisted node/edge field, alias, or default frame changes. |
 
 Use `401` only for an absent or invalid session. Use `403` for an authenticated
 user who lacks permission. Canvas clients must also handle `409` revision/copy

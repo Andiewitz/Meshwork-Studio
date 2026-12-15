@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import request from "supertest";
 import express from "express";
-import { requestIdMiddleware } from "@server/middleware/requestId";
+import { requestIdMiddleware } from "@server/middleware/request-id";
 import { InternalCallError } from "@server/lib/internal";
 
 const { searchAudit } = vi.hoisted(() => ({ searchAudit: vi.fn() }));
@@ -35,7 +35,7 @@ vi.mock("../../../server/auth", async () => {
 
 async function buildApp(isAdmin: boolean | undefined) {
   const { registerMetricsRoutes } =
-    await import("@services/metrics/routes/metricsRoutes");
+    await import("@services/metrics/routes/metrics-routes");
   const app = express();
   app.set("testAdmin", isAdmin);
   app.use(requestIdMiddleware);

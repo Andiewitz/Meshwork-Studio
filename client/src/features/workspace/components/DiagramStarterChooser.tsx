@@ -1,5 +1,5 @@
 import React from "react";
-import type { DiagramStarter } from "../utils/diagramStarters";
+import type { DiagramStarter } from "../utils/diagram-starters";
 
 const choices: { id: DiagramStarter; label: string; description: string }[] = [
   {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { startMetricsServer } from "@server/lib/metricsServer";
+import { startMetricsServer } from "@server/lib/metrics-server";
 
 describe("metrics lockdown (no public route, no token, loopback only)", () => {
   it("serves Prometheus text on loopback with no credentials", async () => {

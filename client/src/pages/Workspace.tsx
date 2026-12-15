@@ -1,284 +1,140 @@
-import "@/workspace-theme.css";
+import { matchWorkspaceShortcut } from "@/features/canvas/shortcuts/shortcuts";
+import { expandNodeSubtreeIds } from "@/features/canvas/nodes/containment";
 import { useTheme } from "@/components/ThemeProvider";
+import { DefaultLoading } from "@/components/loading-states";
+import { ActionSearchBar } from "@/components/ui/action-searchbar";
+import { ErrorState } from "@/components/ui/error-state";
+import "@/workspace-theme.css";
+import {
+  ConnectionMode,
+  Controls,
+  MiniMap,
+  ReactFlow,
+  ReactFlowProvider,
+  SelectionMode,
+  applyEdgeChanges,
+  applyNodeChanges,
+  useReactFlow,
+  useViewport,
+  type Edge,
+  type EdgeChange,
+  type Node,
+  type NodeChange,
+} from "@xyflow/react";
+import { AnimatePresence, motion } from "framer-motion";
 import React, {
   useCallback,
   useEffect,
-  useState,
-  useRef,
   useMemo,
+  useRef,
+  useState,
 } from "react";
 import { Helmet } from "react-helmet-async";
-import { nanoid } from "nanoid";
-import { motion, AnimatePresence } from "framer-motion";
-import { DefaultLoading } from "@/components/loading-states";
-import { ErrorState } from "@/components/ui/error-state";
-import { ActionSearchBar } from "@/components/ui/action-searchbar";
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@/components/ui/resizable";
-import {
-  ReactFlow,
-  MiniMap,
-  Controls,
-  useNodesState,
-  useEdgesState,
-  type Node,
-  type Edge,
-  type Connection,
-  type NodeChange,
-  type EdgeChange,
-  Panel,
-  useReactFlow,
-  ConnectionMode,
-  SelectionMode,
-  ReactFlowProvider,
-  useViewport,
-  applyNodeChanges,
-  applyEdgeChanges,
-} from "@xyflow/react";
 
-import "@xyflow/react/dist/style.css";
-import { useWorkspaceActions } from "@/hooks/use-workspace-actions";
+import { DeleteProjectDialog } from "@/features/projects/components/DeleteProjectDialog";
+import { edgeTypes } from "@/features/canvas/edges/SketchEdge";
+import { canvasChangeMessages } from "@/features/workspace/utils/canvas-change-messages";
+import { nodeForRendering } from "@/features/canvas/nodes/unknown-node";
+import { useAuth } from "@/hooks/use-auth";
+import { useCanvas } from "@/features/canvas/persistence/use-canvas";
+import { useToast } from "@/hooks/use-toast";
+import { useWorkspaceActions } from "@/features/projects/actions/use-workspace-actions";
 import {
-  useCanvas,
-  saveCanvasToLocalCache,
-  getCanvasFromLocalCache,
-  clearCanvasLocalCache,
-} from "@/hooks/use-canvas";
-import { planCanvasSave } from "@/lib/canvas-delta";
-import { canvasChangeMessages } from "@/features/workspace/utils/canvasChangeMessages";
-import {
-  mapNodeType,
-  nodeForRendering,
-} from "@/features/workspace/utils/unknownNode";
-import { edgeTypes } from "@/features/workspace/edges/SketchEdge";
+  useWorkspace,
+  useWorkspaceRole,
+} from "@/features/projects/api/use-workspaces";
+import { formatUserErrorMessage } from "@/lib/error-utils";
 import { boardLod } from "@/lib/sketch/lod";
 import {
   handleSketchinessStorage,
   useSketchiness,
-} from "@/lib/sketch/sketchSettings";
-import { useWorkspace, useWorkspaceRole } from "@/hooks/use-workspaces";
+} from "@/lib/sketch/sketch-settings";
 import {
-  canDelete as canDeleteWorkspace,
-  canEdit as canEditWorkspace,
-  canManage as canManageWorkspace,
-  isOwner,
-} from "@shared/permissions";
-import { useParams, Link, useLocation } from "wouter";
-import {
-  ArrowDownTrayIcon as Download,
-  DocumentCheckIcon as Save,
-  PlayIcon as Play,
-  ChevronLeftIcon as ChevronLeft,
-  Squares2X2Icon as LayersIcon,
-  CursorArrowRaysIcon as MousePointer2,
-  StopIcon as Square,
-  HashtagIcon as Type,
-  PencilIcon as Pencil,
-  ShareIcon as Share2,
-  Cog6ToothIcon as Settings,
-  QuestionMarkCircleIcon as HelpCircle,
-  ServerIcon as Server,
-  CircleStackIcon as Database,
-  CpuChipIcon as Cpu,
-  GlobeAltIcon as Globe,
-  ChatBubbleLeftRightIcon as MessageSquare,
-  CircleStackIcon as HardDrive,
-  BoltIcon as Zap,
-  PlusIcon as Plus,
-  CubeIcon as Box,
-  TrashIcon as Trash2,
+  ArrowsRightLeftIcon as AlignHorizontalJustifyCenter,
+  ArrowsUpDownIcon as AlignVerticalJustifyCenter,
+  MinusIcon as Circle,
   DocumentDuplicateIcon as Copy,
   PencilSquareIcon as Edit2,
   Squares2X2Icon as Grid,
-  ComputerDesktopIcon as Monitor,
-  CloudIcon as Cloud,
-  CodeBracketIcon as GitBranch,
-  ShieldCheckIcon as Shield,
-  LockClosedIcon as Lock,
-  KeyIcon as Key,
-  ChartBarIcon as Activity,
-  ChartBarIcon as BarChart3,
-  ChartPieIcon as PieChart,
-  CreditCardIcon as CreditCard,
-  ChatBubbleLeftIcon as MessageCircle,
-  ShoppingCartIcon as ShoppingCart,
-  PlayCircleIcon as PlayCircle,
-  CommandLineIcon as Terminal,
-  Squares2X2Icon as Layers,
-  Squares2X2Icon as Layout,
-  BriefcaseIcon as Briefcase,
-  MagnifyingGlassIcon as Search,
-  UserIcon,
-  ArrowsPointingOutIcon as Maximize,
-  ChevronDownIcon as ChevronDown,
-  ChevronRightIcon as ChevronRight,
-  MinusIcon as Minus,
-  MinusIcon as Circle,
-  ArrowsUpDownIcon as AlignVerticalJustifyCenter,
-  ArrowsRightLeftIcon as AlignHorizontalJustifyCenter,
-  ArrowPathIcon as RotateCw,
-  SparklesIcon as Spline,
-  ArrowUpRightIcon as ArrowUpRight,
-  MapPinIcon as Milestone,
-  ArrowRightIcon as ArrowRight,
-  CheckCircleIcon as CheckCircle2,
-  CloudArrowUpIcon as CloudUpload,
-  ExclamationTriangleIcon as AlertCircle,
-  CubeIcon as Package,
-  Bars3Icon as GripVertical,
-  HandRaisedIcon as Hand,
-  ArrowUturnLeftIcon as Undo2,
-  ArrowUturnRightIcon as Redo2,
-  Bars3Icon as Menu,
-  ArrowRightStartOnRectangleIcon as LogOut,
-  ShieldCheckIcon,
-  EyeIcon as Eye,
-  PencilIcon as Pen,
-  SparklesIcon as Crown,
-  UserGroupIcon as Users,
-  ChevronUpIcon as ChevronUp,
-  PhotoIcon as Image,
-  ArrowDownTrayIcon as FileDown,
-  ArrowUpTrayIcon as FileUp,
-  DocumentTextIcon as FileJson,
-  LinkIcon as Link2,
-  ArrowsPointingOutIcon as Maximize2,
-  ArrowsPointingInIcon as Minimize2,
-  CommandLineIcon as Keyboard,
-  ViewColumnsIcon as PanelLeftOpen,
-  ShieldCheckIcon as ShieldCheck,
+  TrashIcon as Trash2,
+  HashtagIcon as Type,
 } from "@heroicons/react/24/outline";
-import { useToast } from "@/hooks/use-toast";
-import { formatUserErrorMessage } from "@/lib/error-utils";
-import { useAuth } from "@/hooks/use-auth";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  canDelete as canDeleteWorkspace,
+  canEdit as canEditWorkspace,
+} from "@shared/permissions";
+import "@xyflow/react/dist/style.css";
+import { useParams } from "wouter";
 
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  SparklesIcon as Sparkles,
-  TagIcon as LucideTag,
-  XMarkIcon as X,
-} from "@heroicons/react/24/outline";
-import { SystemNode, nodeBrands } from "@/components/canvas/nodes/SystemNode";
-import {
-  prepareLegacyNodeForEdit,
-  legacyFallbackBrand,
-} from "@/components/canvas/nodes/legacyNodeAppearance";
-import {
-  createConnections,
-  type ConnectionPreset,
-} from "@/features/workspace/utils/connectionStyles";
-import { nodeAccessibleLabel } from "@/components/canvas/nodes/nodePresentation";
+import { nodeAccessibleLabel } from "@/features/canvas/nodes/node-presentation";
+import { type ConnectionPreset } from "@/features/workspace/utils/connection-styles";
 
-import {
-  nodeTypes,
-  nodeTypesList,
-  searchNodeCatalog,
-  trackNodeUsage,
-  EXPANDABLE_TYPES,
-  NODE_DESCRIPTIONS,
-} from "@/features/workspace/utils/nodeTypes";
-import {
-  registerEnterNodeHandler,
-  unregisterEnterNodeHandler,
-} from "@/features/workspace/utils/canvasEvents";
-import {
-  CONTAINER_TYPES,
-  NODE_SIZES,
-  VALID_TYPES,
-} from "@/features/workspace/utils/nodeRegistry";
-import {
-  getNodeDimensions,
-  normalizeNodeDimensions,
-  withNodeDimensions,
-} from "@/features/workspace/utils/nodeGeometry";
-import { generateTemplate } from "@/features/workspace/utils/templates";
-import { PropertiesSidebar } from "@/features/workspace/components/PropertiesSidebar";
-import { WorkspaceHeader } from "@/features/workspace/components/WorkspaceHeader";
-import { CanvasNavigation } from "@/features/workspace/components/CanvasNavigation";
+import { CollaboratorCursors } from "@/components/canvas/CollaboratorCursors";
 import {
   CanvasLayoutDialog,
   layoutFingerprint,
 } from "@/features/workspace/components/CanvasLayoutDialog";
-import { WorkspaceLeftSidebar } from "@/features/workspace/components/WorkspaceLeftSidebar";
+import { CanvasNavigation } from "@/features/workspace/components/CanvasNavigation";
 import { CanvasRecoveryNotice } from "@/features/workspace/components/CanvasRecoveryNotice";
 import { ConnectionReviewDialog } from "@/features/workspace/components/ConnectionReviewDialog";
 import { DiagramStarterChooser } from "@/features/workspace/components/DiagramStarterChooser";
-import {
-  canApplyDiagramStarter,
-  createDiagramStarter,
-  DIAGRAM_CONTEXTS,
-  STARTER_RECOMMENDATIONS,
-  type DiagramContext,
-  type DiagramStarter,
-} from "@/features/workspace/utils/diagramStarters";
+import { WorkspaceHeader } from "@/features/workspace/components/WorkspaceHeader";
+import { WorkspaceChatOverlay } from "@/features/workspace/components/WorkspaceChatOverlay";
+import { WorkspacePropertiesPane } from "@/features/workspace/components/WorkspacePropertiesPane";
+import { WorkspaceSettingsDialog } from "@/features/workspace/components/WorkspaceSettingsDialog";
 import { WorkspaceToolbar } from "@/features/workspace/components/WorkspaceToolbar";
+import {
+  registerEnterNodeHandler,
+  unregisterEnterNodeHandler,
+} from "@/features/workspace/utils/canvas-events";
 import {
   calculateContainment,
   calculateGlobalPosition,
-  duplicateCanvasSubtrees,
-  expandNodeSubtreeIds,
-  orderNodesByHierarchy,
-} from "@/features/workspace/utils/containment";
-import { usePresence } from "@/hooks/use-presence";
+} from "@/features/canvas/nodes/containment";
 import {
-  CollaboratorCursors,
-  PresenceIndicator,
-} from "@/components/canvas/CollaboratorCursors";
+  DIAGRAM_CONTEXTS,
+  STARTER_RECOMMENDATIONS,
+  canApplyDiagramStarter,
+  createDiagramStarter,
+  type DiagramContext,
+  type DiagramStarter,
+} from "@/features/workspace/utils/diagram-starters";
+import {
+  getNodeDimensions,
+  normalizeNodeDimensions,
+  withNodeDimensions,
+} from "@/features/canvas/nodes/node-geometry";
+import {
+  nodeTypes,
+  nodeTypesList,
+  searchNodeCatalog,
+} from "@/features/canvas/nodes/node-types";
+import { generateTemplate } from "@/features/workspace/utils/templates";
+import { useCanvasEdgeEdits } from "@/features/canvas/editing/use-canvas-edge-edits";
+import { useCanvasExport } from "@/features/canvas/editing/use-canvas-export";
 import {
   useCanvasHistory,
   type CanvasSnapshot,
-} from "@/hooks/use-canvas-history";
+} from "@/features/canvas/editing/use-canvas-history";
+import { useCanvasNodeEdits } from "@/features/canvas/editing/use-canvas-node-edits";
+import { useCanvasPersistence } from "@/features/canvas/persistence/use-canvas-persistence";
 import {
   useCanvasSaveState,
   type CanvasSaveState,
-} from "@/hooks/use-canvas-save-state";
-import { useCanvasPersistence } from "@/hooks/use-canvas-persistence";
+} from "@/features/canvas/persistence/use-canvas-save-state";
 import { useDiagramStarter } from "@/hooks/use-diagram-starter";
-import { useNestedCanvas } from "@/hooks/use-nested-canvas";
-import { useCanvasNodeEdits } from "@/hooks/use-canvas-node-edits";
-import { useCanvasEdgeEdits } from "@/hooks/use-canvas-edge-edits";
-import { WorkspaceSettingsDialog } from "@/features/workspace/components/WorkspaceSettingsDialog";
-import { WorkspacePropertiesPane } from "@/features/workspace/components/WorkspacePropertiesPane";
-import { useCanvasExport } from "@/hooks/use-canvas-export";
-import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
+import { useNestedCanvas } from "@/features/canvas/navigation/use-nested-canvas";
+import { usePresence } from "@/hooks/use-presence";
 import { useWorkspacePanels } from "@/hooks/use-workspace-panels";
 import { useWorkspaceSettingsForm } from "@/hooks/use-workspace-settings-form";
+import { useWorkspaceShortcuts } from "@/features/canvas/shortcuts/use-workspace-shortcuts";
 
 import {
-  EDGE_TYPES,
-  EDGE_TYPE_LABELS,
-  EDGE_STYLES,
-  BG_VARIANTS,
-  BG_VARIANT_LABELS,
-  GRID_SIZE_MIN,
-  GRID_SIZE_MAX,
-  type EdgeType,
-  type EdgeStyle,
   type BgVariant,
-  toBackgroundVariant,
-} from "@/features/workspace/utils/canvasSettings";
-import {
-  materializeRootCanvas,
-  recoveryCanvasSnapshot,
-} from "@/features/workspace/utils/nestedCanvas";
+  type EdgeStyle,
+  type EdgeType,
+} from "@/features/workspace/utils/canvas-settings";
+import { materializeRootCanvas } from "@/features/workspace/utils/nested-canvas";
 
 function WorkspaceView() {
   const { id } = useParams<{ id?: string }>();
@@ -293,8 +149,7 @@ function WorkspaceView() {
   const {
     data: canvasData,
     isLoading: isCanvasLoading,
-    sync,
-    isSyncing,
+    syncAsync,
     isError: isCanvasError,
     error: canvasError,
     refetch: refetchCanvas,
@@ -324,6 +179,7 @@ function WorkspaceView() {
   const {
     handleDuplicate,
     handleDeleteWorkspace,
+    deletion,
     handleRename,
     updateWorkspace,
   } = useWorkspaceActions({ workspaceId, title: workspace?.title });
@@ -358,8 +214,6 @@ function WorkspaceView() {
   } = useDiagramStarter(workspaceId, user?.id);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
-  const [isSimulating, setIsSimulating] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
   const [snapToGrid, setSnapToGrid] = useState(true);
   const { searchOpen, setSearchOpen } = useWorkspaceShortcuts();
   const {
@@ -369,20 +223,12 @@ function WorkspaceView() {
     setIsSettingsOpen,
     isConnectionReviewOpen,
     setIsConnectionReviewOpen,
-    activeTab,
-    setActiveTab,
     isSidebarOpen,
     setIsSidebarOpen,
     isChatExpanded,
     setIsChatExpanded,
     isChatCollapsed,
     setIsChatCollapsed,
-    sidebarTab,
-    setSidebarTab,
-    sidebarCollapsed,
-    setSidebarCollapsed,
-    activeView,
-    setActiveView,
     collapsedChatRef,
   } = useWorkspacePanels(workspaceId);
 
@@ -447,7 +293,6 @@ function WorkspaceView() {
   } = useWorkspaceRole(workspaceId);
   const userRole = roleData?.role || "none";
   const canEdit = canEditWorkspace(userRole);
-  const canManage = canManageWorkspace(userRole);
   const canDelete = canDeleteWorkspace(userRole);
 
   // ── Export / Import handlers ──
@@ -491,23 +336,10 @@ function WorkspaceView() {
   });
   const {
     saveStatus,
-    setSaveStatus,
     draftConflict,
-    setDraftConflict,
     draftConflictRef,
-    pendingConnectionGapRef,
-    draftBaseRevisionRef,
     lastLoadedId,
-    cancelPendingSaveRef,
-    pendingSinceRef,
-    saveGenerationRef,
-    canvasRevisionRef,
-    lastSyncedCanvasRef,
     isInitialLoad,
-    hydrationSerialRef,
-    hydrationEpoch,
-    setHydrationEpoch,
-    reportCanvasSaveFailure,
   } = canvasSaveState;
 
   const handleRemoteNodeMove = useCallback(
@@ -569,7 +401,6 @@ function WorkspaceView() {
 
   const {
     collaborators,
-    isConnected: isPresenceConnected,
     sendCursor,
     sendNodeMove: sendLiveNodeMove,
     sendNodesChange: sendLiveNodesChange,
@@ -588,48 +419,12 @@ function WorkspaceView() {
         variant: "destructive",
       });
     },
-    () => {
-      if (lastLoadedId.current !== workspaceId) {
-        pendingConnectionGapRef.current = true;
-        return;
-      }
-      if (draftConflictRef.current) return;
-      draftConflictRef.current = true;
-      const previousDraft = getCanvasFromLocalCache(workspaceId);
-      draftBaseRevisionRef.current =
-        canvasTransition !== "idle" && previousDraft
-          ? previousDraft.baseRevision
-          : canvasRevisionRef.current;
-      setDraftConflict(true);
-      cancelPendingSaveRef.current?.();
-      cancelPendingSaveRef.current = null;
-      pendingSinceRef.current = null;
-      const draft = recoveryCanvasSnapshot(
+    () =>
+      canvasSaveState.markConnectionGap(
         canvasStack,
         { nodes, edges },
         canvasTransition,
-        previousDraft ?? lastSyncedCanvasRef.current,
-      );
-      const cached =
-        draft !== null &&
-        saveCanvasToLocalCache(
-          workspaceId,
-          draft.nodes,
-          draft.edges,
-          ++saveGenerationRef.current,
-          draftBaseRevisionRef.current,
-          true,
-          cacheOwner,
-        );
-      setSaveStatus(cached ? "offline_saved" : "unsaved");
-      if (!cached) {
-        toast({
-          title: "Could not save a local draft",
-          description: "Export a copy before leaving or reloading this page.",
-          variant: "destructive",
-        });
-      }
-    },
+      ),
   );
   const sendNodeMove = useCallback(
     (id: string, x: number, y: number, parentId?: string | null) => {
@@ -716,6 +511,8 @@ function WorkspaceView() {
     setViewport,
     fitView,
   });
+  const canvasTransitionRef = useRef(canvasTransition);
+  canvasTransitionRef.current = canvasTransition;
 
   useEffect(() => {
     const updateMousePosition = (ev: PointerEvent) => {
@@ -820,34 +617,6 @@ function WorkspaceView() {
     redoFrom,
   ]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-          target.closest("input, textarea, select, [contenteditable='true']"))
-      )
-        return;
-      if (!canEdit || draftConflictRef.current || canvasTransition !== "idle")
-        return;
-      if (e.ctrlKey || e.metaKey) {
-        if (e.key.toLowerCase() === "z" && !e.shiftKey) {
-          e.preventDefault();
-          undo();
-        } else if (
-          e.key.toLowerCase() === "y" ||
-          (e.key.toLowerCase() === "z" && e.shiftKey)
-        ) {
-          e.preventDefault();
-          redo();
-        }
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [undo, redo, canEdit, canvasTransition]);
-
   const [menu, setMenu] = useState<{
     id: string;
     top: number;
@@ -875,15 +644,14 @@ function WorkspaceView() {
       selectedNodeId,
       setSelectedNodeId,
       setSelectedEdgeId,
-      setActiveTab,
     },
     takeSnapshot,
     broadcastSnapshotChange,
   });
 
-  useCanvasPersistence({
+  const { saveNow: handleSave } = useCanvasPersistence({
     state: canvasSaveState,
-    server: { data: canvasData, sync },
+    server: { data: canvasData, syncAsync },
     graph: { nodes, edges, setNodes, setEdges },
     nested: {
       stack: canvasStack,
@@ -941,104 +709,6 @@ function WorkspaceView() {
     },
     [drawingMode, screenToFlowPosition, addNode],
   );
-
-  const handleSave = () => {
-    if (isInitialLoad.current || lastLoadedId.current !== workspaceId) {
-      toast({
-        title: "Canvas is still loading",
-        description: "Wait for the project to finish loading before saving.",
-      });
-      return;
-    }
-    if (draftConflictRef.current) {
-      toast({
-        title: "Local draft needs review",
-        description: "Export your draft before loading the server version.",
-        variant: "destructive",
-      });
-      return;
-    }
-    if (canvasTransition !== "idle") {
-      toast({
-        title: "Canvas is still changing views",
-        description: "Wait for the canvas transition to finish before saving.",
-      });
-      return;
-    }
-    cancelPendingSaveRef.current?.();
-    cancelPendingSaveRef.current = null;
-    pendingSinceRef.current = null;
-    const persistedCanvas = materializeRootCanvas(canvasStack, {
-      nodes,
-      edges,
-    });
-    const cacheGeneration = ++saveGenerationRef.current;
-    const cached = saveCanvasToLocalCache(
-      workspaceId,
-      persistedCanvas.nodes,
-      persistedCanvas.edges,
-      cacheGeneration,
-      canvasRevisionRef.current,
-      false,
-      cacheOwner,
-    );
-    const baseline = lastSyncedCanvasRef.current;
-    const plan = baseline
-      ? planCanvasSave(
-          persistedCanvas.nodes,
-          persistedCanvas.edges,
-          baseline.nodes,
-          baseline.edges,
-        )
-      : ({ kind: "full" } as const);
-    if (plan.kind === "none") {
-      clearCanvasLocalCache(workspaceId, cacheGeneration, cacheOwner);
-      setSaveStatus("saved");
-      return;
-    }
-    setSaveStatus("saving");
-    sync(
-      {
-        nodes: persistedCanvas.nodes,
-        edges: persistedCanvas.edges,
-        baseRevision: canvasRevisionRef.current,
-        cacheGeneration,
-        cacheOwner,
-        ...(plan.kind === "delta" ? { changes: plan.changes } : {}),
-      },
-      {
-        onSuccess: ({ revision }) => {
-          if (
-            activeWorkspaceIdRef.current !== workspaceId ||
-            lastLoadedId.current !== workspaceId
-          )
-            return;
-          if (revision >= canvasRevisionRef.current) {
-            canvasRevisionRef.current = revision;
-            lastSyncedCanvasRef.current = {
-              nodes: persistedCanvas.nodes,
-              edges: persistedCanvas.edges,
-            };
-          }
-          if (cacheGeneration !== saveGenerationRef.current) return;
-          setSaveStatus("saved");
-          toast({
-            title: "Project changes saved",
-            description:
-              "Your architecture has been successfully synchronized.",
-          });
-        },
-        onError: (err: Error) => {
-          reportCanvasSaveFailure(
-            err,
-            persistedCanvas,
-            cacheGeneration,
-            cached,
-          );
-        },
-      },
-    );
-  };
 
   const onNodeContextMenu = useCallback(
     (event: React.MouseEvent, node: Node) => {
@@ -1196,67 +866,102 @@ function WorkspaceView() {
   );
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (document.activeElement?.closest('[role="dialog"]')) return;
-      const isEditing =
-        document.activeElement?.tagName === "INPUT" ||
-        document.activeElement?.tagName === "TEXTAREA";
-
-      // Escape — exit nested canvas or deselect
-      if (e.key === "Escape") {
-        if (isEditing) return;
-        if (canvasStack.length > 0) {
-          exitToLevel(canvasStack.length - 1);
-          return;
-        }
-        setSelectedNodeId(null);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const command = matchWorkspaceShortcut(event);
+      if (!command) return;
+      if (command === "search") {
+        event.preventDefault();
+        setSearchOpen((value) => !value);
         return;
       }
-
-      if (e.key === "Delete" || e.key === "Backspace") {
-        if (isEditing) return;
-        if (selectedNodeId) {
-          deleteNode(selectedNodeId);
-        } else if (selectedEdgeId) {
-          deleteEdge(selectedEdgeId);
+      if (command === "escape") {
+        if (canvasStack.length) exitToLevel(canvasStack.length - 1);
+        else {
+          setSelectedNodeId(null);
+          setSelectedEdgeId(null);
         }
+        return;
       }
-      if (e.ctrlKey || e.metaKey) {
-        if (e.key === "s") {
-          e.preventDefault();
-          if (!isSyncing) {
-            handleSave();
-          }
-        } else if (e.key === "=" || e.key === "+") {
-          e.preventDefault();
-          zoomIn();
-        } else if (e.key === "-") {
-          e.preventDefault();
-          zoomOut();
-        } else if (e.key === "0") {
-          e.preventDefault();
-          fitView({ duration: 400 });
-        } else if (e.key === "d" && selectedNodeId) {
-          e.preventDefault();
-          duplicateNode(selectedNodeId);
-        }
+      if (command === "fit") {
+        event.preventDefault();
+        void fitView({ duration: 400 });
+        return;
+      }
+      if (command === "zoomIn") {
+        event.preventDefault();
+        void zoomIn();
+        return;
+      }
+      if (command === "zoomOut") {
+        event.preventDefault();
+        void zoomOut();
+        return;
+      }
+      if (!canEdit || draftConflictRef.current || canvasTransition !== "idle")
+        return;
+      if (command === "undo") {
+        event.preventDefault();
+        undo();
+        return;
+      }
+      if (command === "redo") {
+        event.preventDefault();
+        redo();
+        return;
+      }
+      if (command === "save") {
+        event.preventDefault();
+        handleSave();
+        return;
+      }
+      if (command === "duplicate" && selectedNodeId) {
+        event.preventDefault();
+        duplicateNode(selectedNodeId);
+        return;
+      }
+      if (command === "delete") {
+        const current = { nodes: getNodes(), edges: getEdges() };
+        const ids = current.nodes
+          .filter((node) => node.selected || node.id === selectedNodeId)
+          .map((node) => node.id);
+        const removed = expandNodeSubtreeIds(current.nodes, ids);
+        const next = {
+          nodes: current.nodes.filter((node) => !removed.has(node.id)),
+          edges: current.edges.filter(
+            (edge) =>
+              !edge.selected &&
+              edge.id !== selectedEdgeId &&
+              !removed.has(edge.source) &&
+              !removed.has(edge.target),
+          ),
+        };
+        if (
+          next.nodes.length === current.nodes.length &&
+          next.edges.length === current.edges.length
+        )
+          return;
+        event.preventDefault();
+        takeSnapshot(current);
+        setNodes(next.nodes);
+        setEdges(next.edges);
+        setSelectedNodeId(null);
+        setSelectedEdgeId(null);
+        broadcastSnapshotChange(current, next);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedNodeId, deleteNode, isSyncing, nodes, edges]);
+  });
 
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
     setSelectedNodeId(node.id);
     setSelectedEdgeId(null);
-    setActiveTab("properties");
   }, []);
 
   const onNodeDoubleClick = useCallback((_: React.MouseEvent, node: Node) => {
     // Double-click always opens properties for inline editing
     setSelectedNodeId(node.id);
     setSelectedEdgeId(null);
-    setActiveTab("properties");
     setTimeout(() => {
       const input = document.querySelector('[data-property-input="true"]');
       if (input instanceof HTMLElement) {
@@ -1290,7 +995,6 @@ function WorkspaceView() {
     );
     setSelectedEdgeId(edge.id);
     setSelectedNodeId(null);
-    setActiveTab("properties");
   }, []);
   const onEdgeClick = useCallback(
     (_: React.MouseEvent, edge: Edge) => selectEdge(edge),
@@ -1441,11 +1145,8 @@ function WorkspaceView() {
         user={user}
         userRole={userRole}
         canEdit={canEdit}
-        canManage={canManage}
         canDelete={canDelete}
         saveStatus={saveStatus}
-        isSimulating={isSimulating}
-        setIsSimulating={setIsSimulating}
         undo={undo}
         redo={redo}
         isSidebarOpen={isSidebarOpen}
@@ -1466,20 +1167,8 @@ function WorkspaceView() {
         setSnapToGrid={setSnapToGrid}
         gridSize={gridSize}
         setGridSize={setGridSize}
-        hasArrow={hasArrow}
-        setHasArrow={setHasArrow}
-        edgeType={edgeType}
-        setEdgeType={setEdgeType}
-        edgeStyle={edgeStyle}
-        setEdgeStyle={setEdgeStyle}
         bgVariant={bgVariant}
         setBgVariant={setBgVariant}
-        canvasStack={canvasStack}
-        exitToLevel={exitToLevel}
-        nodesCount={nodes.length}
-        edgesCount={edges.length}
-        activeView={activeView}
-        setActiveView={setActiveView}
       />
 
       {/* Main workspace */}
@@ -1497,60 +1186,25 @@ function WorkspaceView() {
             data-lod={boardDetail}
             style={{ cursor: drawingMode === "pan" ? "grab" : undefined }}
           >
-            <div
-              id="workspace-ai-chat"
-              aria-hidden={!isSidebarOpen || !canEdit}
-              className={`workspace-chat-overlay absolute left-0 z-50 max-w-[calc(100%-16px)] transition-[width] duration-200 ease-out motion-reduce:transition-none ${isChatCollapsed ? "top-[56px]" : "top-[56px] bottom-0"} ${isSidebarOpen && canEdit ? "" : "hidden"}`}
-              style={{
-                width: isChatCollapsed ? 160 : isChatExpanded ? 720 : 395,
-              }}
-            >
-              {isChatCollapsed && (
-                <button
-                  ref={collapsedChatRef}
-                  type="button"
-                  className="assistant-minimized"
-                  aria-label="Open AI chat"
-                  onClick={() => {
-                    setIsChatCollapsed(false);
-                    requestAnimationFrame(() =>
-                      document
-                        .querySelector<HTMLTextAreaElement>(
-                          '#workspace-ai-chat textarea[aria-label="Message Jenkos"]',
-                        )
-                        ?.focus(),
-                    );
-                  }}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="assistant-minimized-dot"
-                  />
-                  Jenkos{" "}
-                  <span className="assistant-minimized-action">Open</span>
-                </button>
-              )}
-              <div className={isChatCollapsed ? "hidden" : "h-full"}>
-                <WorkspaceLeftSidebar
-                  isOpen={isSidebarOpen && canEdit && !isChatCollapsed}
-                  onClose={() => setIsSidebarOpen(false)}
-                  onCollapse={() => setIsChatCollapsed(true)}
-                  expanded={isChatExpanded}
-                  onToggleExpand={() =>
-                    setIsChatExpanded((expanded) => !expanded)
-                  }
-                  workspaceId={workspaceId}
-                  planDisabled={!canEdit || draftConflict}
-                  onBeforePlanApply={takeSnapshot}
-                  onPlanApplied={(result, oldNodes, oldEdges) =>
-                    broadcastSnapshotChange(
-                      { nodes: oldNodes, edges: oldEdges },
-                      result,
-                    )
-                  }
-                />
-              </div>
-            </div>
+            <WorkspaceChatOverlay
+              visible={isSidebarOpen && canEdit}
+              collapsed={isChatCollapsed}
+              expanded={isChatExpanded}
+              collapsedRef={collapsedChatRef}
+              onClose={() => setIsSidebarOpen(false)}
+              onCollapse={() => setIsChatCollapsed(true)}
+              onExpand={() => setIsChatCollapsed(false)}
+              onToggleWidth={() => setIsChatExpanded((expanded) => !expanded)}
+              workspaceId={workspaceId}
+              planDisabled={!canEdit || draftConflict}
+              onBeforePlanApply={takeSnapshot}
+              onPlanApplied={(result, oldNodes, oldEdges) =>
+                broadcastSnapshotChange(
+                  { nodes: oldNodes, edges: oldEdges },
+                  result,
+                )
+              }
+            />
             {roleError && (
               <div
                 role="alert"
@@ -1581,30 +1235,12 @@ function WorkspaceView() {
                     "local-draft",
                   );
                 }}
-                onLoadSaved={async () => {
-                  const generation = saveGenerationRef.current;
-                  const cache = getCanvasFromLocalCache(workspaceId);
-                  const result = await refetchCanvas();
-                  if (result.isError || !result.data)
-                    return "Could not reach the saved version. Your draft is still here; try again when connected.";
-                  if (
-                    activeWorkspaceIdRef.current !== workspaceId ||
-                    generation !== saveGenerationRef.current ||
-                    canvasTransition !== "idle"
+                onLoadSaved={() =>
+                  canvasSaveState.loadSavedCanvas(
+                    refetchCanvas,
+                    () => canvasTransitionRef.current === "idle",
                   )
-                    return "The draft changed while checking. Review it and try again.";
-                  if (
-                    cache &&
-                    !clearCanvasLocalCache(
-                      workspaceId,
-                      cache.generation,
-                      cacheOwner,
-                    )
-                  )
-                    return "The draft changed in another editor. Export it and close the other editor before reloading.";
-                  window.location.reload();
-                  return null;
-                }}
+                }
               />
             )}
             {/* ── Canvas transition overlay ── */}
@@ -1688,6 +1324,8 @@ function WorkspaceView() {
               onSelectionContextMenu={onSelectionContextMenu}
               onEdgeContextMenu={onEdgeContextMenu}
               onPaneContextMenu={onPaneContextMenu}
+              onPointerMove={handlePaneMouseMove}
+              deleteKeyCode={null}
               onNodesDelete={() => takeSnapshot()}
               onEdgesDelete={() => takeSnapshot()}
               onPaneClick={onPaneClick}
@@ -1778,7 +1416,6 @@ function WorkspaceView() {
                             <button
                               onClick={() => {
                                 setSelectedNodeId(menu.id);
-                                setActiveTab("properties");
                               }}
                               className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[12px] transition-colors ws-hover-surface ws-ink ws-hover-ink"
                             >
@@ -2122,7 +1759,7 @@ function WorkspaceView() {
                 preset={connectionPreset}
                 setPreset={setConnectionPreset}
                 dark={workspaceTheme === "dark"}
-                canEdit={canEdit}
+                canEdit={canEdit && starterReadyWorkspaceId === workspaceId}
                 onUpdateSelected={updateSelectedConnections}
                 fitView={fitView}
                 onAddNote={() => {
@@ -2230,6 +1867,7 @@ function WorkspaceView() {
             void fitView({ nodes: endpoints, duration: 300, padding: 0.4 });
         }}
       />
+      <DeleteProjectDialog deletion={deletion} />
       <WorkspaceSettingsDialog
         open={isSettingsOpen}
         onOpenChange={setIsSettingsOpen}

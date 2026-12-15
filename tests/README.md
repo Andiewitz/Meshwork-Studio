@@ -16,7 +16,8 @@ Commands:
 - `npm run test:unit`
 - `npm run test:integration`
 - `npm run test:system` — requires DynamoDB Local on `127.0.0.1:8000`.
-- `npm run test:run` — the fast unit and integration suite.
+- `npm run test:fast` — client, unit, and integration tests.
+- `npm run test:run` — the unit and integration suite.
 - `npm run test:e2e` — browser tests.
 
 Do not put live vendor API checks in Vitest. They are non-deterministic, can

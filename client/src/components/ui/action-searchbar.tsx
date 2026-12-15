@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useLocation } from "wouter";
-import { useWorkspaces } from "@/hooks/use-workspaces";
+import { useWorkspaces } from "@/features/projects/api/use-workspaces";
 import type { Node } from "@xyflow/react";
 import type { NodeData } from "@/types/canvas";
 import "./action-searchbar.css";

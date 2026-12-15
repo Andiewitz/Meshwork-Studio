@@ -56,8 +56,8 @@ dependency substitutes, without accessing application databases or AWS.
 
 [Workspace storage](../server/services/workspace/db/storage.ts) implements
 `getWorkspaceAccess()` against owner/collaborator rows. Public
-[Workspace](../server/services/workspace/routes/workspaceRoutes.ts) and
-[Canvas](../server/services/canvas/routes/canvasRoutes.ts) routes still consult
+[Workspace](../server/services/workspace/routes/workspace-routes.ts) and
+[Canvas](../server/services/canvas/routes/canvas-routes.ts) routes still consult
 Team storage. They explicitly accept an authoritative owner first.
 [WebSocket join](../server/services/team/websocket/presence.ts) instead consults
 Team's ownership mirror, and mutation roles are cached for 60 seconds. There is

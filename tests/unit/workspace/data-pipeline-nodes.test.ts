@@ -4,11 +4,11 @@ import { canvasSnapshotSyncSchema } from "@shared/canvas";
 import {
   searchNodeCatalog,
   nodeTypes,
-} from "@/features/workspace/utils/nodeTypes";
-import { createConnections } from "@/features/workspace/utils/connectionStyles";
-import { canvasJsonSchema } from "@/features/workspace/utils/exportCanvas";
-import { getNodeSize } from "@/features/workspace/utils/nodeRegistry";
-import { nodePresentation } from "@/components/canvas/nodes/nodePresentation";
+} from "@/features/canvas/nodes/node-types";
+import { createConnections } from "@/features/workspace/utils/connection-styles";
+import { canvasJsonSchema } from "@/features/workspace/utils/export-canvas";
+import { getNodeSize } from "@/features/canvas/nodes/node-registry";
+import { nodePresentation } from "@/features/canvas/nodes/node-presentation";
 
 describe("data pipeline nodes", () => {
   it("provides searchable roles with registered renderers", () => {

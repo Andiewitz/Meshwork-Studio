@@ -7,35 +7,17 @@ import {
 } from "./db/dynamo";
 import { closeCanvasS3 } from "./db/s3-objects";
 import { invalidateCanvas } from "./cache";
-import { registerCanvasRoutes } from "./routes/canvasRoutes";
+import { registerCanvasRoutes } from "./routes/canvas-routes";
 import { createChildLogger } from "@server/lib/logger";
 import type { CanvasDependencies } from "./dependencies";
 import { copyWorkspaceCanvas } from "./copy-workspace";
+import { purgePlans } from "./purge-plans";
 import { logTraceback } from "@server/lib/traceback";
-import {
-  architectureArtifacts,
-  closeArchitectureArtifacts,
-} from "./db/architecture-artifacts";
-import { registerArchitectureArtifactRoutes } from "./routes/architectureArtifactRoutes";
+import { closeArchitectureArtifacts } from "./db/architecture-artifacts";
+import { registerArchitectureArtifactRoutes } from "./routes/architecture-artifact-routes";
 
 const log = createChildLogger("canvas-service");
 
-async function purgePlans(id: string) {
-  const bucket = await canvasStorage.planBucket(id);
-  if (bucket && bucket !== process.env.ARTIFACT_S3_BUCKET)
-    throw Error("Restore the original plan bucket before cleanup");
-  if (
-    !process.env.ARTIFACT_S3_BUCKET &&
-    process.env.ARTIFACT_STORAGE_NEVER_ENABLED !== "1"
-  )
-    throw Error("Cannot verify historical plan cleanup without a bucket");
-  await architectureArtifacts.purge(id);
-  if (
-    process.env.ARTIFACT_S3_BUCKET &&
-    (await architectureArtifacts.list(id)).length
-  )
-    throw Error("Plan cleanup not complete");
-}
 let tableSetup: Promise<void> | undefined;
 
 export class CanvasService {

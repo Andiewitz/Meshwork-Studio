@@ -8,20 +8,15 @@ owner-side adapters and passes a separate typed dependency object to each
 module. It is allowed to import private implementations; consumers are not
 given another service's repository, pool, transaction, or ORM row.
 
-| Consumer              | Capability                                                     | Contract owner                                                         |
-| --------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Canvas, Team          | `WorkspaceSummaryReader`: ID, owner ID, canvas-copy state only | [Workspace public API](../../server/services/workspace/public.ts)      |
-| Workspace, Canvas     | `TeamWorkspaceAccess`: existing access and role queries only   | [Team public API](../../server/services/team/public.ts)                |
-| Workspace listing     | `SharedWorkspaceReader`: shared IDs with request correlation   | Team public API                                                        |
-| Team ownership mirror | `WorkspaceOwnershipReader`: ID, owner ID, title                | Workspace public API                                                   |
-| Canvas copy use case  | `CanvasDocuments`: copy one document with an operation ID      | [Canvas copy use case](../../server/services/canvas/copy-workspace.ts) |
+| Consumer                                  | Capability                                | Contract owner                                                         |
+| ----------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------- |
+| Canvas, Team                              | Workspace ID, owner and canvas-copy state | [Workspace public API](../../server/services/workspace/public.ts)      |
+| Workspace, Canvas, Team and collaboration | Direct owner and collaborator access      | Workspace public API                                                   |
+| Canvas copy                               | Copy one document with an operation ID    | [Canvas copy use case](../../server/services/canvas/copy-workspace.ts) |
 
-Summary and access adapters are local calls while these modules share one
-process. Sharing-list and ownership-mirror queries retain their authenticated
-internal HTTP transports, now behind injected contracts in each consumer's
-`adapters/` directory. Neither HTTP client lives under a foreign `db/` path.
-The storage constructors accept substitute readers, defaulting to those HTTP
-adapters. Future extraction can replace the transport without changing callers.
+The adapters are local calls inside the Node process. Workspace owns direct
+collaborator grants. The Team module keeps legacy cleanup and internal routes,
+but its membership records do not grant workspace access.
 
 ## Outcomes and compatibility
 
@@ -32,10 +27,9 @@ internal contracts, not new HTTP envelopes. Existing route-edge handling
 continues to receive the original dependency errors. No new public status,
 response field, or formatting convention is introduced.
 
-Access and role checks deliberately remain separate. Direct owners still
-short-circuit Team checks where the existing routes did so. SB-04 / #53 will
-reconcile permissions and realtime ownership; this refactor does not change
-those policies or repair the ownership mirror's existing freshness limitations.
+Direct owners are recognized from workspace metadata. Other callers are
+resolved through the Workspace access reader. An unavailable access lookup
+remains an error rather than an empty grant.
 
 The framework-free canvas-copy use case acknowledges missing/ready/failed
 destinations as obsolete, waits for actual document persistence for active

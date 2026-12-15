@@ -17,11 +17,11 @@ import {
   createWorkspaceAccessReader,
 } from "@services/workspace/public";
 import { eventBus } from "./lib/events";
-import { apiLimiter } from "./middleware/rateLimit";
+import { apiLimiter } from "./middleware/rate-limit";
 import { workspaceAccess } from "./lib/workspace-access";
 import { capabilityState, startOptionalCapability } from "./lib/capabilities";
 import { requireInternalKey } from "./lib/internal";
-import { fail } from "./lib/errorEnvelope";
+import { fail } from "./lib/error-envelope";
 import type { WebSocketServer } from "ws";
 
 const log = createChildLogger("server");

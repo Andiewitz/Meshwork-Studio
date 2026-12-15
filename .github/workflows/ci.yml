@@ -80,11 +80,11 @@ jobs:
   # ── Tests (runs after lint + typecheck) ─────────────────────────────────
   test:
     name: Unit & Integration Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [lint, typecheck]
     services:
       postgres:
-        image: postgres:15
+        image: postgres:16
         env:
           POSTGRES_USER: user
           POSTGRES_PASSWORD: password
@@ -136,11 +136,16 @@ jobs:
       - run: npm ci
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26.10"
+          go-version: "1.26.12"
           cache-dependency-path: server/services/auth/go.sum
       - name: Download Identity dependencies for system tests
         working-directory: server/services/auth
         run: go mod download
+      - name: Install matching PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
       - name: Create isolated service databases
         run: node scripts/ci/create-test-databases.mjs
       - name: Wait for DynamoDB Local
@@ -156,7 +161,19 @@ jobs:
           echo "DynamoDB Local did not become reachable"
           exit 1
       - name: Verify isolated database, document and object restore
-        run: node --import tsx tests/recovery/drill.ts
+        run: |
+          set +e
+          node --import tsx tests/recovery/drill.ts 2>&1 | tee "$RUNNER_TEMP/restore-drill.log"
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            message=$(tail -60 "$RUNNER_TEMP/restore-drill.log")
+            message=${message//%/%25}
+            message=${message//$'\n'/%0A}
+            message=${message//$'\r'/%0D}
+            echo "::error::$message"
+          fi
+          exit "$status"
+      - run: npm run test:client
       - run: npm run test:coverage
       - name: Run PostgreSQL, DynamoDB and WebSocket system tests
         run: npm run test:system -- --maxWorkers=2 --hookTimeout=90000
@@ -220,7 +237,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26.10"
+          go-version: "1.26.12"
           cache-dependency-path: server/services/auth/go.sum
       - uses: actions/setup-node@v4
         with:

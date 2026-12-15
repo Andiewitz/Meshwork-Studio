@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { z as legacy } from "zod/v3";
-import "@server/lib/zodLegacyErrors";
+import "@server/lib/zod-legacy-errors";
 
 describe("validation error compatibility", () => {
   it("retains established default messages for common invalid inputs", () => {

@@ -92,7 +92,7 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     await page.getByRole("button", { name: "Essential only" }).click();
     const projectURL = page.url();
     const blank = page.getByRole("button", { name: "Start blank" });
-    if (await blank.isVisible()) await blank.click();
+    await blank.click();
     await expect(
       page.getByRole("region", { name: "Notifications (F8)" }).locator("ol"),
     ).toHaveCSS("pointer-events", "none");
@@ -101,18 +101,78 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
         response.request().method() === "POST" &&
         /\/api\/v1\/workspaces\/[^/]+\/canvas$/.test(
           new URL(response.url()).pathname,
-        ) &&
-        response.status() === 200,
+        ),
+      { timeout: 15000 },
     );
     await page.getByRole("button", { name: "Add sticky note" }).click();
-    await ownerSave;
+    const ownerSaveResponse = await ownerSave;
+    expect(ownerSaveResponse.status(), await ownerSaveResponse.text()).toBe(
+      200,
+    );
     await expect(page.locator(".react-flow__node")).toHaveCount(1);
+    await page.locator(".react-flow__node").first().click();
+    await page.getByRole("button", { name: "Style Customization" }).click();
+    await page.getByPlaceholder("e.g. #1E1E2F").fill("#ddeeff");
+    await page.getByPlaceholder("e.g. #3A3A4F").fill("#123456");
+    await expect(
+      page.locator(".react-flow__node .node__paper .sheet-fill"),
+    ).toHaveCSS("fill", "rgb(221, 238, 255)");
+    await expect(
+      page.locator(".react-flow__node .node__ink .pencil2"),
+    ).toHaveCSS("stroke", "rgb(18, 52, 86)");
+    const theme = page
+      .getByText("Visual Theme")
+      .locator("..")
+      .locator("select");
+    await theme.selectOption("glass");
+    await expect(page.locator(".react-flow__node .node__paper")).toHaveCSS(
+      "opacity",
+      "0.45",
+    );
+    await theme.selectOption("minimal");
+    await expect(page.locator(".react-flow__node .node__paper")).toHaveCSS(
+      "opacity",
+      "0",
+    );
+    await theme.selectOption("neon");
+    await expect(page.locator(".react-flow__node .node__ink")).toHaveCSS(
+      "filter",
+      /drop-shadow/,
+    );
+    await theme.selectOption("default");
+    await page.locator(".react-flow__node").first().click();
+    await page.keyboard.press("Control+d");
+    await expect(page.locator(".react-flow__node")).toHaveCount(2);
+    await page.keyboard.press("Control+z");
+    await expect(page.locator(".react-flow__node")).toHaveCount(1);
+    await page.keyboard.press("Control+s");
     await expect(
       page.getByRole("status", { name: "All changes saved" }),
     ).toBeVisible({
       timeout: 15000,
     });
     await page.reload();
+    await expect(page.locator(".react-flow__node")).toHaveCount(1);
+    await expect(
+      page.locator(".react-flow__node .node__paper .sheet-fill"),
+    ).toHaveCSS("fill", "rgb(221, 238, 255)");
+    await expect(
+      page.locator(".react-flow__node .node__ink .pencil2"),
+    ).toHaveCSS("stroke", "rgb(18, 52, 86)");
+    let deleteRequests = 0;
+    page.on("request", (request) => {
+      if (
+        request.method() === "DELETE" &&
+        /\/api\/v1\/workspaces\/[^/]+$/.test(new URL(request.url()).pathname)
+      )
+        deleteRequests++;
+    });
+    await page.getByRole("button", { name: "Project menu" }).click();
+    await page.getByRole("button", { name: "Delete Project" }).click();
+    const deleteDialog = page.getByRole("alertdialog");
+    await expect(deleteDialog).toContainText(title);
+    await deleteDialog.getByRole("button", { name: "Cancel" }).click();
+    expect(deleteRequests).toBe(0);
     await expect(page.locator(".react-flow__node")).toHaveCount(1);
     await page.getByRole("button", { name: "Share project" }).click();
     await page.getByLabel("Email address").fill(editorEmail);
@@ -122,6 +182,32 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     await editor.goto(projectURL);
     await editor.getByRole("button", { name: "Essential only" }).click();
     await expect(editor.locator(".react-flow__node")).toHaveCount(1);
+    const canvasPoint = await editor.locator(".react-flow").evaluate((flow) => {
+      const rect = flow.getBoundingClientRect();
+      for (let y = rect.top + 80; y < rect.bottom - 80; y += 80)
+        for (let x = rect.left + 80; x < rect.right - 80; x += 80) {
+          const target = document.elementFromPoint(x, y);
+          if (target?.classList.contains("react-flow__pane")) return { x, y };
+        }
+      return null;
+    });
+    expect(canvasPoint).toBeTruthy();
+    let offset = 0;
+    await expect
+      .poll(
+        async () => {
+          offset = (offset + 8) % 40;
+          await editor.mouse.move(canvasPoint!.x + offset, canvasPoint!.y);
+          return page.locator("[data-collaborator-cursor]").count();
+        },
+        { timeout: 15000 },
+      )
+      .toBe(1);
+    await editor.getByRole("button", { name: "Project menu" }).click();
+    await expect(
+      editor.getByRole("button", { name: "Duplicate Project" }),
+    ).toHaveCount(0);
+    await editor.keyboard.press("Escape");
     const editorSave = editor.waitForResponse(
       (response) =>
         response.request().method() === "POST" &&
@@ -173,6 +259,54 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     });
     expect(denied.status()).toBe(403);
     await page.reload();
+    await expect(page.locator(".react-flow__node")).toHaveCount(2);
+
+    // Copies use a valid title and retain their canvas. Confirmed deletion
+    // should remove the copy without affecting the original project.
+    await page.getByRole("button", { name: "Project menu" }).click();
+    const duplicateResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        /\/api\/v1\/workspaces\/[^/]+\/duplicate$/.test(
+          new URL(response.url()).pathname,
+        ),
+    );
+    await page.getByRole("button", { name: "Duplicate Project" }).click();
+    const duplicated = await duplicateResponse;
+    expect(duplicated.status()).toBe(201);
+    const copy = (await duplicated.json()) as { id: string; title: string };
+    expect(copy.title.length).toBeLessThanOrEqual(16);
+    expect(copy.title).toMatch(/^[a-zA-Z0-9\-_\s]+$/);
+    await expect
+      .poll(
+        async () => {
+          const response = await page.request.get(
+            `/api/v1/workspaces/${copy.id}/canvas`,
+          );
+          if (!response.ok()) return -1;
+          const value = (await response.json()) as { nodes: unknown[] };
+          return value.nodes.length;
+        },
+        { timeout: 20000 },
+      )
+      .toBe(2);
+    await page.goto(`/workspace/${copy.id}`);
+    await expect(page.locator(".react-flow__node")).toHaveCount(2);
+    await page.getByRole("button", { name: "Project menu" }).click();
+    await page.getByRole("button", { name: "Delete Project" }).click();
+    const confirmedDelete = page.waitForResponse(
+      (response) =>
+        response.request().method() === "DELETE" &&
+        new URL(response.url()).pathname === `/api/v1/workspaces/${copy.id}`,
+    );
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete project" })
+      .click();
+    expect((await confirmedDelete).status()).toBe(204);
+    await expect(page).toHaveURL(/\/home$/);
+    expect(deleteRequests).toBe(1);
+    await page.goto(projectURL);
     await expect(page.locator(".react-flow__node")).toHaveCount(2);
   } finally {
     await editorContext.close();

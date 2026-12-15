@@ -4,8 +4,8 @@ import {
   fail,
   isPublicCode,
   resolvePublicCode,
-} from "@server/lib/errorEnvelope";
-import { requestIdMiddleware } from "@server/middleware/requestId";
+} from "@server/lib/error-envelope";
+import { requestIdMiddleware } from "@server/middleware/request-id";
 
 describe("error envelope (additive: message text never changes)", () => {
   it("keeps message first and always carries a requestId", () => {
@@ -144,7 +144,7 @@ describe("support IDs (quotable refs for users, greppable for support)", () => {
 
 describe("payload-too-large detection (10MB upload vs 5mb limit)", () => {
   it("recognizes body-parser rejections and nothing else", async () => {
-    const { isPayloadTooLarge } = await import("@server/lib/errorEnvelope");
+    const { isPayloadTooLarge } = await import("@server/lib/error-envelope");
     expect(isPayloadTooLarge({ type: "entity.too.large", status: 413 })).toBe(
       true,
     );

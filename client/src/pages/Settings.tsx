@@ -18,7 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { SecuritySection } from "@/components/settings/SecuritySection";
 import { MeshworkLogo } from "@/components/MeshworkLogo";
 import { aiService, type ApiKey, type Provider } from "@/lib/ai";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/query-client";
 import "./settings.css";
 
 type Tab = "account" | "appearance" | "security" | "ai";

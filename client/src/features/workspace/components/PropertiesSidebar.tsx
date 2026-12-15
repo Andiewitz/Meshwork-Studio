@@ -13,7 +13,6 @@ import {
   SparklesIcon as Sparkles,
   SwatchIcon as Palette,
   TagIcon as Tag,
-  AdjustmentsHorizontalIcon as Sliders,
   ArrowRightIcon as ArrowRight,
 } from "@heroicons/react/24/outline";
 import {
@@ -21,24 +20,24 @@ import {
   nodePresentation,
   nodeLayerColors,
   darkNodeLayerColors,
-} from "@/components/canvas/nodes/nodePresentation";
-import { nodeBrands } from "@/components/canvas/nodes/SystemNode";
+} from "@/features/canvas/nodes/node-presentation";
+import { nodeBrands } from "@/features/canvas/nodes/SystemNode";
 import {
   hasLegacyDefaultAppearance,
   legacyFallbackBrand,
-} from "@/components/canvas/nodes/legacyNodeAppearance";
-import { nodeTypesList } from "@/features/workspace/utils/nodeTypes";
+} from "@/features/canvas/nodes/legacy-node-appearance";
+import { nodeTypesList } from "@/features/canvas/nodes/node-types";
 import {
   NODE_DEFINITIONS,
   resolveNodeType,
-} from "@/features/workspace/utils/nodeRegistry";
-import { getNodeIdentity } from "@/features/workspace/utils/nodeIdentity";
+} from "@/features/canvas/nodes/node-registry";
+import { getNodeIdentity } from "@/features/canvas/nodes/node-identity";
 import {
   getNodeDimensions,
   getNodeMinimumDimensions,
-} from "@/features/workspace/utils/nodeGeometry";
+} from "@/features/canvas/nodes/node-geometry";
 import type { NodeData, EdgeData, NodeStyle } from "@/types/canvas";
-import { useSketchiness } from "@/lib/sketch/sketchSettings";
+import { useSketchiness } from "@/lib/sketch/sketch-settings";
 import {
   SketchinessSlider as SketchSliderControl,
   SwatchGroup,

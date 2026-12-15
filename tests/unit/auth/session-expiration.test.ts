@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { secureFetch } from "@/lib/secure-fetch";
-import { getQueryFn } from "@/lib/queryClient";
+import { getQueryFn } from "@/lib/query-client";
 import { bootToLogin } from "@/hooks/use-auth";
 
 describe("Session Expiration & Auto-Logout Flow (Proactive Auth Architecture)", () => {

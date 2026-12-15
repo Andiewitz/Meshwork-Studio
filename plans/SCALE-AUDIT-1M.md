@@ -117,7 +117,7 @@ request, at a cost measured in six figures/month.
   - Migrations run **at boot, in parallel, with no advisory lock**
     (`server/routes.ts:43-49`, `server/lib/migrate.ts:43-61`) — two replicas
     racing the same migration = boot failure, not silent corruption.
-  - `express-rate-limit` uses the in-memory store (`middleware/rateLimit.ts`)
+  - `express-rate-limit` uses the in-memory store (`middleware/rate-limit.ts`)
     — limits are per process, so N replicas multiply them.
   - WS `rooms`, `roleCache`, assertion key maps, introspection negative cache,
     revocation denylist, metrics counters — all module-level per process.
@@ -328,7 +328,7 @@ the **failure budget as the pass condition** — not "it survived".
   `docs/archive/plans/PERF-AUDIT.md`; 600-VU stage failures all
   `login failed status=429`, auth CPU 197/200%.
 - Canvas: `server/services/canvas/db/dynamo.ts:208-240` (partition read),
-  `:392-459` (sync), `server/services/canvas/routes/canvasRoutes.ts:40,74`,
+  `:392-459` (sync), `server/services/canvas/routes/canvas-routes.ts:40,74`,
   `server/shared/canvas.ts:96-102` (caps), `client/src/pages/Workspace.tsx:900,920`
   (3 s debounce, full-payload save).
 - WS/presence: `server/services/team/websocket/presence.ts:132` (rooms),

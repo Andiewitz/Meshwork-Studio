@@ -4,7 +4,7 @@
 import { Router, type Express, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireInternalKey } from "@server/lib/internal";
-import { fail } from "@server/lib/errorEnvelope";
+import { fail } from "@server/lib/error-envelope";
 import { workspaceStorage } from "../db/storage";
 import { createWorkspaceAccessReader } from "../public";
 import { readQuery } from "@server/lib/module-outcomes";

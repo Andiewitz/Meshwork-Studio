@@ -98,7 +98,7 @@ reliability iterations. `P2` is important hardening after the data path is safe.
 25-item batch once and discards the response. DynamoDB documents that a batch is
 not atomic and may return failed writes in `UnprocessedItems` while the request
 itself succeeds. The current route then returns success and
-[`use-canvas.ts`](../../../client/src/hooks/use-canvas.ts) lines 41–43 deletes the local
+[`use-canvas.ts`](../../../client/src/features/canvas/persistence/use-canvas.ts) lines 41–43 deletes the local
 recovery copy.
 
 Repair:
@@ -170,7 +170,7 @@ Acceptance: root IDs and all nested edits survive every navigation/save sequence
 [`syncCanvas`](../../../server/services/canvas/db/dynamo.ts) lines 221–255 is an
 eventually consistent read-modify-write with no version check. Independent tabs
 can both read revision N; the last save silently wins. Separately,
-[`use-canvas.ts`](../../../client/src/hooks/use-canvas.ts) clears the one local cache on
+[`use-canvas.ts`](../../../client/src/features/canvas/persistence/use-canvas.ts) clears the one local cache on
 any mutation success, even when a newer edit generation is already cached.
 
 Repair:
@@ -387,7 +387,7 @@ Remaining gaps:
 - No daily global/provider spend budget, bounded canvas-fingerprint cache, or
   cancellation/timeout/cost counters yet.
 - Stream output has safe termination but no request ID in its terminal error.
-- [`jenkosAgent.ts`](../../../client/src/features/workspace/agent/jenkosAgent.ts) lines
+- [`jenkos-agent.ts`](../../../client/src/features/workspace/agent/jenkos-agent.ts) lines
   312–332 executes every edit tool against the same original nodes/edges; a
   two-tool probe retained only the second edit.
 
@@ -445,7 +445,7 @@ interval, not a per-second rate, and its baseline advances before the database
 insert succeeds. Overlapping timer calls are possible if a snapshot exceeds the
 interval.
 
-[`metricsMiddleware.ts`](../../../server/middleware/metricsMiddleware.ts) lines 21–34
+[`metrics-middleware.ts`](../../../server/middleware/metrics-middleware.ts) lines 21–34
 uses raw `req.path` when no route matched. Go's `routeTemplate` similarly returns
 most raw paths. AI metrics accept client-influenced model strings. Random URLs or
 model names create unbounded time series.

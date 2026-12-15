@@ -19,7 +19,7 @@ vi.mock("@server/auth/internal-client", () => ({
 vi.mock("../../../server/auth", () => ({
   csrfProtect: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
-import { registerWorkspaceRoutes } from "@services/workspace/routes/workspaceRoutes";
+import { registerWorkspaceRoutes } from "@services/workspace/routes/workspace-routes";
 function app() {
   const a = express();
   a.use(express.json());

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import request from "supertest";
 import express from "express";
-import { requestIdMiddleware } from "@server/middleware/requestId";
+import { requestIdMiddleware } from "@server/middleware/request-id";
 import { createTeamWorkspaceAccess } from "@services/team/public";
 import type { WorkspaceRouteDependencies } from "@services/workspace/dependencies";
 
@@ -28,7 +28,7 @@ const teamStorage = { getWorkspaceRole: vi.fn(), canAccessWorkspace: vi.fn() };
 
 async function buildApp() {
   const { registerWorkspaceRoutes } =
-    await import("@services/workspace/routes/workspaceRoutes");
+    await import("@services/workspace/routes/workspace-routes");
   const app = express();
   app.use(requestIdMiddleware);
   app.use(express.json());

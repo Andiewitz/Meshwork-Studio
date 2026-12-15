@@ -7,7 +7,7 @@ const titleRegex = /^[a-zA-Z0-9\-_\s]+$/;
 const hasEmojiRegex =
   /(?:[\u2700-\u27bf]|(?:\ud83c[\udde6-\uddff]){2}|[\ud800-\udbff][\udc00-\udfff]|[\u0023-\u0039]\ufe0f?\u20e3|[\u3297\u3299][\ufe0f]?|[\u303d\u3030\u2b55\u2b50\u2b1c\u2b1b\u23f3\u23f0\u231b\u231a\u21aa\u2199\u2198\u2197\u2196\u2195\u2194\u2139\u2122\u2049\u203c\u3030]|[\u2600-\u26FF][\ufe0f]?|[\u2700-\u27BF][\ufe0f]?)/;
 
-const titleSchema = z.preprocess(
+export const workspaceTitleSchema = z.preprocess(
   (val) => {
     if (val === undefined || val === null) return "Untitled";
     if (typeof val === "string" && val.trim() === "") return "Untitled";
@@ -25,8 +25,14 @@ const titleSchema = z.preprocess(
     }),
 );
 
+/** Generate a valid name even when an older project has an invalid title. */
+export function defaultCopyTitle(source: string): string {
+  const clean = source.replace(/[^a-zA-Z0-9\-_\s]/g, "").trim();
+  return clean ? `Copy of ${clean.slice(0, 8)}` : "Copy";
+}
+
 export const insertWorkspaceSchema = z.object({
-  title: titleSchema,
+  title: workspaceTitleSchema,
   type: z.string().default("system"),
   icon: z.string().default("box"),
   description: z.string().nullish(),
@@ -46,6 +52,12 @@ export type WorkspaceCollaboratorPermission = z.infer<
 
 export const workspaceAccessSchema = z.enum(["owner", "edit", "view", "none"]);
 export type WorkspaceAccess = z.infer<typeof workspaceAccessSchema>;
+
+/** Public input resolves an existing verified account by email. */
+export const addWorkspaceCollaboratorSchema = z.object({
+  email: z.string().trim().email().max(320),
+  permission: workspaceCollaboratorPermissionSchema,
+});
 
 /**
  * Storage-level collaborator grant. Public routes intentionally do not use

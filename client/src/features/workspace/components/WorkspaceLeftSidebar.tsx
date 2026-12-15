@@ -1,31 +1,3 @@
-import { agentChoices as AVAILABLE_MODELS } from "@shared/ai-catalog";
-import React, { useState, useRef, useEffect, useCallback } from "react";
-import { motion } from "framer-motion";
-import {
-  SparklesIcon,
-  CpuChipIcon,
-  ArrowPathIcon,
-  PaperAirplaneIcon,
-  ArrowUpRightIcon,
-  TrashIcon,
-  CheckIcon,
-  AdjustmentsHorizontalIcon,
-  ArrowsPointingOutIcon,
-  ArrowsPointingInIcon,
-} from "@heroicons/react/24/outline";
-import { LuMinus, LuPlus, LuX } from "react-icons/lu";
-import { useReactFlow, useNodes, useEdges } from "@xyflow/react";
-import StreamingText from "@/components/ui/streaming-text";
-import {
-  runJenkosAgent,
-  JenkosAgentMessage,
-} from "@/features/workspace/agent/jenkosAgent";
-import { executeCanvasToolCalls } from "@/features/workspace/agent/tools/canvasToolExecutor";
-import {
-  canvasMatchesPreview,
-  describeCanvasChanges,
-  type CanvasChangePreview,
-} from "@/features/workspace/agent/tools/canvasChangePreview";
 import {
   Dialog,
   DialogContent,
@@ -37,8 +9,33 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import StreamingText from "@/components/ui/streaming-text";
+import {
+  JenkosAgentMessage,
+  runJenkosAgent,
+} from "@/features/workspace/agent/jenkos-agent";
+import {
+  canvasMatchesPreview,
+  describeCanvasChanges,
+  type CanvasChangePreview,
+} from "@/features/workspace/agent/tools/canvas-change-preview";
+import { executeCanvasToolCalls } from "@/features/workspace/agent/tools/canvas-tool-executor";
+import {
+  AdjustmentsHorizontalIcon,
+  ArrowsPointingInIcon,
+  ArrowsPointingOutIcon,
+  CpuChipIcon,
+  PaperAirplaneIcon,
+  SparklesIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
+import { agentChoices as AVAILABLE_MODELS } from "@shared/ai-catalog";
+import type { Edge, Node } from "@xyflow/react";
+import { useEdges, useNodes, useReactFlow } from "@xyflow/react";
+import { motion } from "framer-motion";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { LuMinus, LuPlus, LuX } from "react-icons/lu";
 import { ArchitecturePlans } from "./ArchitecturePlans";
-import type { Node, Edge } from "@xyflow/react";
 
 const DEFAULT_SUGGESTIONS = [
   "Add a Redis caching layer to the backend",

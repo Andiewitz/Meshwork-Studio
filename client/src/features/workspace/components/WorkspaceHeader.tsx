@@ -1,44 +1,16 @@
-import React, { useState, useRef } from "react";
-import { Link } from "wouter";
+import { SHORTCUTS } from "@/features/canvas/shortcuts/shortcuts";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { CollaboratorsDialog } from "./CollaboratorsDialog";
-import { WorkspaceMembers } from "./WorkspaceMembers";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ShareIcon,
-  ArrowDownTrayIcon,
-  ArrowUpTrayIcon,
-  DocumentDuplicateIcon,
-  PencilSquareIcon,
-  TrashIcon,
-  Cog6ToothIcon,
-  PhotoIcon,
-  DocumentTextIcon,
-  Squares2X2Icon,
-  CheckCircleIcon,
-  ArrowPathIcon,
-  ArrowUturnLeftIcon,
-  ArrowUturnRightIcon,
-  Bars3Icon,
-  CommandLineIcon,
-  SunIcon,
-  MoonIcon,
-  MagnifyingGlassIcon,
-  ClipboardDocumentCheckIcon,
-} from "@heroicons/react/24/outline";
-import { LuPanelLeft } from "react-icons/lu";
 import {
   SegmentedControl,
   SketchSlider,
@@ -47,12 +19,38 @@ import {
 import {
   BG_VARIANTS,
   BG_VARIANT_LABELS,
-  GRID_SIZE_MIN,
   GRID_SIZE_MAX,
-  type EdgeType,
-  type EdgeStyle,
+  GRID_SIZE_MIN,
   type BgVariant,
-} from "@/features/workspace/utils/canvasSettings";
+} from "@/features/workspace/utils/canvas-settings";
+import {
+  ArrowPathIcon,
+  ArrowUpTrayIcon,
+  ArrowUturnLeftIcon,
+  ArrowUturnRightIcon,
+  Bars3Icon,
+  CheckCircleIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ClipboardDocumentCheckIcon,
+  Cog6ToothIcon,
+  CommandLineIcon,
+  DocumentDuplicateIcon,
+  DocumentTextIcon,
+  MagnifyingGlassIcon,
+  MoonIcon,
+  PencilSquareIcon,
+  PhotoIcon,
+  ShareIcon,
+  Squares2X2Icon,
+  SunIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
+import React, { useRef, useState } from "react";
+import { LuPanelLeft } from "react-icons/lu";
+import { Link } from "wouter";
+import { CollaboratorsDialog } from "@/features/projects/sharing/CollaboratorsDialog";
+import { WorkspaceMembers } from "@/features/projects/sharing/WorkspaceMembers";
 
 export interface WorkspaceHeaderProps {
   theme: "dark" | "light";
@@ -76,11 +74,8 @@ export interface WorkspaceHeaderProps {
     | undefined;
   userRole: string;
   canEdit: boolean;
-  canManage: boolean;
   canDelete: boolean;
   saveStatus: string;
-  isSimulating: boolean;
-  setIsSimulating: (sim: boolean) => void;
   undo: () => void;
   redo: () => void;
   canUndo?: boolean;
@@ -100,20 +95,8 @@ export interface WorkspaceHeaderProps {
   setSnapToGrid: (v: boolean) => void;
   gridSize: number;
   setGridSize: (v: number) => void;
-  hasArrow: boolean;
-  setHasArrow: (v: boolean) => void;
-  edgeType: EdgeType;
-  setEdgeType: (v: EdgeType) => void;
-  edgeStyle: EdgeStyle;
-  setEdgeStyle: (v: EdgeStyle) => void;
   bgVariant: BgVariant;
   setBgVariant: (v: BgVariant) => void;
-  canvasStack?: { nodeId: string; label: string }[];
-  exitToLevel?: (level: number) => void;
-  nodesCount?: number;
-  edgesCount?: number;
-  activeView?: "ai" | "canvas" | "properties";
-  setActiveView?: (view: "ai" | "canvas" | "properties") => void;
 }
 
 export function WorkspaceHeader({
@@ -128,11 +111,8 @@ export function WorkspaceHeader({
   user,
   userRole,
   canEdit,
-  canManage,
   canDelete,
   saveStatus,
-  isSimulating,
-  setIsSimulating,
   undo,
   redo,
   isSidebarOpen,
@@ -150,27 +130,14 @@ export function WorkspaceHeader({
   setSnapToGrid,
   gridSize,
   setGridSize,
-  hasArrow,
-  setHasArrow,
-  edgeType,
-  setEdgeType,
-  edgeStyle,
-  setEdgeStyle,
   bgVariant,
   setBgVariant,
-  canvasStack = [],
-  exitToLevel,
-  nodesCount = 0,
-  edgesCount = 0,
-  activeView = "canvas",
-  setActiveView,
 }: WorkspaceHeaderProps) {
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [sharingOpen, setSharingOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(workspace?.title || "");
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [currentRoute, setCurrentRoute] = useState("Homepage");
   const importFileRef = useRef<HTMLInputElement>(null);
 
   const handleStartRename = () => {
@@ -186,7 +153,6 @@ export function WorkspaceHeader({
     setIsRenaming(false);
   };
 
-  const isNested = canvasStack.length > 0;
   const userName = user?.firstName || user?.email?.split("@")[0] || "User";
   const userInitial = (userName[0] || "U").toUpperCase();
 
@@ -348,7 +314,7 @@ export function WorkspaceHeader({
                 </button>
               )}
 
-              {canEdit && (
+              {canDelete && (
                 <button
                   onClick={() => {
                     setProjectMenuOpen(false);
@@ -360,7 +326,6 @@ export function WorkspaceHeader({
                     <DocumentDuplicateIcon className="w-3.5 h-3.5 ws-muted" />
                     Duplicate Project
                   </span>
-                  <span className="text-[10px] font-mono ws-dim">⌘D</span>
                 </button>
               )}
 
@@ -673,16 +638,7 @@ export function WorkspaceHeader({
             </DialogDescription>
           </DialogHeader>
           <dl className="space-y-3 pt-2 text-sm">
-            {[
-              ["Search", "Ctrl/⌘ K"],
-              ["Undo", "Ctrl/⌘ Z"],
-              ["Redo", "Ctrl/⌘ Shift Z"],
-              ["Save", "Ctrl/⌘ S"],
-              ["Fit canvas", "Ctrl/⌘ 0"],
-              ["Zoom in or out", "Ctrl/⌘ + / −"],
-              ["Delete selection", "Delete"],
-              ["Exit nested canvas", "Esc"],
-            ].map(([label, key]) => (
+            {SHORTCUTS.map(({ label, key }) => (
               <div key={label} className="flex justify-between gap-4">
                 <dt className="ws-muted">{label}</dt>
                 <dd className="ws-ink">{key}</dd>

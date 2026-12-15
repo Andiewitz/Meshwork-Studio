@@ -70,7 +70,7 @@ then returned 429, which is exactly the observed p99 and failure count.
    is invisible; at 5,000/10,000 it is 15,000-item reads and multi-chunk
    writes per save (`server/services/canvas/db/dynamo.ts:208-240, 392-459`).
 2. **No cache or ETag.** Every open and reload re-reads DynamoDB
-   (`canvasRoutes.ts:40-72`).
+   (`canvas-routes.ts:40-72`).
 3. **Per-request access amplification.** Workspace row + up to 3 team
    DB/HTTP hops per canvas request; workspace list calls the team service over
    loopback on every request (`team/db/storage.ts:365-470`,

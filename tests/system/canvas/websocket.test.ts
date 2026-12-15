@@ -31,7 +31,7 @@ const { initAuth, optionalAuth, requireAuth } =
   await import("../../../server/auth");
 const { initializeWebSocket } =
   await import("../../../server/services/collaboration/websocket/presence");
-import { registerCanvasRoutes } from "../../../server/services/canvas/routes/canvasRoutes";
+import { registerCanvasRoutes } from "../../../server/services/canvas/routes/canvas-routes";
 import { teamStorage } from "@services/team/db/storage";
 import { workspaceStorage } from "@services/workspace/db/storage";
 import { createWorkspaceSummaryReader } from "@services/workspace/public";

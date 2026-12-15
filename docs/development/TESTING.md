@@ -11,12 +11,13 @@ Run commands from the repository root after `npm ci`. Use Node 22.12 or later an
 | TypeScript types                             | `npm run check`                                                  |
 | Formatting and static checks                 | `npm run lint` and `npx tsx scripts/check-service-boundaries.ts` |
 | A unit or HTTP integration test              | `npm run test:run -- path/to/file.test.ts`                       |
+| All fast tests, including client tests       | `npm run test:fast`                                              |
 | All unit and integration tests               | `npm run test:run`                                               |
 | Identity service                             | `cd server/services/auth && go test ./... -race -count=1`        |
 | PostgreSQL, Redis, DynamoDB or collaboration | `npm run test:system` with the disposable services below         |
 | Browser interaction                          | `npm run test:e2e` with Playwright and the application running   |
 
-`npm run test:run` uses the default Vitest configuration and excludes `tests/system`. Passing it does not mean the system, browser, AWS recovery, or load tests passed. `npm run test:coverage` measures the default suite.
+`npm run test:fast` runs both the colocated client tests and the default suite. `npm run test:run` uses the default Vitest configuration and excludes `tests/system`. Passing it does not mean the system, browser, AWS recovery, or load tests passed. `npm run test:coverage` measures the default suite.
 
 ## Run the two-person browser journey
 

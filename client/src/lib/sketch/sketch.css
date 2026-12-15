@@ -465,6 +465,15 @@ body {
 .node__paper .sheet-fill {
   fill: url(#g-paper);
 }
+.node[data-node-theme="glass"] .node__paper {
+  opacity: 0.45;
+}
+.node[data-node-theme="minimal"] .node__paper {
+  opacity: 0;
+}
+.node[data-node-theme="neon"] .node__ink {
+  filter: drop-shadow(0 0 4px var(--node-theme-glow));
+}
 .node:hover .node__paper {
   filter: var(--d-hover);
 }

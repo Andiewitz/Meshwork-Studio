@@ -11,6 +11,13 @@
 import {
   ROLE_RANK,
   rank as sharedRank,
+  canDelete,
+  canManage,
+  canEdit,
+  canView,
+  canDuplicate,
+  canRetryCopy,
+  isOwner as sharedIsOwner,
   type WorkspaceRole,
 } from "@shared/permissions";
 
@@ -27,21 +34,28 @@ export function rank(role: EffectiveRole): number {
 }
 
 export function canDeleteWorkspace(role: EffectiveRole): boolean {
-  return rank(role) >= ROLE_RANK.admin;
+  return canDelete(toRole(role));
 }
 
 export function canManageWorkspace(role: EffectiveRole): boolean {
-  return rank(role) >= ROLE_RANK.admin;
+  return canManage(toRole(role));
 }
 
 export function canEditWorkspace(role: EffectiveRole): boolean {
-  return rank(role) >= ROLE_RANK.editor;
+  return canEdit(toRole(role));
 }
 
 export function canViewWorkspace(role: EffectiveRole): boolean {
-  return rank(role) >= ROLE_RANK.viewer;
+  return canView(toRole(role));
 }
 
 export function isOwner(role: EffectiveRole): boolean {
-  return role === "workspace-owner" || role === "owner";
+  return sharedIsOwner(toRole(role));
+}
+
+export function canDuplicateWorkspace(role: EffectiveRole): boolean {
+  return canDuplicate(toRole(role));
+}
+export function canRetryWorkspaceCopy(role: EffectiveRole): boolean {
+  return canRetryCopy(toRole(role));
 }

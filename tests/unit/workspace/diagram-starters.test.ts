@@ -5,11 +5,11 @@ import {
   createDiagramStarter,
   STARTER_RECOMMENDATIONS,
   type DiagramStarter,
-} from "@/features/workspace/utils/diagramStarters";
+} from "@/features/workspace/utils/diagram-starters";
 import {
   nodeTypesList,
   searchNodeCatalog,
-} from "@/features/workspace/utils/nodeTypes";
+} from "@/features/canvas/nodes/node-types";
 
 describe("diagram starters", () => {
   it.each([

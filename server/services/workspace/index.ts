@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { workspaceStorage } from "./db/storage";
-import { registerWorkspaceRoutes } from "./routes/workspaceRoutes";
+import { registerWorkspaceRoutes } from "./routes/workspace-routes";
 import { registerWorkspaceInternalRoutes } from "./db/internal-routes";
 import { createChildLogger } from "@server/lib/logger";
 import type { WorkspaceDependencies } from "./dependencies";

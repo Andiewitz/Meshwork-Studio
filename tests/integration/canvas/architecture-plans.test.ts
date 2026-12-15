@@ -5,7 +5,7 @@ import type { ArchitectureArtifactStore } from "@services/canvas/db/architecture
 vi.mock("../../../server/auth", () => ({
   csrfProtect: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
-import { registerArchitectureArtifactRoutes } from "@services/canvas/routes/architectureArtifactRoutes";
+import { registerArchitectureArtifactRoutes } from "@services/canvas/routes/architecture-artifact-routes";
 
 const input = {
   prompt: "Plan an API",

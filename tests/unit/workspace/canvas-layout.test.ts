@@ -3,8 +3,8 @@ import type { Edge, Node } from "@xyflow/react";
 import {
   arrangeCanvas,
   type LayoutStrategy,
-} from "@/features/workspace/utils/canvasLayout";
-import { getNodeDimensions } from "@/features/workspace/utils/nodeGeometry";
+} from "@/features/workspace/utils/canvas-layout";
+import { getNodeDimensions } from "@/features/canvas/nodes/node-geometry";
 
 const make = (
   id: string,

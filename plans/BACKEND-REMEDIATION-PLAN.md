@@ -76,7 +76,7 @@ Start with **01**. In the audit, all three DynamoDB rows restored and the applic
 
 ## M4 — Protect workspace and canvas edits
 
-**Depends on** M1 fixtures. Steps 13–14 establish the copy contract before import and cleanup depend on it. Work in [workspace storage](../server/services/workspace/db/storage.ts), [outbox](../server/services/workspace/outbox-store.ts), [canvas routes](../server/services/canvas/routes/canvasRoutes.ts) and [cache](../server/services/canvas/cache.ts).
+**Depends on** M1 fixtures. Steps 13–14 establish the copy contract before import and cleanup depend on it. Work in [workspace storage](../server/services/workspace/db/storage.ts), [outbox](../server/services/workspace/outbox-store.ts), [canvas routes](../server/services/canvas/routes/canvas-routes.ts) and [cache](../server/services/canvas/cache.ts).
 
 - [ ] **13** `fix(workspace): claim one copy retry per destination`\
       Audit existing duplicate jobs before adding an active-job uniqueness constraint. Use a conditional failed-to-copying update with RETURNING, enqueue only for the winner, and match settlement to the active operation. Exercise two workers and delayed receipts.
@@ -112,7 +112,7 @@ Start with **01**. In the audit, all three DynamoDB rows restored and the applic
 
 ## M6 — Make metrics accurate and collaboration reliable across tabs
 
-**Depends on** M2 for reconnect tests. Metric fixes can ship separately. Use [registered counters](../server/lib/metrics.ts), [live metrics](../server/services/metrics/routes/metricsRoutes.ts), [collector](../server/services/metrics/collector/collector.ts) and [presence](../server/services/collaboration/websocket/presence.ts).
+**Depends on** M2 for reconnect tests. Metric fixes can ship separately. Use [registered counters](../server/lib/metrics.ts), [live metrics](../server/services/metrics/routes/metrics-routes.ts), [collector](../server/services/metrics/collector/collector.ts) and [presence](../server/services/collaboration/websocket/presence.ts).
 
 - [ ] **22** `fix(metrics): read registered counters in the admin api`\
       Replace duplicated counter names with registry-backed references. Distinguish unavailable series from measured zero. Exercise status totals, endpoint ranking and AI counts with real counter increments.
@@ -127,7 +127,7 @@ Start with **01**. In the audit, all three DynamoDB rows restored and the applic
 
 ## M7 — Align AI behavior with user choices
 
-**Depends on** M6 counters for outcome verification. Coordinate [provider resolution](../server/services/ai/resolver/resolver.ts), [routes](../server/services/ai/routes/aiRoutes.ts), [storage](../server/services/ai/db/storage.ts), [settings](../client/src/pages/Settings.tsx) and [the workspace agent](../client/src/features/workspace/agent/jenkosAgent.ts).
+**Depends on** M6 counters for outcome verification. Coordinate [provider resolution](../server/services/ai/resolver/resolver.ts), [routes](../server/services/ai/routes/ai-routes.ts), [storage](../server/services/ai/db/storage.ts), [settings](../client/src/pages/Settings.tsx) and [the workspace agent](../client/src/features/workspace/agent/jenkos-agent.ts).
 
 - [ ] **25** `fix(ai): use one catalog for provider capabilities and funding`\
       Drive advertised models, supported tools, key selection and client controls from one contract. Separate application defaults from personal-key requests. Keep legacy default calls explicit in the compatibility adapter. Surface unsupported selections and test all four key availability combinations.

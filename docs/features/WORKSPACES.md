@@ -48,8 +48,7 @@ All paths are rooted at `/api/v1`.
 | `DELETE /workspaces/:id`                 | Owner            | Atomically removes metadata and queues durable canvas cleanup.             |
 | `POST /workspaces/:id/duplicate`         | Owner            | Creates a destination workspace in `copying` state and queues canvas copy. |
 | `POST /workspaces/:id/retry-canvas-copy` | Owner            | Requeues only a workspace in `failed` copy state.                          |
-| `GET /workspaces/:id/role`               | Session          | Returns the Workspace collaborator role or `none`.                         |
-| `GET /workspaces/:id/members`            | Viewer or owner  | Returns the first sharing team and its members, or an empty list.          |
+| `GET /workspaces/:id/role`               | Session          | Returns the role for an authorized caller; returns `403` for no access.    |
 
 `DELETE` returning `204` means the cleanup event was committed. It does not
 mean DynamoDB deletion completed synchronously.
@@ -106,9 +105,9 @@ retained for existing account-deletion operations.
 
 ## Implementation map
 
-| File                                                                              | Responsibility                                      |
-| --------------------------------------------------------------------------------- | --------------------------------------------------- |
-| [`workspaceRoutes.ts`](../../server/services/workspace/routes/workspaceRoutes.ts) | Workspace and collection HTTP handlers.             |
-| [`canvasRoutes.ts`](../../server/services/canvas/routes/canvasRoutes.ts)          | Canvas reads, writes, revisions, and copy failures. |
-| [`permissions.ts`](../../server/shared/permissions.ts)                            | Role rank and capability rules.                     |
-| [`PERSISTENCE.md`](../architecture/PERSISTENCE.md)                                | DynamoDB and browser-cache persistence details.     |
+| File                                                                                | Responsibility                                      |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [`workspace-routes.ts`](../../server/services/workspace/routes/workspace-routes.ts) | Workspace and collection HTTP handlers.             |
+| [`canvas-routes.ts`](../../server/services/canvas/routes/canvas-routes.ts)          | Canvas reads, writes, revisions, and copy failures. |
+| [`permissions.ts`](../../server/shared/permissions.ts)                              | Role rank and capability rules.                     |
+| [`PERSISTENCE.md`](../architecture/PERSISTENCE.md)                                  | DynamoDB and browser-cache persistence details.     |

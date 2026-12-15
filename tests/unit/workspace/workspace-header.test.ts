@@ -6,10 +6,10 @@ import {
   WorkspaceHeader,
   type WorkspaceHeaderProps,
 } from "@/features/workspace/components/WorkspaceHeader";
-vi.mock("@/features/workspace/components/WorkspaceMembers", () => ({
+vi.mock("@/features/projects/sharing/WorkspaceMembers", () => ({
   WorkspaceMembers: () => null,
 }));
-vi.mock("@/features/workspace/components/CollaboratorsDialog", () => ({
+vi.mock("@/features/projects/sharing/CollaboratorsDialog", () => ({
   CollaboratorsDialog: () => null,
 }));
 afterEach(() => {
@@ -36,11 +36,8 @@ it("keeps one project title and provides actions through the project menu", asyn
     user: { id: "u" },
     userRole: "workspace-owner",
     canEdit: true,
-    canManage: true,
     canDelete: true,
     saveStatus: "saved",
-    isSimulating: false,
-    setIsSimulating: noOp,
     undo: noOp,
     redo: noOp,
     isSidebarOpen: false,
@@ -58,12 +55,6 @@ it("keeps one project title and provides actions through the project menu", asyn
     setSnapToGrid: noOp,
     gridSize: 20,
     setGridSize: noOp,
-    hasArrow: false,
-    setHasArrow: noOp,
-    edgeType: "step",
-    setEdgeType: noOp,
-    edgeStyle: "solid",
-    setEdgeStyle: noOp,
     bgVariant: "dots",
     setBgVariant: noOp,
   };

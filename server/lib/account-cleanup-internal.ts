@@ -2,7 +2,7 @@ import { Router, type Express } from "express";
 import { z } from "zod";
 import type { EventBus } from "@server/lib/events";
 import { requireInternalKey } from "@server/lib/internal";
-import { fail } from "@server/lib/errorEnvelope";
+import { fail } from "@server/lib/error-envelope";
 import { authorizeAccountCleanup } from "@server/auth/internal-client";
 
 const requestSchema = z

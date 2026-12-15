@@ -17,4 +17,3 @@ server/shared/ @VMedia
 
 # Database schemas and migrations
 server/services/*/db/ @VMedia
-drizzle.config.ts @VMedia

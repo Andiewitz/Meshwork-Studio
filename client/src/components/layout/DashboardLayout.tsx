@@ -20,7 +20,7 @@ import {
   X as XIcon,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { useWorkspaces } from "@/hooks/use-workspaces";
+import { useWorkspaces } from "@/features/projects/api/use-workspaces";
 import {
   OnboardingFlow,
   useOnboardingComplete,

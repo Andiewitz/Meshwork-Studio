@@ -6,7 +6,7 @@ import {
   NODE_DEFINITIONS,
   TYPE_ALIASES,
   resolveNodeType,
-} from "@/features/workspace/utils/nodeRegistry";
+} from "@/features/canvas/nodes/node-registry";
 import { validateAndRepairCanvas } from "@/lib/ai-canvas-utils";
 
 describe("node registry", () => {

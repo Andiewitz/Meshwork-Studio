@@ -65,6 +65,7 @@ function CollaboratorCursor({ user }: CollaboratorCursorProps) {
   return (
     <div
       className="pointer-events-none"
+      data-collaborator-cursor={user.userId}
       style={{
         position: "absolute",
         transform: `translate(${pos.x}px, ${pos.y}px)`,

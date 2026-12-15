@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import request from "supertest";
 import express from "express";
-import { createAIRoutes } from "@services/ai/routes/aiRoutes";
+import { createAIRoutes } from "@services/ai/routes/ai-routes";
 import type { AIRouteDependencies } from "@services/ai/dependencies";
 
 vi.mock("@services/ai/db/storage", () => ({

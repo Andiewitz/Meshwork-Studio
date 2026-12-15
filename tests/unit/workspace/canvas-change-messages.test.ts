@@ -5,7 +5,7 @@ import {
   type Node,
   type Edge,
 } from "@xyflow/react";
-import { canvasChangeMessages } from "@/features/workspace/utils/canvasChangeMessages";
+import { canvasChangeMessages } from "@/features/workspace/utils/canvas-change-messages";
 
 describe("collaborative canvas history changes", () => {
   it("replays an edit and its reversal without losing unrelated nodes", () => {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useToast } from "./use-toast";
-import type { useUpdateWorkspace } from "./use-workspaces";
+import type { useUpdateWorkspace } from "@/features/projects/api/use-workspaces";
 
 /** The workspace fields the settings dialog edits. */
 interface WorkspaceSettingsSource {

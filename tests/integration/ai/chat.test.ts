@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import request from "supertest";
 import express from "express";
 import aiRoutes from "@services/ai/routes";
-import { requestIdMiddleware } from "@server/middleware/requestId";
+import { requestIdMiddleware } from "@server/middleware/request-id";
 import type { AIRouteDependencies } from "@services/ai/dependencies";
 
 const { mockGeminiCompletion, mockOpenRouterCompletion } = vi.hoisted(() => ({

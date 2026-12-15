@@ -209,7 +209,7 @@ Implementation touch points:
   `GetObject`/`PutObject`, isolated writer keys, best-effort delete for CAS
   losers; `getCanvas`, `syncCanvas`, `getCanvasRevision`, `canvasTableReady`.
   S3 helpers stay in this module rather than a separate `s3.ts`.
-- `server/services/canvas/routes/canvasRoutes.ts` — 503 mapping for
+- `server/services/canvas/routes/canvas-routes.ts` — 503 mapping for
   `CanvasDocConfigError`; ETag handling lands in 2a.
 - `server/services/canvas/db/model.ts` — storage contract unchanged.
 - `server/shared/canvas.ts` — unchanged caps; validate before serializing.
@@ -230,7 +230,7 @@ Acceptance (re-run the heavy profile):
 ### 2b implementation notes
 
 - Code: `server/services/canvas/db/dynamo.ts` (modes, gzip doc, S3 overflow,
-  CAS), `server/services/canvas/routes/canvasRoutes.ts` (503 on missing S3
+  CAS), `server/services/canvas/routes/canvas-routes.ts` (503 on missing S3
   config), `scripts/migrate-canvas-docs.ts` (backfill).
 - Flag: `CANVAS_DOC_MODEL=off|read|on` (default `off`).
 - Config: `CANVAS_S3_BUCKET`, `CANVAS_S3_PREFIX` (default `canvases`),

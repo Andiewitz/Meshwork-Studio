@@ -1,6 +1,6 @@
-import "./zodLegacyErrors";
+import "./zod-legacy-errors";
 import type { ZodError } from "zod";
-import type { ApiIssue } from "./errorEnvelope";
+import type { ApiIssue } from "./error-envelope";
 
 /**
  * One shape for field-level detail everywhere: `issues: [{ path, message }]`.

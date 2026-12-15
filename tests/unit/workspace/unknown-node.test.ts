@@ -3,8 +3,8 @@ import type { Node } from "@xyflow/react";
 import {
   mapNodeType,
   nodeForRendering,
-} from "@/features/workspace/utils/unknownNode";
-import { canvasJsonSchema } from "@/features/workspace/utils/exportCanvas";
+} from "@/features/canvas/nodes/unknown-node";
+import { canvasJsonSchema } from "@/features/workspace/utils/export-canvas";
 
 describe("unknown node types", () => {
   it("renders an unknown type generically without changing saved content", () => {

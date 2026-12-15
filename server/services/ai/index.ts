@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { createAIRoutes } from "./routes/aiRoutes";
+import { createAIRoutes } from "./routes/ai-routes";
 import { createChildLogger } from "@server/lib/logger";
 import type { AIRouteDependencies } from "./dependencies";
 import { deleteAllUserAiData } from "./db/storage";

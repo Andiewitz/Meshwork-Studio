@@ -9,7 +9,7 @@ import {
 import {
   reviewConnections,
   type ConnectionReviewRules,
-} from "../utils/connectionReview";
+} from "../utils/connection-review";
 
 export function ConnectionReviewDialog({
   open,

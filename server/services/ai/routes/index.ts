@@ -1,2 +1,2 @@
-export * from "./aiRoutes";
-export { default } from "./aiRoutes";
+export * from "./ai-routes";
+export { default } from "./ai-routes";
