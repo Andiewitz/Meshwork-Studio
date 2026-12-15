@@ -23,7 +23,8 @@ the AI assistant. These names are also part of existing API and data contracts.
 The public teams API is retired; the team module remains for legacy cleanup
 and internal metrics. Do not assume a folder implies a public endpoint.
 Folder (collection) endpoints live in [collection-routes.ts](workspace/routes/collection-routes.ts),
-separate from project and collaborator endpoints.
+separate from project endpoints. Sharing and role endpoints live in
+[collaborator-routes.ts](workspace/routes/collaborator-routes.ts).
 Workspace deletion queues cleanup through [the outbox](workspace/outbox.ts);
 canvas cleanup is handled by [canvas startup](canvas/index.ts) and
 [purge-plans.ts](canvas/purge-plans.ts). Follow both sides when changing delete
