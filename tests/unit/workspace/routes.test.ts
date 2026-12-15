@@ -11,6 +11,8 @@ const mockGetWorkspace = vi.fn();
 const mockUpdateWorkspace = vi.fn();
 const mockGetWorkspaces = vi.fn();
 const mockDuplicateWorkspace = vi.fn();
+const mockGetCollection = vi.fn();
+const mockUpdateCollection = vi.fn();
 
 // We mock the storage module directly
 vi.mock("@services/workspace/db/storage", () => ({
@@ -20,6 +22,8 @@ vi.mock("@services/workspace/db/storage", () => ({
     updateWorkspace: (...args: any[]) => mockUpdateWorkspace(...args),
     duplicateWorkspaceAndEnqueueCanvasCopy: (...args: any[]) =>
       mockDuplicateWorkspace(...args),
+    getCollectionById: (...args: any[]) => mockGetCollection(...args),
+    updateCollection: (...args: any[]) => mockUpdateCollection(...args),
   },
   WorkspaceDatabaseStorage: vi.fn(),
 }));
@@ -104,6 +108,39 @@ const setupTestApp = () => {
 };
 
 describe("Workspace route handlers (IDOR & Zod)", () => {
+  it("only allows a folder owner to submit a valid update", async () => {
+    mockGetCollection.mockResolvedValue({ id: 7, userId: "owner" });
+    mockUpdateCollection.mockReset();
+    const app = setupTestApp();
+    expect(
+      (await request(app).put("/api/v1/collections/7").send({ title: "New" }))
+        .status,
+    ).toBe(401);
+    expect(
+      (
+        await request(app)
+          .put("/api/v1/collections/7")
+          .set("x-test-user-id", "other")
+          .send({ title: "New" })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await request(app)
+          .put("/api/v1/collections/7")
+          .set("x-test-user-id", "owner")
+          .send({ title: "" })
+      ).status,
+    ).toBe(400);
+    expect(mockUpdateCollection).not.toHaveBeenCalled();
+    mockUpdateCollection.mockResolvedValue({ id: 7, title: "New" });
+    const updated = await request(app)
+      .put("/api/v1/collections/7")
+      .set("x-test-user-id", "owner")
+      .send({ title: "New" });
+    expect(updated.status).toBe(200);
+    expect(mockUpdateCollection).toHaveBeenCalledWith(7, { title: "New" });
+  });
   it("generates a valid duplicate title and rejects invalid supplied titles", async () => {
     mockGetWorkspace.mockResolvedValue({
       id: "1",
