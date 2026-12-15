@@ -8,7 +8,7 @@ import {
   getSketchiness,
   setSketchiness,
   useSketchiness,
-} from "@/lib/sketch/sketchSettings";
+} from "@/lib/sketch/sketch-settings";
 
 /**
  * Sketch chrome primitives (task 4.3, R-15). These are the workspace/shared

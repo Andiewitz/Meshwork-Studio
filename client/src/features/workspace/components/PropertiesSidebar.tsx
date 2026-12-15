@@ -37,7 +37,7 @@ import {
   getNodeMinimumDimensions,
 } from "@/features/canvas/nodes/node-geometry";
 import type { NodeData, EdgeData, NodeStyle } from "@/types/canvas";
-import { useSketchiness } from "@/lib/sketch/sketchSettings";
+import { useSketchiness } from "@/lib/sketch/sketch-settings";
 import {
   SketchinessSlider as SketchSliderControl,
   SwatchGroup,

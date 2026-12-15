@@ -48,7 +48,7 @@ import { boardLod } from "@/lib/sketch/lod";
 import {
   handleSketchinessStorage,
   useSketchiness,
-} from "@/lib/sketch/sketchSettings";
+} from "@/lib/sketch/sketch-settings";
 import {
   ArrowsRightLeftIcon as AlignHorizontalJustifyCenter,
   ArrowsUpDownIcon as AlignVerticalJustifyCenter,

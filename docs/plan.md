@@ -97,7 +97,7 @@ client/src/main.tsx
        │    ├─ sketch.css      (Appendix A verbatim, tokens+recipes)
        │    ├─ sketch.ts       (Appendix B ported as module export `Sketch`, unmodified logic)
        │    ├─ useHandOutline.ts / Hand.tsx   (R-14, commit 4)
-       │    ├─ sketchSettings.ts (theme/K storage keys, R-18)
+       │    ├─ sketch-settings.ts (theme/K storage keys, R-18)
        │    └─ SketchDefs.tsx  (R-4, render once in App)
        ├─ components/canvas/nodes/SystemNode.tsx  (R-8/R-9/R-11, commit 3)
        │    ├─ node-presentation.ts (category mapping D5, commit 3)

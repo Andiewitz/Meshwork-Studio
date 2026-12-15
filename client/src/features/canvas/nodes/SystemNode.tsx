@@ -26,7 +26,7 @@ import {
   type SketchCategory,
 } from "@/features/canvas/nodes/node-presentation";
 import { Sketch } from "@/lib/sketch/sketch";
-import { getSketchiness, useSketchiness } from "@/lib/sketch/sketchSettings";
+import { getSketchiness, useSketchiness } from "@/lib/sketch/sketch-settings";
 import "./node-layer-colors.css";
 import * as HeroIcons from "@heroicons/react/24/outline";
 import {

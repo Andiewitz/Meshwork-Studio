@@ -7,7 +7,7 @@ import { Sketch } from "@/lib/sketch/sketch";
 import {
   setSketchiness,
   SKETCHINESS_STORAGE_KEY,
-} from "@/lib/sketch/sketchSettings";
+} from "@/lib/sketch/sketch-settings";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";

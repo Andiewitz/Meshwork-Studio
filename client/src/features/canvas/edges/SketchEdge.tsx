@@ -26,7 +26,7 @@ import {
   type EdgeProps,
 } from "@xyflow/react";
 import { Sketch } from "@/lib/sketch/sketch";
-import { getSketchiness, useSketchiness } from "@/lib/sketch/sketchSettings";
+import { getSketchiness, useSketchiness } from "@/lib/sketch/sketch-settings";
 
 type ConnectorSide = "l" | "r" | "t" | "b";
 

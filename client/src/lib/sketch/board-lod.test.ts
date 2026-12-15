@@ -5,7 +5,7 @@ import {
   clampSketchiness,
   SKETCHINESS_MAX,
   SKETCHINESS_MIN,
-} from "./sketchSettings";
+} from "./sketch-settings";
 import { Sketch } from "./sketch";
 
 describe("boardLod placeholder rule (R-6, D7)", () => {
