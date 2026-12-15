@@ -15,11 +15,11 @@ import { nanoid } from "nanoid";
 import type {
   EdgeStyle,
   EdgeType,
-} from "@/features/workspace/utils/canvasSettings";
+} from "@/features/workspace/utils/canvas-settings";
 import {
   createConnections,
   type ConnectionPreset,
-} from "@/features/workspace/utils/connectionStyles";
+} from "@/features/workspace/utils/connection-styles";
 import { useToast } from "@/hooks/use-toast";
 
 interface CanvasEdgeEditsOptions {

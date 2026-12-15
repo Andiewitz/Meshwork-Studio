@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Edge, Node } from "@xyflow/react";
-import { arrangeCanvas } from "./canvasLayout";
+import { arrangeCanvas } from "./canvas-layout";
 
 function node(id: string, x: number, y: number, extra: Partial<Node> = {}) {
   return {

@@ -21,7 +21,7 @@ import {
 import {
   materializeRootCanvas,
   type NestedCanvasLevel,
-} from "@/features/workspace/utils/nestedCanvas";
+} from "@/features/workspace/utils/nested-canvas";
 import { normalizeNodeDimensions } from "@/features/canvas/nodes/nodeGeometry";
 import { orderNodesByHierarchy } from "@/features/canvas/nodes/containment";
 import { useToast } from "@/hooks/use-toast";

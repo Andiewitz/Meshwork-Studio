@@ -12,7 +12,7 @@ import {
   EXPANDABLE_TYPES,
 } from "@/features/canvas/nodes/nodeRegistry";
 import { getNodeMinimumDimensions } from "@/features/canvas/nodes/nodeGeometry";
-import { fireEnterNode } from "@/features/workspace/utils/canvasEvents";
+import { fireEnterNode } from "@/features/workspace/utils/canvas-events";
 import type { NodeData } from "@/types/canvas";
 import {
   hasLegacyDefaultAppearance,

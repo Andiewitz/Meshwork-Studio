@@ -33,7 +33,7 @@ import { Helmet } from "react-helmet-async";
 
 import { DeleteProjectDialog } from "@/features/projects/components/DeleteProjectDialog";
 import { edgeTypes } from "@/features/canvas/edges/SketchEdge";
-import { canvasChangeMessages } from "@/features/workspace/utils/canvasChangeMessages";
+import { canvasChangeMessages } from "@/features/workspace/utils/canvas-change-messages";
 import { nodeForRendering } from "@/features/canvas/nodes/unknownNode";
 import { useAuth } from "@/hooks/use-auth";
 import { useCanvas } from "@/features/canvas/persistence/use-canvas";
@@ -67,7 +67,7 @@ import "@xyflow/react/dist/style.css";
 import { useParams } from "wouter";
 
 import { nodeAccessibleLabel } from "@/features/canvas/nodes/nodePresentation";
-import { type ConnectionPreset } from "@/features/workspace/utils/connectionStyles";
+import { type ConnectionPreset } from "@/features/workspace/utils/connection-styles";
 
 import { CollaboratorCursors } from "@/components/canvas/CollaboratorCursors";
 import {
@@ -86,7 +86,7 @@ import { WorkspaceToolbar } from "@/features/workspace/components/WorkspaceToolb
 import {
   registerEnterNodeHandler,
   unregisterEnterNodeHandler,
-} from "@/features/workspace/utils/canvasEvents";
+} from "@/features/workspace/utils/canvas-events";
 import {
   calculateContainment,
   calculateGlobalPosition,
@@ -98,7 +98,7 @@ import {
   createDiagramStarter,
   type DiagramContext,
   type DiagramStarter,
-} from "@/features/workspace/utils/diagramStarters";
+} from "@/features/workspace/utils/diagram-starters";
 import {
   getNodeDimensions,
   normalizeNodeDimensions,
@@ -133,8 +133,8 @@ import {
   type BgVariant,
   type EdgeStyle,
   type EdgeType,
-} from "@/features/workspace/utils/canvasSettings";
-import { materializeRootCanvas } from "@/features/workspace/utils/nestedCanvas";
+} from "@/features/workspace/utils/canvas-settings";
+import { materializeRootCanvas } from "@/features/workspace/utils/nested-canvas";
 
 function WorkspaceView() {
   const { id } = useParams<{ id?: string }>();

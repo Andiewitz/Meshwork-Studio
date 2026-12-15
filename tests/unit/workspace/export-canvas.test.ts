@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { canvasJsonSchema, importFromJson, exportAsJson } from '@/features/workspace/utils/exportCanvas';
+import { canvasJsonSchema, importFromJson, exportAsJson } from '@/features/workspace/utils/export-canvas';
 
 // ─── canvasJsonSchema ────────────────────────────────────────────────
 

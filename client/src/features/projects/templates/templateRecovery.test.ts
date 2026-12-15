@@ -5,7 +5,7 @@ import {
   saveTemplateCanvas,
   writePendingTemplate,
 } from "./templateRecovery";
-import { PRELOADED_TEMPLATES } from "@/features/workspace/utils/preloadedTemplates";
+import { PRELOADED_TEMPLATES } from "@/features/workspace/utils/preloaded-templates";
 import { secureFetch } from "@/lib/secure-fetch";
 vi.mock("@/lib/secure-fetch", () => ({ secureFetch: vi.fn() }));
 const pending = {

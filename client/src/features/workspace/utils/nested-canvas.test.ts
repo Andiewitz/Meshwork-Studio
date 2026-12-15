@@ -4,7 +4,7 @@ import {
   materializeRootCanvas,
   recoveryCanvasSnapshot,
   type NestedCanvasLevel,
-} from "./nestedCanvas";
+} from "./nested-canvas";
 
 const rootEdge: Edge = { id: "root-edge", source: "root", target: "other" };
 const childEdge: Edge = { id: "child-edge", source: "in-a", target: "in-b" };

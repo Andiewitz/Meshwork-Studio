@@ -5,7 +5,7 @@ import {
   recoveryCanvasSnapshot,
   type CanvasSnapshot,
   type NestedCanvasLevel,
-} from "@/features/workspace/utils/nestedCanvas";
+} from "@/features/workspace/utils/nested-canvas";
 
 const node = (id: string, label: string): Node => ({
   id,

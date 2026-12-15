@@ -4,7 +4,7 @@ import {
   mapNodeType,
   nodeForRendering,
 } from "@/features/canvas/nodes/unknownNode";
-import { canvasJsonSchema } from "@/features/workspace/utils/exportCanvas";
+import { canvasJsonSchema } from "@/features/workspace/utils/export-canvas";
 
 describe("unknown node types", () => {
   it("renders an unknown type generically without changing saved content", () => {

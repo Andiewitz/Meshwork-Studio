@@ -1,4 +1,4 @@
-import type { TemplateDefinition } from "@/features/workspace/utils/preloadedTemplates";
+import type { TemplateDefinition } from "@/features/workspace/utils/preloaded-templates";
 import { secureFetch } from "@/lib/secure-fetch";
 
 export const PENDING_TEMPLATE_KEY = "meshwork_pending_template";

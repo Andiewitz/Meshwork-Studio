@@ -5,7 +5,7 @@ import {
   createDiagramStarter,
   STARTER_RECOMMENDATIONS,
   type DiagramStarter,
-} from "@/features/workspace/utils/diagramStarters";
+} from "@/features/workspace/utils/diagram-starters";
 import {
   nodeTypesList,
   searchNodeCatalog,

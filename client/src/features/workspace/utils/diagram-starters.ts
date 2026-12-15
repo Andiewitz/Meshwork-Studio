@@ -1,6 +1,6 @@
 import type { Edge, Node } from "@xyflow/react";
 import { getNodeSize, NODE_DEFINITIONS } from "@/features/canvas/nodes/nodeRegistry";
-import { createConnections } from "./connectionStyles";
+import { createConnections } from "./connection-styles";
 
 export type DiagramContext = "all" | "architecture" | "workflow" | "data";
 export type DiagramStarter = Exclude<DiagramContext, "all">;

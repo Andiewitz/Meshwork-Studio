@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   DIAGRAM_CONTEXTS,
   type DiagramContext,
-} from "@/features/workspace/utils/diagramStarters";
+} from "@/features/workspace/utils/diagram-starters";
 
 /**
  * The first-run starter chooser: what this user picked for this workspace, and

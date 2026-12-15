@@ -22,7 +22,7 @@ import {
   GRID_SIZE_MAX,
   GRID_SIZE_MIN,
   type BgVariant,
-} from "@/features/workspace/utils/canvasSettings";
+} from "@/features/workspace/utils/canvas-settings";
 import {
   ArrowPathIcon,
   ArrowUpTrayIcon,

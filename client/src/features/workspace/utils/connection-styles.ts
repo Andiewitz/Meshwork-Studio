@@ -5,7 +5,7 @@ import {
   type Edge,
   type Node,
 } from "@xyflow/react";
-import type { EdgeStyle, EdgeType } from "./canvasSettings";
+import type { EdgeStyle, EdgeType } from "./canvas-settings";
 
 export type ConnectionPreset =
   "sync" | "async" | "primary" | "request-response";

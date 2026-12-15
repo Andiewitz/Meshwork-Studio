@@ -11,7 +11,7 @@ import {
   type LayoutResult,
   type LayoutScope,
   type LayoutStrategy,
-} from "../utils/canvasLayout";
+} from "../utils/canvas-layout";
 import { getNodeDimensions } from "@/features/canvas/nodes/nodeGeometry";
 import { getAbsoluteNodePosition } from "@/features/canvas/nodes/containment";
 

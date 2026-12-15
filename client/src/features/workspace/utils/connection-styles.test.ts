@@ -5,7 +5,7 @@ import {
   createConnections,
   dashForStyle,
   presetAppearance,
-} from "./connectionStyles";
+} from "./connection-styles";
 
 const connection = {
   source: "a",

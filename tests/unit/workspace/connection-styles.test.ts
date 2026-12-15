@@ -9,7 +9,7 @@ import {
   applyConnectionPreset,
   createConnections,
   dashForStyle,
-} from "@/features/workspace/utils/connectionStyles";
+} from "@/features/workspace/utils/connection-styles";
 import { canvasSnapshotSyncSchema } from "@shared/canvas";
 import { planCanvasSave } from "@/features/canvas/persistence/canvas-delta";
 

@@ -5,8 +5,8 @@ import {
   searchNodeCatalog,
   nodeTypes,
 } from "@/features/canvas/nodes/nodeTypes";
-import { createConnections } from "@/features/workspace/utils/connectionStyles";
-import { canvasJsonSchema } from "@/features/workspace/utils/exportCanvas";
+import { createConnections } from "@/features/workspace/utils/connection-styles";
+import { canvasJsonSchema } from "@/features/workspace/utils/export-canvas";
 import { getNodeSize } from "@/features/canvas/nodes/nodeRegistry";
 import { nodePresentation } from "@/features/canvas/nodes/nodePresentation";
 

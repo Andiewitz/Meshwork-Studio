@@ -5,7 +5,7 @@ import {
     EDGE_TYPES, EDGE_TYPE_LABELS, isValidEdgeType,
     EDGE_STYLES, isValidEdgeStyle,
     BG_VARIANTS, BG_VARIANT_LABELS, isValidBgVariant,
-} from '@/features/workspace/utils/canvasSettings';
+} from '@/features/workspace/utils/canvas-settings';
 
 describe('Canvas Settings', () => {
 

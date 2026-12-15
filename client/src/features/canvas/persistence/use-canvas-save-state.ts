@@ -14,7 +14,7 @@ import {
 import {
   recoveryCanvasSnapshot,
   type NestedCanvasLevel,
-} from "@/features/workspace/utils/nestedCanvas";
+} from "@/features/workspace/utils/nested-canvas";
 import { useToast } from "@/hooks/use-toast";
 
 export type SaveStatus = "saved" | "saving" | "unsaved" | "offline_saved";

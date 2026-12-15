@@ -56,7 +56,7 @@ import { Link, useLocation } from "wouter";
 import {
   PRELOADED_TEMPLATES,
   TemplateDefinition,
-} from "../features/workspace/utils/preloadedTemplates";
+} from "../features/workspace/utils/preloaded-templates";
 import { Helmet } from "react-helmet-async";
 import { MeshworkLogo } from "@/components/MeshworkLogo";
 import { PromptInput } from "@/components/ui/ai-chat-input";

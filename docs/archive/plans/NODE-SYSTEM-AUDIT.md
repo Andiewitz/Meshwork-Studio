@@ -176,7 +176,7 @@ extensible component metadata; a closed node-type enum is not the solution.
 
 ### N07 — P2: Different import formats and lossy conversion mimic save rejection
 
-`exportCanvas.ts:17` accepts arbitrary type strings and extra node fields,
+`export-canvas.ts:17` accepts arbitrary type strings and extra node fields,
 but requires export metadata `exportedAt`. A plain AI `{nodes, edges}` document
 fails with `exportedAt: Required`.
 
