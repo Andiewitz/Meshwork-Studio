@@ -1641,7 +1641,7 @@ function WorkspaceView() {
                             if (event.key === "Escape") setMenu(null);
                             event.stopPropagation();
                           }}
-                          className="sketch-select mt-1"
+                          className="sketch-select mt-1 w-full"
                         >
                           {DIAGRAM_CONTEXTS.map((context) => (
                             <option key={context.id} value={context.id}>

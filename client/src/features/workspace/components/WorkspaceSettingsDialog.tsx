@@ -70,7 +70,7 @@ export function WorkspaceSettingsDialog({
               type="text"
               value={wsAuthor}
               onChange={(e) => setWsAuthor(e.target.value)}
-              className="sketch-select h-9"
+              className="sketch-select h-9 w-full"
               placeholder="e.g. garden-hoser67"
             />
           </div>
