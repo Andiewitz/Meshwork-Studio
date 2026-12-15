@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@services/workspace/db/storage", () => ({
   workspaceStorage: mocks.workspace,
 }));
-vi.mock("@services/workspace/routes/workspaceRoutes", () => ({
+vi.mock("@services/workspace/routes/workspace-routes", () => ({
   registerWorkspaceRoutes: vi.fn(),
 }));
 vi.mock("@services/workspace/db/internal-routes", () => ({
@@ -31,7 +31,7 @@ vi.mock("@services/team/db/internal-routes", () => ({
 vi.mock("@services/ai/db/storage", () => ({
   deleteAllUserAiData: mocks.aiCleanup,
 }));
-vi.mock("@services/ai/routes/aiRoutes", () => ({
+vi.mock("@services/ai/routes/ai-routes", () => ({
   createAIRoutes: () => express.Router(),
 }));
 

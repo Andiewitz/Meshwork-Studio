@@ -1,1 +1,1 @@
-export * from "./metricsRoutes";
+export * from "./metrics-routes";

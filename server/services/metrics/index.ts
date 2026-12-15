@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { startCollector, stopCollector } from "./collector/collector";
-import { registerMetricsRoutes } from "./routes/metricsRoutes";
+import { registerMetricsRoutes } from "./routes/metrics-routes";
 import { createChildLogger } from "@server/lib/logger";
 
 const log = createChildLogger("metrics-service");

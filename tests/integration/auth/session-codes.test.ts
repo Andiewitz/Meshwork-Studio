@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import request from "supertest";
 import express from "express";
 import cookieParser from "cookie-parser";
-import { requestIdMiddleware } from "@server/middleware/requestId";
+import { requestIdMiddleware } from "@server/middleware/request-id";
 import { requireAuth } from "../../../server/auth/middleware";
 
 function buildApp() {

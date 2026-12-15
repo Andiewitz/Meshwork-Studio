@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import request from "supertest";
 import express from "express";
-import { requestIdMiddleware } from "@server/middleware/requestId";
+import { requestIdMiddleware } from "@server/middleware/request-id";
 import { createWorkspaceSummaryReader } from "@services/workspace/public";
 import type { CanvasRouteDependencies } from "@services/canvas/dependencies";
 import type { WorkspaceAccess } from "@shared/schema/workspace-contract";
@@ -50,7 +50,7 @@ const workspaceStorage = {
 
 async function buildApp(access: WorkspaceAccess = "none") {
   const { registerCanvasRoutes } =
-    await import("@services/canvas/routes/canvasRoutes");
+    await import("@services/canvas/routes/canvas-routes");
   const app = express();
   app.use(requestIdMiddleware);
   app.use(express.json({ limit: "5mb" }));

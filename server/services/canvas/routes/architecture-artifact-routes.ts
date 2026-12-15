@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { canvasStorage } from "../db/storage";
 import { csrfProtect } from "../../../auth";
-import { fail } from "@server/lib/errorEnvelope";
+import { fail } from "@server/lib/error-envelope";
 import { canEditWorkspace } from "@server/lib/permissions";
 import {
   getRouteParamId,

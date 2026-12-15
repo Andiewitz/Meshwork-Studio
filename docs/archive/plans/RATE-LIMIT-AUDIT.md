@@ -14,7 +14,7 @@ Three separate rate limiting systems exist across two services (Node.js/Express 
 
 ## 1. Node.js/Express Monolith
 
-File: `server/middleware/rateLimit.ts`
+File: `server/middleware/rate-limit.ts`
 
 Five limiters defined; only **one** (`apiLimiter`) is actually applied.
 
@@ -29,24 +29,24 @@ Five limiters defined; only **one** (`apiLimiter`) is actually applied.
 **Critical gaps:**
 
 - `authLimiter` and `refreshLimiter` are dead code — never attached to any route.
-- Duplicate `aiChatLimiter`/`aiFreeTierLimiter` exist in both `server/middleware/rateLimit.ts` and `server/services/ai/rate-limit/rateLimit.ts`; the AI service imports its own copies, so the monolith's versions are never used.
+- Duplicate `aiChatLimiter`/`aiFreeTierLimiter` exist in both `server/middleware/rate-limit.ts` and `server/services/ai/rate-limit/rate-limit.ts`; the AI service imports its own copies, so the monolith's versions are never used.
 - Anonymous traffic on `apiLimiter` is IP-keyed — all users behind one NAT share a single 100 req/min bucket.
 - `apiLimiter` applies to all `/api/` routes indiscriminately, including health checks.
 
-Redis failover: **fails open** — falls back to in-memory `MemoryStore` when Redis is down (`server/middleware/redisRateLimitStore.ts`).
+Redis failover: **fails open** — falls back to in-memory `MemoryStore` when Redis is down (`server/middleware/redis-rate-limit-store.ts`).
 
 ---
 
 ## 2. AI Service
 
-File: `server/services/ai/rate-limit/rateLimit.ts`
+File: `server/services/ai/rate-limit/rate-limit.ts`
 
 Both limiters use the **default in-memory `MemoryStore`** — not Redis-backed, not shared across replicas, not restart-surviving.
 
 | Limiter             | Applied Route(s)                                                          | Limit      | Store                 | Key     |
 | ------------------- | ------------------------------------------------------------------------- | ---------- | --------------------- | ------- |
-| `aiChatLimiter`     | `POST /chat` (`aiRoutes.ts:301`), `POST /suggestions` (`aiRoutes.ts:609`) | 30 req/min | Memory (per-instance) | IP      |
-| `aiFreeTierLimiter` | `POST /chat` — conditional, free-tier only (`aiRoutes.ts:362`)            | 10 req/min | Memory (per-instance) | user ID |
+| `aiChatLimiter`     | `POST /chat` (`ai-routes.ts:301`), `POST /suggestions` (`ai-routes.ts:609`) | 30 req/min | Memory (per-instance) | IP      |
+| `aiFreeTierLimiter` | `POST /chat` — conditional, free-tier only (`ai-routes.ts:362`)            | 10 req/min | Memory (per-instance) | user ID |
 
 **Critical gaps:**
 
@@ -134,12 +134,12 @@ All limiters skip when `NODE_ENV === "test"`. Rate limiting is disabled in all t
 
 | #   | Issue                                                                                                          | Severity | Location                                                                         |
 | --- | -------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------- |
-| 1   | `authLimiter` and `refreshLimiter` defined but never applied                                                   | High     | `server/middleware/rateLimit.ts:36,51`                                           |
-| 2   | Duplicate `aiChatLimiter`/`aiFreeTierLimiter` in monolith vs AI service; AI service copies used                | Medium   | `server/middleware/rateLimit.ts` vs `server/services/ai/rate-limit/rateLimit.ts` |
-| 3   | AI service limiters use in-memory store, not Redis/shared across replicas                                      | High     | `server/services/ai/rate-limit/rateLimit.ts`                                     |
+| 1   | `authLimiter` and `refreshLimiter` defined but never applied                                                   | High     | `server/middleware/rate-limit.ts:36,51`                                           |
+| 2   | Duplicate `aiChatLimiter`/`aiFreeTierLimiter` in monolith vs AI service; AI service copies used                | Medium   | `server/middleware/rate-limit.ts` vs `server/services/ai/rate-limit/rate-limit.ts` |
+| 3   | AI service limiters use in-memory store, not Redis/shared across replicas                                      | High     | `server/services/ai/rate-limit/rate-limit.ts`                                     |
 | 4   | No NGINX edge rate limiting (`limit_req` absent)                                                               | High     | `deploy/nginx.conf`, `docker/nginx.conf`                                         |
 | 5   | Many auth endpoints unlimited: CSRF token, OAuth, logout, change-password, MFA mgmt, session mgmt, preferences | High     | `server/services/auth/internal/httpapi/server.go:140-182`                        |
 | 6   | Internal server-to-server endpoints unlimited (internal-key only)                                              | Medium   | `server.go:192-194`                                                              |
-| 7   | AI key/conversation/message/memory routes unlimited                                                            | Medium   | `server/services/ai/routes/aiRoutes.ts`                                          |
-| 8   | Fail-open (monolith) vs fail-closed (auth) inconsistency                                                       | Low      | `redisRateLimitStore.ts` vs `ratelimit.go`                                       |
-| 9   | Anonymous traffic IP-keyed on global API limiter (NAT sharing)                                                 | Low      | `rateLimit.ts:29-30`                                                             |
+| 7   | AI key/conversation/message/memory routes unlimited                                                            | Medium   | `server/services/ai/routes/ai-routes.ts`                                          |
+| 8   | Fail-open (monolith) vs fail-closed (auth) inconsistency                                                       | Low      | `redis-rate-limit-store.ts` vs `ratelimit.go`                                       |
+| 9   | Anonymous traffic IP-keyed on global API limiter (NAT sharing)                                                 | Low      | `rate-limit.ts:29-30`                                                             |

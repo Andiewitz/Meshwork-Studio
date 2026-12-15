@@ -7,7 +7,7 @@ import {
 } from "./db/dynamo";
 import { closeCanvasS3 } from "./db/s3-objects";
 import { invalidateCanvas } from "./cache";
-import { registerCanvasRoutes } from "./routes/canvasRoutes";
+import { registerCanvasRoutes } from "./routes/canvas-routes";
 import { createChildLogger } from "@server/lib/logger";
 import type { CanvasDependencies } from "./dependencies";
 import { copyWorkspaceCanvas } from "./copy-workspace";
@@ -16,7 +16,7 @@ import {
   architectureArtifacts,
   closeArchitectureArtifacts,
 } from "./db/architecture-artifacts";
-import { registerArchitectureArtifactRoutes } from "./routes/architectureArtifactRoutes";
+import { registerArchitectureArtifactRoutes } from "./routes/architecture-artifact-routes";
 
 const log = createChildLogger("canvas-service");
 

@@ -182,7 +182,7 @@ batches. Hold this until the new `DESIGN.md` lands.
 - `server/lib/db.ts` — database-per-service, and the boot fails loudly.
 - `server/lib/events.ts` — `registerRequired` gives each event one owner.
 - `server/lib/drain.ts` — shutdown drains instead of dropping work.
-- `server/lib/errorEnvelope.ts` — one error shape for the API.
+- `server/lib/error-envelope.ts` — one error shape for the API.
 - 743 test cases in 147 files; only 4 TODO/FIXME, 3 `as any`/`@ts-ignore`, 3
   `eslint-disable` in `server/`.
 

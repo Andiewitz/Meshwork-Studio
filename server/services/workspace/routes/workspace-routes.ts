@@ -5,7 +5,7 @@ import { defaultCopyTitle } from "@shared/schema/workspace-contract";
 import { z } from "zod";
 import { csrfProtect } from "../../../auth";
 import { createChildLogger } from "@server/lib/logger";
-import { fail } from "@server/lib/errorEnvelope";
+import { fail } from "@server/lib/error-envelope";
 import { firstIssueMessage, zodIssues } from "@server/lib/validation";
 import { logTraceback } from "@server/lib/traceback";
 import type { WorkspaceRouteDependencies } from "../dependencies";

@@ -3,8 +3,8 @@ import {
   failStatus,
   isPayloadTooLarge,
   resolvePublicCode,
-} from "../lib/errorEnvelope";
-import { JSON_BODY_LIMIT_DISPLAY } from "../lib/bodyLimits";
+} from "../lib/error-envelope";
+import { JSON_BODY_LIMIT_DISPLAY } from "../lib/body-limits";
 import { logTraceback, wasLogged } from "../lib/traceback";
 import { createChildLogger } from "../lib/logger";
 

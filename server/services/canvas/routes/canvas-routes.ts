@@ -32,7 +32,7 @@ import {
   workspaceAccess,
   workspaceRoleResolver,
 } from "@server/lib/workspace-access";
-import { fail } from "@server/lib/errorEnvelope";
+import { fail } from "@server/lib/error-envelope";
 import { canEditWorkspace } from "@server/lib/permissions";
 
 const log = createChildLogger("canvas-routes");

@@ -344,5 +344,5 @@ User drags node ──► React Flow fires onNodeDragStop
 | `client/src/features/canvas/persistence/canvas-cache.ts`                      | localStorage persistence utilities                |
 | `client/src/features/canvas/persistence/use-canvas.ts`                      | React Query canvas reads and writes |
 | `server/services/canvas/db/dynamo.ts`                 | DynamoDB client and storage configuration          |
-| `server/services/canvas/routes/canvasRoutes.ts`       | Canvas API endpoints                              |
+| `server/services/canvas/routes/canvas-routes.ts`       | Canvas API endpoints                              |
 | `server/shared/schema/index.ts`                       | Client/server canvas contract types               |

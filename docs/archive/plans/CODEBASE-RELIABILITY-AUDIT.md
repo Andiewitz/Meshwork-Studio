@@ -445,7 +445,7 @@ interval, not a per-second rate, and its baseline advances before the database
 insert succeeds. Overlapping timer calls are possible if a snapshot exceeds the
 interval.
 
-[`metricsMiddleware.ts`](../../../server/middleware/metricsMiddleware.ts) lines 21–34
+[`metrics-middleware.ts`](../../../server/middleware/metrics-middleware.ts) lines 21–34
 uses raw `req.path` when no route matched. Go's `routeTemplate` similarly returns
 most raw paths. AI metrics accept client-influenced model strings. Random URLs or
 model names create unbounded time series.

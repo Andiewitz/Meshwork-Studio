@@ -1,6 +1,6 @@
 import { request as httpsRequest } from "node:https";
 import "dotenv/config";
-import "./lib/zodLegacyErrors";
+import "./lib/zod-legacy-errors";
 import { createChildLogger } from "./lib/logger";
 import { coreReady } from "./lib/readiness";
 import { drainApplication } from "./lib/drain";
@@ -28,14 +28,14 @@ import { WorkspaceService } from "@services/workspace";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
-import { requestIdMiddleware } from "./middleware/requestId";
-import { fail, failStatus } from "./lib/errorEnvelope";
-import { apiErrorHandler, apiNotFoundHandler } from "./middleware/errorHandler";
-import { JSON_BODY_LIMIT } from "./lib/bodyLimits";
+import { requestIdMiddleware } from "./middleware/request-id";
+import { fail, failStatus } from "./lib/error-envelope";
+import { apiErrorHandler, apiNotFoundHandler } from "./middleware/error-handler";
+import { JSON_BODY_LIMIT } from "./lib/body-limits";
 import { logTraceback } from "./lib/traceback";
 import { disconnectRedis, isRedisAvailable } from "./lib/redis";
-import { metricsMiddleware } from "./middleware/metricsMiddleware";
-import { startMetricsServer } from "./lib/metricsServer";
+import { metricsMiddleware } from "./middleware/metrics-middleware";
+import { startMetricsServer } from "./lib/metrics-server";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -123,7 +123,7 @@ process.once("unhandledRejection", (reason) => {
 app.set("trust proxy", 1);
 
 // Traceability: mint/adopt a request ID first so every log line and error
-// body downstream can carry it. See server/middleware/requestId.ts.
+// body downstream can carry it. See server/middleware/request-id.ts.
 app.use(requestIdMiddleware);
 app.use((req, res, next) => {
   if (isShuttingDown && req.path !== "/live" && req.path !== "/ready") {
@@ -286,7 +286,7 @@ if (process.env.NODE_ENV !== "production") {
 
 // SECURITY: Add request size limits to prevent DoS.
 // Single source of truth — the 413 message in the global error handler
-// derives its "under X" wording from server/lib/bodyLimits.ts.
+// derives its "under X" wording from server/lib/body-limits.ts.
 app.use(
   express.json({
     limit: JSON_BODY_LIMIT,
@@ -375,7 +375,7 @@ app.get("/ready", async (_req, res) => {
 });
 
 // Prometheus exposition lives ONLY on a loopback listener
-// (server/lib/metricsServer.ts). There is deliberately no /metrics route on
+// (server/lib/metrics-server.ts). There is deliberately no /metrics route on
 // the public app and no bearer token anywhere: binding to 127.0.0.1 IS the
 // access control, and SSH (`-L 9090:127.0.0.1:9090`) is the only path in.
 // No secret to leak, no misconfiguration mode that exposes it.
@@ -437,7 +437,7 @@ app.get("/admin", requireAuth, (_req, res) => {
     // Global error boundary — MUST be registered AFTER all routes (and after
     // Vite in dev so its middleware errors are caught too). It normalizes
     // middleware/body-parser/driver failures into the same envelope every
-    // route writes. See server/middleware/errorHandler.ts.
+    // route writes. See server/middleware/error-handler.ts.
     app.use(apiErrorHandler);
 
     // Serve static files LAST so the SPA catch-all doesn't swallow API routes.

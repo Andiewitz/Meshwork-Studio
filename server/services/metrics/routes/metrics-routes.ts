@@ -8,7 +8,7 @@ import { requireAuth } from "../../../auth";
 import { createChildLogger } from "@server/lib/logger";
 import { metricsRegistry, HTTP_COUNTER, AI_COUNTER } from "@server/lib/metrics";
 import { searchIdentityAudit } from "@server/auth/internal-client";
-import { fail } from "@server/lib/errorEnvelope";
+import { fail } from "@server/lib/error-envelope";
 import { logTraceback } from "@server/lib/traceback";
 
 const log = createChildLogger("metrics-routes");

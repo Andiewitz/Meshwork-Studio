@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   apiErrorHandler,
   apiNotFoundHandler,
-} from "@server/middleware/errorHandler";
-import { requestIdMiddleware } from "@server/middleware/requestId";
+} from "@server/middleware/error-handler";
+import { requestIdMiddleware } from "@server/middleware/request-id";
 
 function appUnderTest() {
   const app = express();

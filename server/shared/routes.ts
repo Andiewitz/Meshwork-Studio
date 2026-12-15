@@ -9,7 +9,7 @@ import {
 import { canvasSyncSchema } from "./canvas";
 import type { Workspace } from "./schema";
 
-// Canonical error envelope (see server/lib/errorEnvelope.ts). Fields beyond
+// Canonical error envelope (see server/lib/error-envelope.ts). Fields beyond
 // `message` are additive so older clients that only read `message` still work.
 const errorEnvelope = z.object({
   message: z.string(),

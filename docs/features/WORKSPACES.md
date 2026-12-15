@@ -107,7 +107,7 @@ retained for existing account-deletion operations.
 
 | File                                                                              | Responsibility                                      |
 | --------------------------------------------------------------------------------- | --------------------------------------------------- |
-| [`workspaceRoutes.ts`](../../server/services/workspace/routes/workspaceRoutes.ts) | Workspace and collection HTTP handlers.             |
-| [`canvasRoutes.ts`](../../server/services/canvas/routes/canvasRoutes.ts)          | Canvas reads, writes, revisions, and copy failures. |
+| [`workspace-routes.ts`](../../server/services/workspace/routes/workspace-routes.ts) | Workspace and collection HTTP handlers.             |
+| [`canvas-routes.ts`](../../server/services/canvas/routes/canvas-routes.ts)          | Canvas reads, writes, revisions, and copy failures. |
 | [`permissions.ts`](../../server/shared/permissions.ts)                            | Role rank and capability rules.                     |
 | [`PERSISTENCE.md`](../architecture/PERSISTENCE.md)                                | DynamoDB and browser-cache persistence details.     |

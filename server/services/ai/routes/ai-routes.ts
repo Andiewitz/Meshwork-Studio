@@ -1,10 +1,10 @@
 import { once } from "node:events";
-import { SharedRateLimitUnavailableError } from "../../../middleware/redisRateLimitStore";
+import { SharedRateLimitUnavailableError } from "../../../middleware/redis-rate-limit-store";
 import { aiCatalog } from "@shared/ai-catalog";
 import { Router, Request, Response } from "express";
 import { ZodError } from "zod";
 import { createChildLogger } from "@server/lib/logger";
-import { fail } from "@server/lib/errorEnvelope";
+import { fail } from "@server/lib/error-envelope";
 import { firstIssueMessage, zodIssues } from "@server/lib/validation";
 import { logTraceback } from "@server/lib/traceback";
 import {
@@ -37,7 +37,7 @@ import {
 } from "@server/lib/metrics";
 import { csrfProtect } from "../../../auth";
 
-import { aiChatLimiter, allowFunding } from "../rate-limit/rateLimit";
+import { aiChatLimiter, allowFunding } from "../rate-limit/rate-limit";
 import {
   resolveProviderForRequest,
   ProviderResolutionError,

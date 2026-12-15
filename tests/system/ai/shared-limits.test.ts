@@ -4,7 +4,7 @@ import type { Options } from "express-rate-limit";
 import rateLimit from "express-rate-limit";
 import express from "express";
 import request from "supertest";
-import { RedisRateLimitStore } from "@server/middleware/redisRateLimitStore";
+import { RedisRateLimitStore } from "@server/middleware/redis-rate-limit-store";
 import { disconnectRedis, getRedis } from "@server/lib/redis";
 
 it("shares an application-funded budget across independent server stores", async () => {

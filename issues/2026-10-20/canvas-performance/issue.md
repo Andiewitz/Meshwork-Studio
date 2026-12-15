@@ -100,7 +100,7 @@ for a smaller size step.
 
 `server/services/canvas/db/dynamo.ts:208-240`, called by
 `getCanvas()` at `:352-369` and routed at
-`server/services/canvas/routes/canvasRoutes.ts:40-72`:
+`server/services/canvas/routes/canvas-routes.ts:40-72`:
 
 ```ts
 // dynamo.ts:224-234
@@ -171,7 +171,7 @@ edges).
 
 - Access check: `getWorkspace` + `teamStorage.canAccessWorkspace` (up to 3
   DB/HTTP hops) before the canvas is even read
-  (`canvasRoutes.ts:42-68`; `team/db/storage.ts:365-395`).
+  (`canvas-routes.ts:42-68`; `team/db/storage.ts:365-395`).
 - No `ETag`/304 and no server-side cache; every open/reload re-reads DDB.
 - The WS path relays canvas ops without persisting them
   (`presence.ts:539-582`), so collaboration does not reduce HTTP saves — it
@@ -234,7 +234,7 @@ rationale and phase plan: [`solution.md`](solution.md).
 - Do not "fix" this by giving the DynamoDB container more CPU. The cost is
   round trips and items, not compute.
 - `import-canvas` and `duplicate-canvas` use the same item-per-node storage
-  (`canvasRoutes.ts:164+`, `dynamo.ts:463+`); they inherit the same ceiling.
+  (`canvas-routes.ts:164+`, `dynamo.ts:463+`); they inherit the same ceiling.
 - Related: `plans/SCALE-AUDIT-1M.md` (blockers B1/B2), `plans/OPTIMIZATION-AUDIT.md`
 items #2/#6 (canvas round trips, ETag), `docs/architecture/PERSISTENCE.md`.
 </content>

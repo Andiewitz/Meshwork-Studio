@@ -2,7 +2,7 @@ import { refreshPresence, type PresenceMember } from "./presence-leases";
 import { WebSocketServer, WebSocket, type RawData } from "ws";
 import { createChildLogger } from "@server/lib/logger";
 import { logTraceback } from "@server/lib/traceback";
-import type { ApiErrorCode } from "@server/lib/errorCodes";
+import type { ApiErrorCode } from "@server/lib/error-codes";
 import type { Server as HttpServer } from "http";
 import type { IncomingMessage } from "http";
 import cookie from "cookie";

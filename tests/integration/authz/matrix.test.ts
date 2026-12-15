@@ -118,7 +118,7 @@ vi.mock("../../../server/auth", async () => {
   };
 });
 
-vi.mock("@server/middleware/rateLimit", () => ({
+vi.mock("@server/middleware/rate-limit", () => ({
   apiLimiter: (_r: any, _s: any, n: any) => n(),
   authLimiter: (_r: any, _s: any, n: any) => n(),
 }));
@@ -134,7 +134,7 @@ async function buildApp(
   const [{ registerWorkspaceRoutes }, { registerCanvasRoutes }, wsMod] =
     await Promise.all([
       import("@services/workspace/routes"),
-      import("@services/canvas/routes/canvasRoutes"),
+      import("@services/canvas/routes/canvas-routes"),
       import("@services/workspace/db/storage"),
     ]);
 

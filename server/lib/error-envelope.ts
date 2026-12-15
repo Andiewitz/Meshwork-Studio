@@ -4,8 +4,8 @@
  * Every error response is `{ code, message, requestId }`, optionally with
  * `issues[]` for field-level detail. `message` keeps its exact historical
  * text where clients depend on it; `code` is a stable UPPER_SNAKE token from
- * `errorCodes.ts`; `requestId` joins the response to server logs (see
- * server/middleware/requestId.ts).
+ * `error-codes.ts`; `requestId` joins the response to server logs (see
+ * server/middleware/request-id.ts).
  *
  * SECURITY: never forward internal codes (pg `23505`, errno strings) as
  * public `code`. Only tokens registered in `ERROR_CODES` pass — anything else
@@ -18,7 +18,7 @@ import {
   isApiErrorCode,
   statusForCode,
   type ApiErrorCode,
-} from "./errorCodes";
+} from "./error-codes";
 
 export interface ApiIssue {
   path: string;

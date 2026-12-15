@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ERROR_CODES } from "../../../server/lib/errorCodes";
+import { ERROR_CODES } from "../../../server/lib/error-codes";
 
 describe("error code registry", () => {
   it("matches the Go auth service mirror in codes.go", () => {

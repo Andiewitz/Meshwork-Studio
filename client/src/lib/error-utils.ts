@@ -20,7 +20,7 @@ export class ApiError extends Error {
  * Display form `XXXX-XXXX` (first 4 + last 4 hex chars, uppercase).
  * Support joins it with `grep -i <chunk>` against server logs, which always
  * carry the full request ID. Mirrors `supportIdFrom` in
- * `server/lib/errorEnvelope.ts` — keep the algorithms identical.
+ * `server/lib/error-envelope.ts` — keep the algorithms identical.
  */
 export function supportIdFrom(
   requestId: string | undefined | null,

@@ -1,1 +1,1 @@
-export * from "./workspaceRoutes";
+export * from "./workspace-routes";

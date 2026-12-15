@@ -105,7 +105,7 @@ describe("cross-service account cleanup", () => {
       db: drizzle(pools.ai),
       pool: pools.ai,
     }));
-    vi.doMock("@services/workspace/routes/workspaceRoutes", () => ({
+    vi.doMock("@services/workspace/routes/workspace-routes", () => ({
       registerWorkspaceRoutes: vi.fn(),
     }));
     vi.doMock("@services/workspace/db/internal-routes", () => ({
@@ -114,7 +114,7 @@ describe("cross-service account cleanup", () => {
     vi.doMock("@services/team/db/internal-routes", () => ({
       registerTeamInternalRoutes: vi.fn(),
     }));
-    vi.doMock("@services/ai/routes/aiRoutes", () => ({
+    vi.doMock("@services/ai/routes/ai-routes", () => ({
       createAIRoutes: () => express.Router(),
     }));
     const [{ WorkspaceService }, { TeamService }, { AIService }] =
@@ -178,10 +178,10 @@ describe("cross-service account cleanup", () => {
       "@services/workspace/db/connection",
       "@services/team/db/connection",
       "@services/ai/db/connection",
-      "@services/workspace/routes/workspaceRoutes",
+      "@services/workspace/routes/workspace-routes",
       "@services/workspace/db/internal-routes",
       "@services/team/db/internal-routes",
-      "@services/ai/routes/aiRoutes",
+      "@services/ai/routes/ai-routes",
     ])
       vi.doUnmock(name);
   });

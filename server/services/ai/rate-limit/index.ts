@@ -1,1 +1,1 @@
-export * from "./rateLimit";
+export * from "./rate-limit";

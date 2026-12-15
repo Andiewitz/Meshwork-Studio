@@ -16,7 +16,7 @@ vi.mock("@services/canvas/db/storage", () => ({
   },
 }));
 vi.mock("@services/canvas/db/dynamo", () => ({ ensureCanvasTable: vi.fn() }));
-vi.mock("@services/canvas/routes/canvasRoutes", () => ({
+vi.mock("@services/canvas/routes/canvas-routes", () => ({
   registerCanvasRoutes: vi.fn(),
 }));
 import { CanvasService } from "@services/canvas";

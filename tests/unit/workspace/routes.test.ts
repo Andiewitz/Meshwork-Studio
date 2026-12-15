@@ -57,7 +57,7 @@ vi.mock("../../../server/auth", () => ({
 
 // Mock CSRF middleware since we don't need real CSRF for route tests
 // Mock rate limiter
-vi.mock("@server/middleware/rateLimit", () => ({
+vi.mock("@server/middleware/rate-limit", () => ({
   apiLimiter: (req: any, res: any, next: any) => next(),
   authLimiter: (req: any, res: any, next: any) => next(),
 }));

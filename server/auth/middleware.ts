@@ -6,7 +6,7 @@ import { Verifier, type AssertionClaims } from "./assertion";
 import { revokedSessions, startRevocationListener } from "./denylist";
 import { introspectSession } from "./introspect";
 import { createChildLogger } from "../lib/logger";
-import { fail } from "../lib/errorEnvelope";
+import { fail } from "../lib/error-envelope";
 
 const log = createChildLogger("auth-middleware");
 

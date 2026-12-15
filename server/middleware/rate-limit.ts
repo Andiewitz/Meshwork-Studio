@@ -1,7 +1,7 @@
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import type { Request } from "express";
-import { errorBody } from "../lib/errorEnvelope";
-import { RedisRateLimitStore } from "./redisRateLimitStore";
+import { errorBody } from "../lib/error-envelope";
+import { RedisRateLimitStore } from "./redis-rate-limit-store";
 
 /** 429 body with a stable code clients can switch on + the request ID. */
 function rateLimitedBody(req: Request, message: string) {

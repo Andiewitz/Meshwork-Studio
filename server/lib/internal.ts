@@ -6,7 +6,7 @@
 
 import crypto from "node:crypto";
 import type { z } from "zod";
-import { fail } from "./errorEnvelope";
+import { fail } from "./error-envelope";
 
 const INTERNAL_KEY = () => process.env.INTERNAL_API_KEY || "";
 

@@ -1,6 +1,6 @@
 import type { Request, Response, RequestHandler } from "express";
-import { aiFreeTierLimiter } from "../../../middleware/rateLimit";
-export { aiChatLimiter } from "../../../middleware/rateLimit";
+import { aiFreeTierLimiter } from "../../../middleware/rate-limit";
+export { aiChatLimiter } from "../../../middleware/rate-limit";
 
 // Rate limit middleware may terminate the response without calling next.
 export function allowFunding(

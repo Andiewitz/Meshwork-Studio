@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { ZodSchema, ZodError } from "zod";
-import { fail } from "../lib/errorEnvelope";
+import { fail } from "../lib/error-envelope";
 import { firstIssueMessage, zodIssues } from "../lib/validation";
 
 interface ValidationSchemas {

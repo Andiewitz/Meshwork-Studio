@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import express from "express";
 import request from "supertest";
-import { requestIdMiddleware } from "@server/middleware/requestId";
+import { requestIdMiddleware } from "@server/middleware/request-id";
 
 const { countWorkspaces, getWorkspace, teamSelect } = vi.hoisted(() => ({
   countWorkspaces: vi.fn(async () => 11),

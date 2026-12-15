@@ -96,7 +96,7 @@ Why zero failures despite the restart:
    Remaining gap: nothing scrapes auth's loopback `/metrics` in the compose
    runs (same as backend), and container restart counts are unsurfaced.
 7. **Expose backend `/metrics` beyond container loopback**
-   (`server/lib/metricsServer.ts` binds `127.0.0.1:9090`), or standardize a
+   (`server/lib/metrics-server.ts` binds `127.0.0.1:9090`), or standardize a
    scrape sidecar; the load rig works around it with `docker exec`.
 8. **Keep and tune the introspection cache** — it is what absorbed the auth
    restart with zero user impact. Document its TTL and consider serving stale
