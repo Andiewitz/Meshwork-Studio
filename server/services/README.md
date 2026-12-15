@@ -28,6 +28,8 @@ separate from project endpoints. Sharing and role endpoints live in
 AI conversation and message endpoints live in [conversation-routes.ts](ai/routes/conversation-routes.ts);
 memory endpoints live in [memory-routes.ts](ai/routes/memory-routes.ts).
 Provider key management lives in [key-routes.ts](ai/routes/key-routes.ts).
+Canvas file imports have their own [route](canvas/routes/canvas-import-routes.ts),
+including validation and warnings for rejected items.
 Workspace deletion queues cleanup through [the outbox](workspace/outbox.ts);
 canvas cleanup is handled by [canvas startup](canvas/index.ts) and
 [purge-plans.ts](canvas/purge-plans.ts). Follow both sides when changing delete
