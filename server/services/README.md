@@ -25,6 +25,8 @@ and internal metrics. Do not assume a folder implies a public endpoint.
 Folder (collection) endpoints live in [collection-routes.ts](workspace/routes/collection-routes.ts),
 separate from project endpoints. Sharing and role endpoints live in
 [collaborator-routes.ts](workspace/routes/collaborator-routes.ts).
+AI conversation and message endpoints live in [conversation-routes.ts](ai/routes/conversation-routes.ts);
+memory endpoints live in [memory-routes.ts](ai/routes/memory-routes.ts).
 Workspace deletion queues cleanup through [the outbox](workspace/outbox.ts);
 canvas cleanup is handled by [canvas startup](canvas/index.ts) and
 [purge-plans.ts](canvas/purge-plans.ts). Follow both sides when changing delete
