@@ -27,7 +27,7 @@ Glass/grain present today (must go, H2): `.glass-card/.glass-header` + noise til
 | `Workspace.tsx` canvas pane + RF `Background`                                          | `.board[data-lod]` paper (§5.1) + ink layer                      | 2                                      |
 | `SystemNode` (all shapes)                                                              | `.node[data-cat]` (§13.4 layers, measured size)                  | 3                                      |
 | Container nodes (VPC/cluster/lane)                                                     | `.tray` group loop (§5.6)                                        | 3                                      |
-| RF edges + markers (`connectionStyles`)                                                | `.ink-layer` + custom edge (§5.5, D3)                            | 3                                      |
+| RF edges + markers (`connection-styles`)                                                | `.ink-layer` + custom edge (§5.5, D3)                            | 3                                      |
 | `WorkspaceHeader` top bar                                                              | `.paper` sheet                                                   | 5                                      |
 | `WorkspaceToolbar` / chat tool buttons                                                 | `.dock` + `.tool`                                                | 5                                      |
 | `PropertiesSidebar` / `WorkspacePropertiesPane`                                        | `.sheet` inspector (taped) + sketch fields                       | 5 (+K 3/6)                             |
