@@ -33,14 +33,14 @@ Terraform input files or state.
 | `WORKSPACE_DATABASE_URL`                                       | Workspace Postgres service DSN                          | workspace service connection                         | Leak = workspace data exposure. Rotate DB password in Postgres first, then env.                                                  |
 | `TEAM_DATABASE_URL`, `AI_DATABASE_URL`, `METRICS_DATABASE_URL` | Service-specific Postgres DSNs                          | their owning service connections                     | Rotate only the affected service's database password and restart that service.                                                   |
 | `REDIS_URL`                                                    | Presence, WS pub/sub, rate limits                       | `server/lib/redis.ts`                                | Credentials may grant access to shared state. Rotate access without flushing unrelated data.                                     |
-| `SESSION_SECRET`                                               | Express-level cookie signing (legacy surface)           | `server/services/auth/config.ts` (`getSecret`)       | Sessions are DB-backed opaque tokens — rotating does **not** log users out. Min 32 chars.                                        |
 | `AUTH_ASSERTION_PUBLIC_KEY`                                    | Raw Ed25519 public key for local assertion verification | `server/auth/assertion.ts`                           | Public material only. It must never contain the auth service's private signing seed.                                             |
 | `ENCRYPTION_KEY`                                               | AES-256-GCM key for encrypted BYOK provider credentials | `server/services/ai/encryption`                      | Required when BYOK is used. Rotate with a planned re-encryption migration.                                                       |
 | `FRONTEND_URL` / `APP_URL`                                     | CORS origin + CSRF allowlist + OAuth redirects          | `server/index.ts`, auth bridge CSRF, identity config | Wrong value = CSRF rejections from the SPA. Not secret; listed here because misconfig looks like an outage.                      |
 | `OPENROUTER_API_KEY`, `GEMINI_API_KEY`                         | Free-tier AI provider spend                             | AI service providers                                 | Revoke in provider dashboard; per-user BYOK keys are separate and AES-256-GCM encrypted at rest with the app's own key material. |
 
-Removed (do **not** set): `JWT_SECRET`, anything `E2E_BYPASS_AUTH` — both stacks
-refuse/fail closed; their code is gone.
+Removed (do **not** set): `JWT_SECRET`, `SESSION_SECRET`, anything
+`E2E_BYPASS_AUTH` — their code is gone. Delete them from old `.env` files when
+convenient.
 
 ## Go auth service (root `.env` locally; deployment secret store remotely)
 

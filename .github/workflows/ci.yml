@@ -125,7 +125,6 @@ jobs:
       METRICS_DATABASE_URL: postgresql://user:password@localhost:5432/test_metrics_db
       CANVAS_DATABASE_URL: postgresql://user:password@localhost:5432/test_workspace_db
       DYNAMODB_ENDPOINT: http://localhost:8000
-      SESSION_SECRET: ci-test-session-secret-not-used-in-prod
       ENCRYPTION_KEY: ci-test-encryption-key-32-bytes00000
     steps:
       - uses: actions/checkout@v5
@@ -227,7 +226,6 @@ jobs:
       AI_DATABASE_URL: postgresql://user:password@localhost:5432/test_ai_db
       METRICS_DATABASE_URL: postgresql://user:password@localhost:5432/test_metrics_db
       CANVAS_DATABASE_URL: postgresql://user:password@localhost:5432/test_workspace_db
-      SESSION_SECRET: ci-test-session-secret-not-used-in-prod
       ENCRYPTION_KEY: ci-test-encryption-key-32-bytes00000
       APP_PUBLIC_URL: http://localhost:5000
       DYNAMODB_ENDPOINT: http://localhost:8000

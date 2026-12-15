@@ -178,7 +178,7 @@ export function WorkspaceToolbar({
             <TooltipContent side="top">Connection Style</TooltipContent>
           </Tooltip>
           <PopoverContent
-            className="paper workspace-popover w-64 max-h-[min(70vh,560px)] overflow-y-auto p-3 ws-option border ws-border rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_16px_48px_rgba(0,0,0,0.8)] z-[150] space-y-3.5 ws-ink"
+            className="sketch-menu w-64 max-h-[min(70vh,560px)] overflow-y-auto p-3 z-[150] space-y-3.5"
             side="top"
             align="center"
             sideOffset={14}
@@ -209,7 +209,7 @@ export function WorkspaceToolbar({
                           applyConnectionPreset(edge, selectedPreset, dark),
                         );
                     }}
-                    className={`rounded-lg border px-2 py-2 text-left text-[11px] disabled:opacity-50 ${preset === option.id ? "ws-primary ws-border font-semibold" : "ws-border ws-muted ws-hover-surface ws-hover-ink"}`}
+                    className="sketch-choice"
                   >
                     <svg
                       aria-hidden="true"
@@ -265,7 +265,7 @@ export function WorkspaceToolbar({
                         },
                       }));
                     }}
-                    className={`rounded-lg border px-2 py-2 text-[11px] capitalize disabled:opacity-50 ${edgeStyle === style ? "ws-primary ws-border font-semibold" : "ws-border ws-muted ws-hover-surface ws-hover-ink"}`}
+                    className="sketch-choice capitalize"
                   >
                     {style}
                   </button>
@@ -298,7 +298,7 @@ export function WorkspaceToolbar({
                           : undefined,
                       }));
                     }}
-                    className={`rounded-lg border px-2 py-2 text-[11px] disabled:opacity-50 ${hasArrow === arrow ? "ws-primary ws-border font-semibold" : "ws-border ws-muted ws-hover-surface ws-hover-ink"}`}
+                    className="sketch-choice"
                   >
                     {arrow ? "Arrow" : "None"}
                   </button>
@@ -333,7 +333,7 @@ export function WorkspaceToolbar({
                       setEdgeType(tool.id);
                       onUpdateSelected((edge) => ({ ...edge, type: tool.id }));
                     }}
-                    className={`flex items-center gap-2 rounded-lg border px-2 py-2 text-[11px] disabled:opacity-50 ${edgeType === tool.id ? "ws-primary ws-border font-semibold" : "ws-border ws-muted ws-hover-surface ws-hover-ink"}`}
+                    className="sketch-choice"
                   >
                     <tool.icon className="h-3.5 w-3.5" />
                     {tool.label}

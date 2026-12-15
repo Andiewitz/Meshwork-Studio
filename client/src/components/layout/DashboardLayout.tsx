@@ -438,7 +438,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95, y: -4 }}
                   transition={{ duration: 0.12 }}
-                  className="menu dash-pop dash-menu dashboard-popover overflow-hidden z-50"
+                  className="paper menu dash-pop dash-menu dashboard-popover overflow-hidden z-50"
                   role="menu"
                   style={{
                     bottom: "calc(100% + 6px)",

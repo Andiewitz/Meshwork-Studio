@@ -29,7 +29,7 @@ export function DiagramStarterChooser({
   return (
     <section
       aria-labelledby="diagram-starter-title"
-      className="absolute top-20 left-1/2 z-30 w-[min(32rem,calc(100%-2rem))] -translate-x-1/2 rounded-xl border ws-border ws-option p-4 shadow-lg select-text"
+      className="paper sketch-menu absolute top-20 left-1/2 z-30 w-[min(32rem,calc(100%-2rem))] -translate-x-1/2 p-4 select-text"
     >
       <h2 id="diagram-starter-title" className="text-base font-semibold ws-ink">
         Start your diagram
@@ -43,7 +43,7 @@ export function DiagramStarterChooser({
             key={choice.id}
             type="button"
             onClick={() => onChoose(choice.id)}
-            className="w-full rounded-md border ws-border px-3 py-2 text-left ws-hover-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+            className="sketch-mi"
           >
             <span className="block text-sm font-medium ws-ink">
               {choice.label}
@@ -54,11 +54,7 @@ export function DiagramStarterChooser({
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        onClick={onBlank}
-        className="mt-3 rounded px-2 py-1.5 text-sm ws-muted ws-hover-ink ws-hover-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
-      >
+      <button type="button" onClick={onBlank} className="btn mt-3">
         Start blank
       </button>
     </section>

@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Meshwork Studio — Start EC2 from current dist (no build)
+# Meshwork Studio — Start/restart EC2 services (no build, no upload)
 # ==============================================================================
-# Manual use: EC2 rebooted, services down, or push the LAST local build
-# without rebuilding. For fresh code changes use ./scripts/deploy.sh.
+# Use after an EC2 reboot or to restart services without changing code.
+# To build and deploy code use ./scripts/deploy.sh instead.
 #
 # Usage:
-#   ./scripts/start.sh            # push current dist/, start everything, check health
-#   ./scripts/start.sh --no-push  # start remote services only (no upload)
+#   ./scripts/start.sh            # start/restart services, check readiness
 #   ./scripts/start.sh --ssh/-s   # ...then open an interactive SSH shell
 #   ./scripts/start.sh --help     # this help
 #
@@ -30,36 +29,30 @@ REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 # shellcheck source=lib/ec2-common.sh
 source "$SCRIPT_DIR/lib/ec2-common.sh"
 
-NO_PUSH=false
 WANT_SSH=false
 for arg in "$@"; do
   case "$arg" in
-    --no-push) NO_PUSH=true ;;
+    --no-push) ;; # kept for compatibility; this script never uploads a build
+    --push)
+      echo "start.sh does not upload builds. Use ./scripts/deploy.sh to deploy code." >&2
+      exit 1
+      ;;
     --ssh|-s) WANT_SSH=true ;;
     --help|-h)
-      sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
+      ;;
+    *)
+      echo "Unknown option: $arg (use --help)" >&2
+      exit 1
       ;;
   esac
 done
 
-tui_banner "🔌 Meshwork — Start EC2 (current dist, no build)"
+tui_banner "🔌 Meshwork — Start/restart EC2 services (no upload)"
 
-# ── [1/5] Local dist check ──────────────────────────────────────────────────
-tui_step "1/5" "Checking current local dist..."
-if [[ "$NO_PUSH" == false ]]; then
-  if [[ ! -d "$REPO_DIR/dist" || ! -f "$REPO_DIR/dist/index.cjs" ]]; then
-    tui_fail "Local dist/ or dist/index.cjs missing."
-    tui_info "Run ./scripts/deploy.sh first to build, or use --no-push to skip upload."
-    exit 1
-  fi
-  tui_ok "Found dist/index.cjs ($(du -sh "$REPO_DIR/dist" | cut -f1))"
-else
-  tui_info "--no-push: skipping dist upload, starting remote services only."
-fi
-
-# ── [2/5] EC2 power + SSH ───────────────────────────────────────────────────
-tui_step "2/5" "Waking EC2 + connecting..."
+# ── [1/3] EC2 power + SSH ───────────────────────────────────────────────────
+tui_step "1/3" "Waking EC2 + connecting..."
 SSH_KEY="$(ec2_find_key "$REPO_DIR")" || {
   tui_fail "SSH key not found. Set MESHWORK_SSH_KEY=/path/to/key.pem"
   exit 1
@@ -87,45 +80,15 @@ HOST_TARGET="$(ec2_wait_ssh "$SSH_KEY" "$SSH_USER" "$HOST_TARGET" 30)" || {
 REMOTE_APP_DIR="$(REMOTE_APP_DIR="${REMOTE_APP_DIR:-}" ec2_remote_dir "$SSH_KEY" "$SSH_USER" "$HOST_TARGET" | tail -n 1)"
 tui_ok "Remote app dir: $REMOTE_APP_DIR"
 
-# ── [3/5] Push current dist (no build) ──────────────────────────────────────
-REMOTE_STAGE="-"
-if [[ "$NO_PUSH" == false ]]; then
-  tui_step "3/5" "Pushing current dist/ (no build)..."
-  REMOTE_STAGE="$(ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" "mktemp -d '$REMOTE_APP_DIR/.start-stage.XXXXXXXX'" | tail -n 1)"
-  if command -v rsync &>/dev/null; then
-    rsync -avz --delete --info=progress2 \
-      -e "ssh -i '$SSH_KEY' -o StrictHostKeyChecking=accept-new" \
-      "$REPO_DIR/dist/" "$SSH_USER@$HOST_TARGET:$REMOTE_STAGE/" \
-      | stdbuf -o0 tr '\r' '\n' | tail -3
-  else
-    tui_info "rsync missing — tar-stream fallback..."
-    tar -czf - -C "$REPO_DIR/dist" . \
-      | ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" "tar -xzf - -C '$REMOTE_STAGE'"
-  fi
-  tui_ok "Upload complete."
-else
-  tui_step "3/5" "Skipped dist push (--no-push)."
-fi
-
-# ── [4/5] Start services ────────────────────────────────────────────────────
-tui_step "4/5" "Starting Docker / nginx / PM2..."
-ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" bash -s "$REMOTE_APP_DIR" "$REMOTE_STAGE" <<'REMOTE_START'
+# ── [2/3] Start services ────────────────────────────────────────────────────
+tui_step "2/3" "Starting Docker / nginx / PM2..."
+ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" bash -s "$REMOTE_APP_DIR" <<'REMOTE_START'
   set -euo pipefail
   TARGET_DIR="$1"
-  STAGED_DIR="$2"
   exec 9>"$TARGET_DIR/.backup.lock"
   if ! flock -n 9; then
     echo "Backup or deployment is in progress; host start aborted." >&2
     exit 1
-  fi
-  if [ "$STAGED_DIR" != "-" ]; then
-    [ -f "$STAGED_DIR/index.cjs" ] || { echo "Staged build is incomplete" >&2; exit 1; }
-    if [ -d "$TARGET_DIR/dist" ]; then
-      rm -rf "$TARGET_DIR/dist.old"
-      mv "$TARGET_DIR/dist" "$TARGET_DIR/dist.old"
-    fi
-    mv "$STAGED_DIR" "$TARGET_DIR/dist"
-    echo "  ✓ Swapped staged build; previous build is dist.old"
   fi
   if systemctl is-active --quiet docker; then echo "  ✓ Docker active";
   else echo "  ⚡ Starting Docker..."; sudo systemctl start docker; fi
@@ -157,8 +120,8 @@ ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" bash -s "$REMOTE_APP_DIR" "$REMOTE_ST
 REMOTE_START
 tui_ok "Remote start sequence done."
 
-# ── [5/5] Health ────────────────────────────────────────────────────────────
-tui_step "5/5" "Checking Node, identity, and ingress readiness..."
+# ── [3/3] Health ────────────────────────────────────────────────────────────
+tui_step "3/3" "Checking Node, identity, and ingress readiness..."
 ssh -i "$SSH_KEY" "$SSH_USER@$HOST_TARGET" 'bash -s' < "$SCRIPT_DIR/check-release.sh"
 tui_ok "Release readiness checks passed."
 

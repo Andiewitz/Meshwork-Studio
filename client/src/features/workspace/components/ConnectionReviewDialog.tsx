@@ -36,7 +36,7 @@ export function ConnectionReviewDialog({
   const enabled = Object.values(rules).some(Boolean);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="workspace-dialog ws-ink border ws-border rounded-2xl w-[calc(100%-2rem)] max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 select-text">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 select-text">
         <DialogTitle>Review connections</DialogTitle>
         <DialogDescription className="ws-muted">
           Optional checks for this canvas. Missing details are suggestions, and
@@ -97,7 +97,7 @@ export function ConnectionReviewDialog({
                         onSelectEdge(edge);
                       }
                     }}
-                    className="w-full rounded border ws-border px-3 py-2 text-left ws-hover-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+                    className="w-full rounded-[10px] border border-[var(--hairline)] px-3 py-2 text-left hover:bg-[var(--well)] focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ring)]"
                   >
                     <span className="block text-sm ws-ink break-words">
                       {finding.source} → {finding.target}

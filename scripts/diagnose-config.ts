@@ -88,11 +88,6 @@ check(
   has("REDIS_URL"),
   has("REDIS_URL") ? "present" : "optional (rate-limit/WS degradation)",
 );
-check(
-  "SESSION_SECRET",
-  isProd ? (process.env.SESSION_SECRET?.length ?? 0) >= 32 : true,
-  isProd ? "must be ≥32 chars in production" : "dev — any value accepted",
-);
 // No METRICS_BEARER_TOKEN check by design: Prometheus exposition has no
 // public route and no token — loopback binding is the access control.
 

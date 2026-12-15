@@ -5,15 +5,12 @@ import { promisify } from "node:util";
 import { expect, it } from "vitest";
 
 async function fixture() {
-  const root = await mkdtemp("/tmp/start-lock-");
-  const target = `${root}/target`,
-    stage = `${target}/.start-stage.test`,
+  const root = await mkdtemp("/tmp/start-lock-"),
+    target = `${root}/target`,
     bin = `${root}/bin`;
   await mkdir(`${target}/dist`, { recursive: true });
-  await mkdir(stage);
   await mkdir(bin);
   await writeFile(`${target}/dist/index.cjs`, "old");
-  await writeFile(`${stage}/index.cjs`, "new");
   const script = await readFile("scripts/start.sh", "utf8");
   const remote = script
     .split("<<'REMOTE_START'\n")[1]
@@ -40,45 +37,39 @@ async function fixture() {
       TEST_LOG: `${root}/calls`,
     },
   };
-  return { target, stage, file, options };
+  return { target, file, options };
 }
 
-it.each([true, false])(
-  "refuses to swap or restart during a backup (upload: %s)",
-  async (upload) => {
-    const { target, stage, file, options } = await fixture();
-    const holder = spawn(
-      "flock",
-      ["-x", `${target}/.backup.lock`, "sh", "-c", "echo ready; sleep 10"],
-      { stdio: ["ignore", "pipe", "pipe"] },
-    );
-    try {
-      await once(holder.stdout, "data");
-      await expect(
-        promisify(execFile)(
-          "bash",
-          [file, target, upload ? stage : "-"],
-          options,
-        ),
-      ).rejects.toMatchObject({ code: 1 });
-      expect(await readFile(`${target}/dist/index.cjs`, "utf8")).toBe("old");
-      await expect(readFile(options.env.TEST_LOG)).rejects.toMatchObject({
-        code: "ENOENT",
-      });
-    } finally {
-      holder.kill();
-    }
-  },
-);
-
-it("holds the backup lock from swapping the build through service restarts", async () => {
-  const { target, stage, file, options } = await fixture();
-  await promisify(execFile)("bash", [file, target, stage], options);
-  expect(await readFile(`${target}/dist/index.cjs`, "utf8")).toBe("new");
-  expect(await readFile(`${target}/dist.old/index.cjs`, "utf8")).toBe("old");
-  expect(await readFile(options.env.TEST_LOG, "utf8")).toContain(
-    "restart meshwork-auth",
+it("refuses to restart services during a backup", async () => {
+  const { target, file, options } = await fixture();
+  const holder = spawn(
+    "flock",
+    ["-x", `${target}/.backup.lock`, "sh", "-c", "echo ready; sleep 10"],
+    { stdio: ["ignore", "pipe", "pipe"] },
   );
+  try {
+    await once(holder.stdout, "data");
+    await expect(
+      promisify(execFile)("bash", [file, target], options),
+    ).rejects.toMatchObject({ code: 1 });
+    await expect(readFile(options.env.TEST_LOG)).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+  } finally {
+    holder.kill();
+  }
+});
+
+it("holds the backup lock through service restarts and leaves dist unchanged", async () => {
+  const { target, file, options } = await fixture();
+  await promisify(execFile)("bash", [file, target], options);
+  expect(await readFile(`${target}/dist/index.cjs`, "utf8")).toBe("old");
+  await expect(readFile(`${target}/dist.old/index.cjs`)).rejects.toMatchObject({
+    code: "ENOENT",
+  });
+  const log = await readFile(options.env.TEST_LOG, "utf8");
+  expect(log).toContain("restart meshwork");
+  expect(log).toContain("restart meshwork-auth");
 });
 
 it("fails when a required PM2 process cannot be restarted", async () => {
@@ -90,7 +81,7 @@ it("fails when a required PM2 process cannot be restarted", async () => {
     { mode: 0o755 },
   );
   await expect(
-    promisify(execFile)("bash", [file, target, "-"], options),
+    promisify(execFile)("bash", [file, target], options),
   ).rejects.toMatchObject({ code: 42 });
 });
 
@@ -99,6 +90,6 @@ it("fails when a required PM2 process is not registered", async () => {
   const bin = options.env.PATH.split(":")[0];
   await writeFile(`${bin}/pm2`, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
   await expect(
-    promisify(execFile)("bash", [file, target, "-"], options),
+    promisify(execFile)("bash", [file, target], options),
   ).rejects.toMatchObject({ code: 1 });
 });

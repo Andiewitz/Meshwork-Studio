@@ -173,13 +173,13 @@ export function WorkspaceHeader({
             </PopoverTrigger>
 
             <PopoverContent
-              className="workspace-popover w-72 max-w-[calc(100vw-2rem)] max-h-[min(75vh,680px)] overflow-y-auto p-2 ws-option border ws-border rounded-2xl shadow-xl z-[200] space-y-1 ws-ink"
+              className="sketch-menu w-72 max-w-[calc(100vw-2rem)] max-h-[min(75vh,680px)] overflow-y-auto z-[200] space-y-1"
               side="bottom"
               align="start"
               sideOffset={8}
             >
               <Link href="/home">
-                <button className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[12px] font-medium ws-ink ws-hover-ink ws-hover-surface transition-all">
+                <button className="sketch-mi">
                   <ChevronLeftIcon className="w-4 h-4 ws-muted" />
                   Dashboard
                 </button>
@@ -193,7 +193,7 @@ export function WorkspaceHeader({
                       setProjectMenuOpen(false);
                       setIsSidebarOpen(!isSidebarOpen);
                     }}
-                    className="workspace-menu-action"
+                    className="sketch-mi"
                   >
                     <LuPanelLeft aria-hidden="true" className="h-4 w-4" />
                     {isSidebarOpen ? "Close AI chat" : "Open AI chat"}
@@ -205,7 +205,7 @@ export function WorkspaceHeader({
                       onArrangeNodes();
                     }}
                     disabled={arrangeDisabled}
-                    className="workspace-menu-action disabled:opacity-50"
+                    className="sketch-mi"
                   >
                     <Squares2X2Icon aria-hidden="true" className="h-4 w-4" />
                     Arrange nodes
@@ -216,7 +216,7 @@ export function WorkspaceHeader({
                       setProjectMenuOpen(false);
                       onReviewConnections();
                     }}
-                    className="workspace-menu-action"
+                    className="sketch-mi"
                   >
                     <ClipboardDocumentCheckIcon
                       aria-hidden="true"
@@ -230,7 +230,7 @@ export function WorkspaceHeader({
                       setProjectMenuOpen(false);
                       undo();
                     }}
-                    className="workspace-menu-action"
+                    className="sketch-mi"
                   >
                     <ArrowUturnLeftIcon
                       aria-hidden="true"
@@ -244,7 +244,7 @@ export function WorkspaceHeader({
                       setProjectMenuOpen(false);
                       redo();
                     }}
-                    className="workspace-menu-action"
+                    className="sketch-mi"
                   >
                     <ArrowUturnRightIcon
                       aria-hidden="true"
@@ -260,7 +260,7 @@ export function WorkspaceHeader({
                   setProjectMenuOpen(false);
                   onToggleTheme();
                 }}
-                className="workspace-menu-action"
+                className="sketch-mi"
               >
                 {theme === "dark" ? (
                   <SunIcon aria-hidden="true" className="h-4 w-4" />
@@ -270,9 +270,9 @@ export function WorkspaceHeader({
                 {theme === "dark" ? "Light appearance" : "Dark appearance"}
               </button>
 
-              <div className="p-2.5 my-1 rounded-xl ws-surface-soft border ws-border flex items-center justify-between">
+              <div className="p-2.5 my-1 rounded-[10px] border border-[var(--hairline)] bg-[var(--well)] flex items-center justify-between">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-lg ws-surface-soft border ws-border flex items-center justify-center text-[11px] font-semibold ws-ink shrink-0">
+                  <div className="avatar" style={{ width: 28, height: 28 }}>
                     {userInitial}
                   </div>
                   <div className="min-w-0">
@@ -292,7 +292,7 @@ export function WorkspaceHeader({
                     setProjectMenuOpen(false);
                     handleStartRename();
                   }}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12px] ws-ink ws-hover-ink ws-hover-surface transition-all"
+                  className="sketch-mi"
                 >
                   <span className="flex items-center gap-2.5">
                     <PencilSquareIcon className="w-3.5 h-3.5 ws-muted" />
@@ -307,7 +307,7 @@ export function WorkspaceHeader({
                     setProjectMenuOpen(false);
                     openSettings();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[12px] ws-ink ws-hover-ink ws-hover-surface transition-all"
+                  className="sketch-mi"
                 >
                   <Cog6ToothIcon className="w-3.5 h-3.5 ws-muted" />
                   Settings
@@ -320,7 +320,7 @@ export function WorkspaceHeader({
                     setProjectMenuOpen(false);
                     handleDuplicate();
                   }}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12px] ws-ink ws-hover-ink ws-hover-surface transition-all"
+                  className="sketch-mi"
                 >
                   <span className="flex items-center gap-2.5">
                     <DocumentDuplicateIcon className="w-3.5 h-3.5 ws-muted" />
@@ -331,7 +331,7 @@ export function WorkspaceHeader({
 
               <Popover>
                 <PopoverTrigger asChild>
-                  <button className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12px] ws-ink ws-hover-ink ws-hover-surface transition-all">
+                  <button className="sketch-mi">
                     <span className="flex items-center gap-2.5">
                       <Squares2X2Icon className="w-3.5 h-3.5 ws-muted" />
                       Appearance & Grid
@@ -340,7 +340,7 @@ export function WorkspaceHeader({
                   </button>
                 </PopoverTrigger>
                 <PopoverContent
-                  className="paper workspace-popover w-60 p-3 ws-option border ws-border rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_20px_48px_rgba(0,0,0,0.8)] z-[300] space-y-3"
+                  className="sketch-menu w-60 p-3 z-[300] space-y-3"
                   side="right"
                   align="start"
                   sideOffset={8}
@@ -396,7 +396,7 @@ export function WorkspaceHeader({
                   setProjectMenuOpen(false);
                   setShortcutsOpen(true);
                 }}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12px] ws-ink ws-hover-ink ws-hover-surface transition-all"
+                className="sketch-mi"
               >
                 <span className="flex items-center gap-2.5">
                   <CommandLineIcon className="w-3.5 h-3.5 ws-muted" />
@@ -405,14 +405,14 @@ export function WorkspaceHeader({
                 <span className="text-[10px] font-mono ws-dim">?</span>
               </button>
 
-              <div className="h-px ws-surface-soft my-1" />
+              <div className="sketch-msep" />
 
               <button
                 onClick={() => {
                   setProjectMenuOpen(false);
                   handleExportPng();
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[12px] ws-ink ws-hover-ink ws-hover-surface transition-all"
+                className="sketch-mi"
               >
                 <PhotoIcon className="w-3.5 h-3.5 ws-muted" />
                 Export as PNG
@@ -422,7 +422,7 @@ export function WorkspaceHeader({
                   setProjectMenuOpen(false);
                   handleExportSvg();
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[12px] ws-ink ws-hover-ink ws-hover-surface transition-all"
+                className="sketch-mi"
               >
                 <PhotoIcon className="w-3.5 h-3.5 ws-muted" />
                 Export as SVG
@@ -432,7 +432,7 @@ export function WorkspaceHeader({
                   setProjectMenuOpen(false);
                   handleExportJson();
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[12px] ws-ink ws-hover-ink ws-hover-surface transition-all"
+                className="sketch-mi"
               >
                 <DocumentTextIcon className="w-3.5 h-3.5 ws-muted" />
                 Export as JSON
@@ -442,7 +442,7 @@ export function WorkspaceHeader({
                 <>
                   <button
                     onClick={() => importFileRef.current?.click()}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[12px] ws-ink ws-hover-ink ws-hover-surface transition-all"
+                    className="sketch-mi"
                   >
                     <ArrowUpTrayIcon className="w-3.5 h-3.5 ws-muted" />
                     Import JSON
@@ -459,13 +459,13 @@ export function WorkspaceHeader({
 
               {canDelete && (
                 <>
-                  <div className="h-px ws-surface-soft my-1" />
+                  <div className="sketch-msep" />
                   <button
                     onClick={() => {
                       setProjectMenuOpen(false);
                       handleDeleteWorkspace();
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[12px] text-red-400 hover:bg-red-500/10 transition-all"
+                    className="sketch-mi sketch-mi--danger"
                   >
                     <TrashIcon className="w-3.5 h-3.5" />
                     Delete Project
@@ -630,7 +630,7 @@ export function WorkspaceHeader({
       />
 
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
-        <DialogContent className="workspace-dialog max-w-sm ws-option border ws-border ws-ink rounded-2xl p-5">
+        <DialogContent className="max-w-sm p-5">
           <DialogHeader>
             <DialogTitle>Keyboard shortcuts</DialogTitle>
             <DialogDescription className="ws-muted">
@@ -650,35 +650,30 @@ export function WorkspaceHeader({
 
       {/* Rename Dialog */}
       <Dialog open={isRenaming} onOpenChange={setIsRenaming}>
-        <DialogContent className="workspace-dialog max-w-sm ws-option border ws-border ws-ink rounded-2xl p-5 space-y-3">
+        <DialogContent className="max-w-sm p-5 space-y-3">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">
               Rename Project
             </DialogTitle>
           </DialogHeader>
-          <input
-            autoFocus
-            type="text"
-            value={renameValue}
-            onChange={(e) => setRenameValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleFinishRename();
-              if (e.key === "Escape") setIsRenaming(false);
-            }}
-            className="w-full h-9 rounded-xl ws-surface-soft border ws-border px-3 text-sm ws-ink outline-none focus:border-[#00E5A0]/50"
-            placeholder="Project name..."
-          />
+          <div className="field">
+            <input
+              autoFocus
+              type="text"
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleFinishRename();
+                if (e.key === "Escape") setIsRenaming(false);
+              }}
+              placeholder="Project name..."
+            />
+          </div>
           <div className="flex justify-end gap-2 pt-1">
-            <button
-              onClick={() => setIsRenaming(false)}
-              className="px-3 py-1.5 text-xs ws-muted ws-hover-ink rounded-lg"
-            >
+            <button onClick={() => setIsRenaming(false)} className="btn">
               Cancel
             </button>
-            <button
-              onClick={handleFinishRename}
-              className="px-4 py-1.5 bg-[#00E5A0] text-black font-semibold text-xs rounded-lg hover:brightness-110"
-            >
+            <button onClick={handleFinishRename} className="btn btn--primary">
               Save
             </button>
           </div>

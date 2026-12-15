@@ -108,7 +108,6 @@ services:
       AUTH_SERVICE_URL: http://meshwork-auth:8081
       REDIS_URL: redis://meshwork-redis:6379
       NODE_ENV: development
-      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET required}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY required}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}

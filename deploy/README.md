@@ -15,7 +15,7 @@ Scripts live in [`/scripts`](../scripts). The **deployment runbook** is
 Quick links:
 
 - Deploy: `./scripts/deploy.sh` (local dist-swap) or push to `main` (GitHub Actions)
-- Start/stop instance: `meshwork-start` (or `./scripts/start.sh`)
+- Start/restart host services: `meshwork-start` (or `./scripts/start.sh`); it does not build or upload
 - Architecture of the auth split: [`docs/AUTH_ARCHITECTURE.md`](../docs/AUTH_ARCHITECTURE.md)
 
 ## NGINX: one route table, two upstream sets

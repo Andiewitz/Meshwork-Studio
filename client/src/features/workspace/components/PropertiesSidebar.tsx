@@ -572,16 +572,16 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                   }
                   className="w-full h-8 rounded-md ws-surface-soft ws-border ws-ink text-[11px] focus-visible:ring-2 focus-visible:ring-blue-500 px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
                 >
-                  <option value="default" className="ws-option">
+                  <option value="default" className="sketch-select">
                     Default (Solid)
                   </option>
-                  <option value="neon" className="ws-option">
+                  <option value="neon" className="sketch-select">
                     Neon Glow
                   </option>
-                  <option value="glass" className="ws-option">
+                  <option value="glass" className="sketch-select">
                     Glassmorphism
                   </option>
-                  <option value="minimal" className="ws-option">
+                  <option value="minimal" className="sketch-select">
                     Minimal Outline
                   </option>
                 </select>
@@ -851,16 +851,16 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                 }
                 className="w-full h-8 rounded-md ws-surface-soft ws-border ws-ink text-[11px] focus-visible:ring-2 focus-visible:ring-blue-500 px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
               >
-                <option value="" className="ws-option">
+                <option value="" className="sketch-select">
                   Default
                 </option>
-                <option value="healthy" className="ws-option">
+                <option value="healthy" className="sketch-select">
                   ✅ Healthy
                 </option>
-                <option value="error" className="ws-option">
+                <option value="error" className="sketch-select">
                   ❌ Error
                 </option>
-                <option value="pending" className="ws-option">
+                <option value="pending" className="sketch-select">
                   ⏳ Pending
                 </option>
               </select>

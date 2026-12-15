@@ -20,7 +20,7 @@ project file. The optional shortcuts described below work from any directory.
 | Build locally                         | `npm run build`                 | Produces `dist/`; does not deploy it.                             |
 | Inspect configuration                 | `npm run diagnose`              | Checks local configuration.                                       |
 | Deploy a tested release               | See [Deployment](DEPLOYMENT.md) | GitHub Actions deploys successful CI runs on `main` or `develop`. |
-| Restart an existing host installation | `./scripts/start.sh --no-push`  | Starts or restarts services without uploading a local build.      |
+| Restart an existing host installation | `./scripts/start.sh`            | Starts or restarts services without building or uploading.        |
 | Run a manual deployment               | `./scripts/deploy.sh`           | Builds locally and changes the remote installation.               |
 | Back up or rehearse recovery          | See [Recovery](RECOVERY.md)     | Requires a maintenance window and appropriate targets.            |
 
@@ -42,13 +42,11 @@ To see what the scripts accept without connecting or changing anything, run:
 
 ## Starting a host
 
-`./scripts/start.sh` does **not** build. Without `--no-push`, it uploads your
-local `dist/` and replaces the host's `dist/`, keeping the former directory as
-`dist.old`. This can put older code live. The upload uses a unique staging directory. The swap and service restarts hold
-the backup lock; `--no-push` also holds it while restarting services. If a
-backup or another supported activation holds the lock, start fails rather than
-interrupting it. A failed or interrupted upload may leave a `.start-stage.*`
-directory on the host; inspect it before removing it.
+`./scripts/start.sh` does **not** build or upload files. It starts or restarts
+services only; use [`./scripts/deploy.sh`](#manual-deployment) to deploy code.
+Service starts hold the backup lock. If a backup or another supported activation
+holds the lock, start fails rather than interrupting it. The old `--no-push`
+flag is accepted for compatibility and does nothing.
 
 The script attempts to start the instance, Docker containers (packaged services),
 NGINX (the web proxy), and PM2 processes (the managed application processes).

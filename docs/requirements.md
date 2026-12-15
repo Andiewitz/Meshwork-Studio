@@ -208,3 +208,48 @@ inputs use 16px text. Breakpoints: 1100px (main padding, search width),
 900px (drawer), 640px (phone grid/list), 374px (short tab labels).
 Safe-area insets are respected. Existing `data-theme` + `meshwork-theme`
 key remain the theme source of truth (the demo's local toggle is not used).
+
+---
+
+# S3 Backup and Host Fixes — Requirements (locked 2026-12-15)
+
+Status: locked 2026-12-15 after four user decisions: use the existing backup
+bucket `daily/` prefix; run one backup now and enable the nightly timer; allow a
+short app stop now; allow local DynamoDB backup with an explicit flag.
+
+**R-B1 Secret file permissions.** Given the live host has `.env` and old
+`.env.bak*` files readable by other local users, When the fix runs, Then each
+file is owner-only (`0600`), and Node and auth still pass readiness.
+
+**R-B2 Script cleanup.** Given the old copy-on-start behavior and stale legacy
+config, When an operator runs `scripts/start.sh` with no flags, Then it restarts
+services without uploading or replacing `dist/`; When the operator passes
+`--push`, Then it exits non-zero and points to `deploy.sh`; When health watch
+runs, Then it checks `http://127.0.0.1:5000/ready` and
+`http://127.0.0.1:8081/readyz` with `/usr/local/bin` on `PATH`; Then no
+non-archive runtime script or local config requires `SESSION_SECRET` or the
+removed `start:ec2` alias.
+
+**R-B3 Local DynamoDB guard.** Given `NODE_ENV=production` and a loopback
+`DYNAMODB_ENDPOINT`, When backup runs without
+`BACKUP_ALLOW_LOCAL_DYNAMODB=1`, Then it fails before creating an archive;
+When the flag is `1` and the endpoint is loopback, Then it scans the local
+canvas table without calling AWS PITR; When the endpoint is not loopback, Then
+it fails closed even with the flag.
+
+**R-B4 Verified S3 archive.** Given the live host has stopped writers and backup
+config, When the backup runs, Then it uploads `auth.dump`, `workspace.dump`,
+`team.dump`, `jenkos.dump`, `metrics.dump`, `postgres-globals.sql`,
+`canvas.ndjson`, `objects.ndjson`, and `manifest.json` last under
+`s3://meshwork-prod-499867322589-db-backups/daily/<timestamp>/`; Then the
+manifest exists, every listed file exists in S3 with the recorded SHA-256 and
+byte size, and `canvasItemCount` matches the local table count.
+
+**R-B5 Nightly timer.** Given the manual backup passed, When the timer is
+installed, Then `meshwork-backup.timer` is enabled and scheduled daily at
+03:15 UTC, the service uses `/home/ubuntu/meshwork-studiov2`, and the next
+service start exits 0 with a manifest in S3.
+
+**R-B6 App restored after backup.** Given a backup run succeeds or fails, When
+the wrapper exits, Then PM2 has one `meshwork` and one `meshwork-auth` process
+online, `scripts/check-release.sh` passes, and public `/ready` returns 200.

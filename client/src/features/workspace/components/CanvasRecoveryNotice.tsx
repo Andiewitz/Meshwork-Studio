@@ -68,7 +68,7 @@ export function CanvasRecoveryNotice({
         </button>
       </div>
       <Dialog open={open} onOpenChange={changeOpen}>
-        <DialogContent className="workspace-dialog canvas-recovery-dialog w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <DialogContent className="canvas-recovery-dialog w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogTitle>Review your local draft</DialogTitle>
           <DialogDescription className="ws-muted">
             The connection was interrupted or the saved canvas changed. Your

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  requiredCanvasBackupTarget,
   requiredDatabaseTargets,
   requiredRestoreCanvasTable,
   requiredRestoreDatabaseTargets,
@@ -82,5 +83,85 @@ describe("backup configuration", () => {
         RESTORE_CANVAS_DDB_TABLE: "meshwork-canvas",
       }),
     ).toThrow("restore-RESTORE_DRILL_ID");
+  });
+
+  describe("local DynamoDB backup policy", () => {
+    it("requires explicit opt-in in production for a loopback endpoint", () => {
+      expect(() =>
+        requiredCanvasBackupTarget(
+          { DYNAMODB_ENDPOINT: "http://127.0.0.1:8000" },
+          true,
+        ),
+      ).toThrow("BACKUP_ALLOW_LOCAL_DYNAMODB=1");
+
+      expect(
+        requiredCanvasBackupTarget(
+          {
+            DYNAMODB_ENDPOINT: "http://127.0.0.1:8000",
+            BACKUP_ALLOW_LOCAL_DYNAMODB: "1",
+          },
+          true,
+        ),
+      ).toEqual({ local: true, endpoint: "http://127.0.0.1:8000" });
+    });
+
+    it.each([
+      "http://localhost:8000",
+      "http://127.0.0.2:8000",
+      "http://[::1]:8000",
+    ])("accepts loopback endpoint %s with the flag", (endpoint) => {
+      expect(
+        requiredCanvasBackupTarget(
+          { DYNAMODB_ENDPOINT: endpoint, BACKUP_ALLOW_LOCAL_DYNAMODB: "1" },
+          true,
+        ),
+      ).toEqual({ local: true, endpoint });
+    });
+
+    it.each([
+      "https://dynamodb.us-east-1.amazonaws.com",
+      "http://10.0.0.5:8000",
+      "http://localhost.example.test:8000",
+      "http://127.0.0.1.example.test:8000",
+      "http://128.0.0.1:8000",
+    ])("rejects non-loopback endpoint %s even with the flag", (endpoint) => {
+      expect(() =>
+        requiredCanvasBackupTarget(
+          { DYNAMODB_ENDPOINT: endpoint, BACKUP_ALLOW_LOCAL_DYNAMODB: "1" },
+          true,
+        ),
+      ).toThrow("loopback DYNAMODB_ENDPOINT");
+    });
+
+    it("keeps managed DynamoDB backup working without the flag", () => {
+      expect(requiredCanvasBackupTarget({}, true)).toEqual({ local: false });
+      expect(
+        requiredCanvasBackupTarget({ BACKUP_ALLOW_LOCAL_DYNAMODB: "1" }, true),
+      ).toEqual({ local: false });
+    });
+
+    it("allows a local endpoint in non-production without the flag", () => {
+      expect(
+        requiredCanvasBackupTarget(
+          { DYNAMODB_ENDPOINT: "http://127.0.0.1:8000" },
+          false,
+        ),
+      ).toEqual({ local: true, endpoint: "http://127.0.0.1:8000" });
+    });
+
+    it.each(["not-a-url", "http://127.0.0.256:8000"])(
+      "rejects an invalid endpoint URL %s when the flag is set",
+      (endpoint) => {
+        expect(() =>
+          requiredCanvasBackupTarget(
+            {
+              DYNAMODB_ENDPOINT: endpoint,
+              BACKUP_ALLOW_LOCAL_DYNAMODB: "1",
+            },
+            true,
+          ),
+        ).toThrow("valid URL");
+      },
+    );
   });
 });

@@ -129,7 +129,6 @@ AWS_ACCESS_KEY_ID=local
 AWS_SECRET_ACCESS_KEY=local
 
 # Local cryptographic material. The Node app receives only the public assertion key.
-SESSION_SECRET=${randomBase64()}
 INTERNAL_API_KEY=${randomHex()}
 AUTH_INTERNAL_KEY=${randomHex()}
 AUTH_IP_HASH_KEY=${randomBase64()}

@@ -54,7 +54,7 @@ export function CollaboratorsDialog({
         onOpenChange(value);
       }}
     >
-      <DialogContent className="workspace-dialog max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border ws-border p-5 ws-ink sm:p-6">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto p-5 sm:p-6">
         <DialogHeader>
           <DialogTitle className="text-base font-semibold">
             Share project
@@ -92,7 +92,7 @@ export function CollaboratorsDialog({
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="name@example.com"
-                  className="h-10 min-w-0 flex-1 rounded-md border ws-border ws-surface-soft px-3 text-sm ws-ink ws-placeholder focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00E5A0]"
+                  className="sketch-select h-10 min-w-0 flex-1"
                 />
                 <label
                   className="sr-only"
@@ -106,7 +106,7 @@ export function CollaboratorsDialog({
                   onChange={(event) =>
                     setPermission(event.target.value as CollaboratorPermission)
                   }
-                  className="h-10 rounded-md border ws-border ws-raised-surface px-3 text-sm ws-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00E5A0]"
+                  className="sketch-select h-10"
                 >
                   <option value="view">Can view</option>
                   <option value="edit">Can edit</option>
@@ -114,7 +114,7 @@ export function CollaboratorsDialog({
                 <button
                   type="submit"
                   disabled={change.isPending}
-                  className="h-10 rounded-md ws-primary px-4 text-sm font-semibold disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+                  className="btn btn--primary h-10"
                 >
                   {change.isPending ? "Saving…" : "Add"}
                 </button>

@@ -199,7 +199,7 @@ export function ArchitecturePlans({
         Plan
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="workspace-dialog ws-ink border ws-border rounded-2xl w-[calc(100%-2rem)] max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto flex flex-col p-5 gap-3 select-text">
+        <DialogContent className="w-[calc(100%-2rem)] max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto flex flex-col p-5 gap-3 select-text">
           <div className="flex justify-between items-center">
             <DialogTitle className="text-lg font-semibold">
               Architecture plans
@@ -222,7 +222,7 @@ export function ArchitecturePlans({
             <label className="text-sm">
               Saved plans{" "}
               <select
-                className="ml-2 ws-surface-soft ws-ink border ws-border rounded p-1"
+                className="sketch-select ml-2"
                 value={artifact?.id || ""}
                 onChange={(e) => {
                   if (e.target.value) void load(e.target.value);
@@ -238,7 +238,7 @@ export function ArchitecturePlans({
             </label>
           )}
           {(artifact || draft) && (
-            <div className="break-words overflow-auto flex-1 min-h-0 rounded-lg border ws-border p-4 text-sm leading-relaxed [&_h1]:font-semibold [&_h1]:text-lg [&_h2]:font-semibold [&_h2]:mt-4 [&_li]:ml-4 [&_li]:list-disc">
+            <div className="break-words overflow-auto flex-1 min-h-0 rounded-[10px] border border-[var(--hairline)] bg-[var(--well)] p-4 text-sm leading-relaxed [&_h1]:font-semibold [&_h1]:text-lg [&_h2]:font-semibold [&_h2]:mt-4 [&_li]:ml-4 [&_li]:list-disc">
               <ReactMarkdown>
                 {artifact?.markdown || planToMarkdown(draft!.plan)}
               </ReactMarkdown>
@@ -257,7 +257,7 @@ export function ArchitecturePlans({
                     .catch((err) => setError(err.message))
                     .finally(() => setBusy(false));
                 }}
-                className="mt-2 px-3 py-1 rounded ws-primary"
+                className="btn btn--primary mt-2"
               >
                 Retry save
               </button>
@@ -276,7 +276,7 @@ export function ArchitecturePlans({
                 type="button"
                 onClick={apply}
                 disabled={stale || busy || disabled}
-                className="px-4 py-2 rounded-lg ws-primary disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+                className="btn btn--primary"
               >
                 Apply to canvas
               </button>

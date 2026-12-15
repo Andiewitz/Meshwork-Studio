@@ -168,7 +168,7 @@ export function CanvasLayoutDialog({
         onOpenChange(value);
       }}
     >
-      <DialogContent className="workspace-dialog ws-ink border ws-border rounded-2xl w-[calc(100%-2rem)] max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 select-text">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 select-text">
         <DialogTitle>Arrange nodes</DialogTitle>
         <DialogDescription className="ws-muted">
           Preview a layout before applying it. Pinned nodes stay in place;
@@ -184,7 +184,7 @@ export function CanvasLayoutDialog({
                 setStrategy(event.target.value as LayoutStrategy);
                 reset();
               }}
-              className="block w-full rounded border ws-border ws-surface-soft ws-ink px-2 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+              className="sketch-select block w-full"
             >
               <option value="flow">Flow: left to right</option>
               <option value="hierarchy">Hierarchy: top to bottom</option>
@@ -201,7 +201,7 @@ export function CanvasLayoutDialog({
                 setScope(event.target.value as LayoutScope);
                 reset();
               }}
-              className="block w-full rounded border ws-border ws-surface-soft ws-ink px-2 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+              className="sketch-select block w-full"
             >
               <option value="canvas">Entire canvas</option>
               <option value="selection">
@@ -222,7 +222,7 @@ export function CanvasLayoutDialog({
           type="button"
           disabled={disabled}
           onClick={prepare}
-          className="justify-self-start rounded border ws-border px-3 py-2 text-sm ws-ink ws-hover-surface disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+          className="btn justify-self-start"
         >
           Preview layout
         </button>
@@ -264,7 +264,7 @@ export function CanvasLayoutDialog({
               reset();
               onOpenChange(false);
             }}
-            className="rounded px-3 py-2 text-sm ws-muted ws-hover-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+            className="btn"
           >
             Cancel
           </button>
@@ -291,7 +291,7 @@ export function CanvasLayoutDialog({
               reset();
               onOpenChange(false);
             }}
-            className="rounded px-3 py-2 text-sm font-semibold ws-primary disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+            className="btn btn--primary"
           >
             Apply layout
           </button>

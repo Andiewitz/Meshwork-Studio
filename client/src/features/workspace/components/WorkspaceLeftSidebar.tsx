@@ -648,7 +648,7 @@ export function WorkspaceLeftSidebar({
                     align="start"
                     side="top"
                     sideOffset={8}
-                    className="workspace-popover assistant-options w-64 max-w-[calc(100vw-2rem)] ws-option ws-ink border ws-border"
+                    className="sketch-menu assistant-options w-64 max-w-[calc(100vw-2rem)]"
                   >
                     <p className="assistant-options-title">Chat options</p>
                     <label className="assistant-options-field">
@@ -659,7 +659,7 @@ export function WorkspaceLeftSidebar({
                         onChange={(event) =>
                           setSelectedModel(event.target.value)
                         }
-                        className="assistant-options-select"
+                        className="sketch-select assistant-options-select"
                       >
                         {AVAILABLE_MODELS.map((model) => (
                           <option key={model.id} value={model.id}>
@@ -678,7 +678,7 @@ export function WorkspaceLeftSidebar({
                             event.target.value as "canvas" | "selection",
                           )
                         }
-                        className="assistant-options-select"
+                        className="sketch-select assistant-options-select"
                       >
                         <option value="canvas">Entire canvas</option>
                         <option value="selection">
@@ -731,7 +731,7 @@ export function WorkspaceLeftSidebar({
           if (!open && pendingChange) cancelPreview();
         }}
       >
-        <DialogContent className="workspace-dialog ws-ink border ws-border rounded-2xl w-[calc(100%-2rem)] max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 select-text">
+        <DialogContent className="w-[calc(100%-2rem)] max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 select-text">
           <DialogTitle>Review AI changes</DialogTitle>
           <DialogDescription className="ws-muted">
             Scope:{" "}
@@ -786,17 +786,13 @@ export function WorkspaceLeftSidebar({
                 </p>
               )}
               <div className="flex justify-end gap-2 border-t ws-border pt-3">
-                <button
-                  type="button"
-                  onClick={cancelPreview}
-                  className="rounded px-3 py-2 text-sm ws-muted ws-hover-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
-                >
+                <button type="button" onClick={cancelPreview} className="btn">
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={applyPreview}
-                  className="rounded px-3 py-2 text-sm font-semibold ws-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+                  className="btn btn--primary"
                 >
                   Apply changes
                 </button>

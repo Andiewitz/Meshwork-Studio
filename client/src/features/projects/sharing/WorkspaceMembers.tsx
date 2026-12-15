@@ -120,7 +120,7 @@ export function WorkspaceMembers({
       <PopoverContent
         align="end"
         sideOffset={10}
-        className="workspace-popover z-[200] w-[min(360px,calc(100vw-2rem))] rounded-2xl border ws-border ws-option p-0 ws-ink shadow-xl"
+        className="sketch-menu z-[200] w-[min(360px,calc(100vw-2rem))] p-0"
       >
         <div className="px-5 pb-3 pt-5">
           <h2 className="text-base font-semibold">
@@ -229,7 +229,7 @@ export function WorkspaceMembers({
                 setOpen(false);
                 onShare();
               }}
-              className="text-xs font-semibold text-[#00a976] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00E5A0]"
+              className="btn"
             >
               Add people
             </button>

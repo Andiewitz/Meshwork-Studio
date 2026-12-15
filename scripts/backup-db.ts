@@ -24,7 +24,11 @@ import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import pg from "pg";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { uploadS3Archive } from "./s3-archive";
-import { requiredDatabaseTargets, requiredS3Uri } from "./backup-lib";
+import {
+  requiredCanvasBackupTarget,
+  requiredDatabaseTargets,
+  requiredS3Uri,
+} from "./backup-lib";
 
 interface ArchiveFile {
   name: string;
@@ -205,13 +209,9 @@ async function dumpPostgres(staging: string): Promise<{
 
 async function writeCanvasSnapshot(
   staging: string,
+  localEndpoint: boolean,
 ): Promise<{ filePath: string; itemCount: number }> {
   if (!tableName) throw new Error("CANVAS_DDB_TABLE is required for a backup");
-  if (production && process.env.DYNAMODB_ENDPOINT) {
-    throw new Error(
-      "Production canvas must use managed DynamoDB; local DynamoDB has no PITR",
-    );
-  }
 
   const client = new DynamoDBClient({
     region: awsRegion,
@@ -222,7 +222,7 @@ async function writeCanvasSnapshot(
         }
       : {}),
   });
-  if (production) {
+  if (production && !localEndpoint) {
     const status = await client.send(
       new DescribeContinuousBackupsCommand({ TableName: tableName }),
     );
@@ -299,6 +299,7 @@ async function uploadArchive(
 async function backup(): Promise<void> {
   if (process.env.BACKUP_WRITERS_STOPPED !== "1")
     throw Error("Stop all writers before capturing a recovery point");
+  const canvasTarget = requiredCanvasBackupTarget(process.env, production);
   const captureStartedAt = new Date().toISOString();
   const offsitePrefix = requiredS3Uri(process.env);
   if (production && !tableName) {
@@ -309,7 +310,10 @@ async function backup(): Promise<void> {
   console.log(`[Backup] Writing staged archive ${stagingDirectory}`);
 
   const postgres = await dumpPostgres(stagingDirectory);
-  const canvas = await writeCanvasSnapshot(stagingDirectory);
+  const canvas = await writeCanvasSnapshot(
+    stagingDirectory,
+    canvasTarget.local,
+  );
   const objects = await captureObjects(stagingDirectory);
   const files = [...postgres.files, canvas.filePath, objects.filePath];
   const archiveFiles = await Promise.all(files.map(describeFile));

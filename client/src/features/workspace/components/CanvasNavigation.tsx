@@ -74,7 +74,7 @@ export function CanvasNavigation({
           <nav
             ref={pathRef}
             aria-label="Canvas path"
-            className="pointer-events-auto min-w-0 max-w-[70%] overflow-x-auto rounded-lg border ws-border ws-option px-2 py-1.5 text-xs ws-ink"
+            className="paper sketch-menu pointer-events-auto min-w-0 max-w-[70%] overflow-x-auto px-2 py-1.5 text-xs"
           >
             <ol className="flex w-max max-w-none items-center gap-1">
               <li>
@@ -123,7 +123,7 @@ export function CanvasNavigation({
         ) : (
           <span aria-hidden="true" />
         )}
-        <div className="pointer-events-auto flex shrink-0 gap-1 rounded-lg border ws-border ws-option p-1">
+        <div className="paper sketch-menu pointer-events-auto flex shrink-0 gap-1 p-1">
           <button
             type="button"
             onClick={onFitSelection}
@@ -157,7 +157,7 @@ export function CanvasNavigation({
           if (!value) setQuery("");
         }}
       >
-        <DialogContent className="workspace-dialog ws-ink border ws-border rounded-2xl w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] p-5 flex flex-col">
+        <DialogContent className="w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] p-5 flex flex-col">
           <DialogTitle>Node outline</DialogTitle>
           <DialogDescription className="ws-muted">
             Find and focus a node in the current canvas:{" "}
@@ -169,7 +169,7 @@ export function CanvasNavigation({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Name, type, or tag"
-              className="mt-1 block w-full rounded border ws-border ws-surface-soft ws-ink px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+              className="sketch-select mt-1 block w-full"
             />
           </label>
           <p role="status" className="text-xs ws-muted">
@@ -188,7 +188,7 @@ export function CanvasNavigation({
                     setQuery("");
                     onFocusNode(node.id);
                   }}
-                  className="w-full rounded px-2 py-2 text-left ws-hover-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+                  className="sketch-mi"
                 >
                   <span className="block text-sm ws-ink truncate">
                     {typeof node.data?.label === "string" &&

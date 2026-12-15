@@ -82,12 +82,12 @@ ask the user to read it off the screen.
 
 ## Watchdogs (who notices first)
 
-| Watcher                                                               | Where          | What it does                                                                                                                            |
-| --------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/health-watch.sh` (cron, every 5 min — install per header)    | On the box     | Checks `:5000/health` + `:8081/healthz`; restarts a dead PM2 process **once** per incident, then says so in the log instead of looping. |
-| External Health Witness (`.github/workflows/watch.yml`, every 15 min) | GitHub Actions | Pings public `/health` from outside — catches whole-box/network death the on-box script can't see itself. Red run = go look.            |
+| Watcher                                                               | Where          | What it does                                                                                                                          |
+| --------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/health-watch.sh` (cron, every 5 min — install per header)    | On the box     | Checks `:5000/ready` + `:8081/readyz`; restarts a dead PM2 process **once** per incident, then says so in the log instead of looping. |
+| External Health Witness (`.github/workflows/watch.yml`, every 15 min) | GitHub Actions | Pings public `/health` from outside — catches whole-box/network death the on-box script can't see itself. Red run = go look.          |
 
-No email alerts yet: prod SMTP is broken (see `530` errors in auth logs), so alerts would vanish. Fix SMTP creds first, then add a mail step on watch state transitions.
+This script writes to a log and does not send alerts. Configure an external alert destination and a mail step on watch state transitions before relying on it.
 
 ## First response guide
 

@@ -1208,7 +1208,7 @@ function WorkspaceView() {
             {roleError && (
               <div
                 role="alert"
-                className="absolute top-16 left-4 right-4 z-[1000] rounded-lg border ws-border ws-option p-3 text-sm ws-ink"
+                className="paper sketch-menu absolute top-16 left-4 right-4 z-[1000] p-3 text-sm"
               >
                 Could not load your workspace permissions. Editing is
                 temporarily unavailable.{" "}
@@ -1400,7 +1400,7 @@ function WorkspaceView() {
                       Math.min(menu.left, window.innerWidth - 216),
                     ),
                   }}
-                  className="paper workspace-popover fixed rounded-xl py-1.5 z-[100] min-w-[200px] max-h-[min(28rem,75vh)] overflow-y-auto ws-option border ws-border shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_16px_48px_rgba(0,0,0,0.8)]"
+                  className="paper sketch-menu fixed z-[100] min-w-[200px] max-h-[min(28rem,75vh)] overflow-y-auto"
                   onClick={() => setMenu(null)}
                 >
                   {menu.type === "node" ? (
@@ -1417,15 +1417,13 @@ function WorkspaceView() {
                               onClick={() => {
                                 setSelectedNodeId(menu.id);
                               }}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[12px] transition-colors ws-hover-surface ws-ink ws-hover-ink"
+                              className="sketch-mi"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                               <span className="flex-1 text-left">
                                 Edit Properties
                               </span>
-                              <span className="text-[10px] ws-dim font-mono">
-                                Dbl-click
-                              </span>
+                              <span className="sketch-mi__hint">Dbl-click</span>
                             </button>
                           )}
                           <button
@@ -1436,17 +1434,15 @@ function WorkspaceView() {
                                   )
                                 : duplicateNode(menu.id)
                             }
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[12px] transition-colors ws-hover-surface ws-ink ws-hover-ink"
+                            className="sketch-mi"
                           >
                             <Copy className="w-3.5 h-3.5" />
                             <span className="flex-1 text-left">
                               Duplicate{isMultiSelect ? " All" : ""}
                             </span>
-                            <span className="text-[10px] ws-dim font-mono">
-                              ⌘D
-                            </span>
+                            <span className="sketch-mi__hint">⌘D</span>
                           </button>
-                          <div className="h-px my-1 mx-2 ws-surface-soft" />
+                          <div className="sketch-msep" />
                           <button
                             onClick={() => {
                               takeSnapshot();
@@ -1473,7 +1469,7 @@ function WorkspaceView() {
                                 }),
                               );
                             }}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[12px] transition-colors ws-hover-surface ws-ink ws-hover-ink"
+                            className="sketch-mi"
                           >
                             <Grid className="w-3.5 h-3.5" />
                             <span className="flex-1 text-left">
@@ -1511,7 +1507,7 @@ function WorkspaceView() {
                                     }),
                                   );
                                 }}
-                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[12px] transition-colors ws-hover-surface ws-ink ws-hover-ink"
+                                className="sketch-mi"
                               >
                                 <AlignVerticalJustifyCenter className="w-3.5 h-3.5" />
                                 <span className="flex-1 text-left">
@@ -1547,7 +1543,7 @@ function WorkspaceView() {
                                     }),
                                   );
                                 }}
-                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[12px] transition-colors ws-hover-surface ws-ink ws-hover-ink"
+                                className="sketch-mi"
                               >
                                 <AlignHorizontalJustifyCenter className="w-3.5 h-3.5" />
                                 <span className="flex-1 text-left">
@@ -1556,7 +1552,7 @@ function WorkspaceView() {
                               </button>
                             </>
                           )}
-                          <div className="h-px my-1 mx-2 ws-surface-soft" />
+                          <div className="sketch-msep" />
                           <button
                             onClick={() => {
                               const selectedIds = nodes
@@ -1569,7 +1565,7 @@ function WorkspaceView() {
                                 selectedIds.push(menu.id);
                               deleteNodes(selectedIds);
                             }}
-                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[12px] hover:bg-red-500/10 transition-colors text-red-400/80 hover:text-red-300"
+                            className="sketch-mi sketch-mi--danger"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span className="flex-1 text-left">
@@ -1578,9 +1574,7 @@ function WorkspaceView() {
                                 ? ` (${selectedNodes.length})`
                                 : ""}
                             </span>
-                            <span className="text-[10px] text-red-400/30 font-mono">
-                              ⌫
-                            </span>
+                            <span className="sketch-mi__hint">⌫</span>
                           </button>
                         </>
                       );
@@ -1588,9 +1582,7 @@ function WorkspaceView() {
                   ) : (
                     /* ── Pane context menu: quick-add favorites ── */
                     <>
-                      <div className="px-3.5 py-1.5 text-[9px] uppercase font-bold ws-dim tracking-[0.15em]">
-                        Quick Add
-                      </div>
+                      <div className="sketch-mlabel">Quick Add</div>
                       {canEdit &&
                         !isNested &&
                         nodes.length === 0 &&
@@ -1602,28 +1594,29 @@ function WorkspaceView() {
                             onClick={() =>
                               saveStarterPreference(false, activeDiagramContext)
                             }
-                            className="w-full px-3.5 py-2 text-left text-xs ws-muted ws-hover-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+                            className="sketch-mi"
                           >
                             Choose a starter
                           </button>
                         )}
                       <div
-                        className="px-2 pb-1"
+                        className="px-1 py-1"
                         onClick={(event) => event.stopPropagation()}
                       >
-                        <input
-                          aria-label="Search node catalog"
-                          value={catalogSearch}
-                          onChange={(event) =>
-                            setCatalogSearch(event.target.value)
-                          }
-                          onKeyDown={(event) => {
-                            if (event.key === "Escape") setMenu(null);
-                            event.stopPropagation();
-                          }}
-                          placeholder="Search all nodes"
-                          className="w-full rounded border ws-border ws-surface-soft ws-ink px-2 py-1.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
-                        />
+                        <div className="field">
+                          <input
+                            aria-label="Search node catalog"
+                            value={catalogSearch}
+                            onChange={(event) =>
+                              setCatalogSearch(event.target.value)
+                            }
+                            onKeyDown={(event) => {
+                              if (event.key === "Escape") setMenu(null);
+                              event.stopPropagation();
+                            }}
+                            placeholder="Search all nodes"
+                          />
+                        </div>
                       </div>
                       <div
                         className="px-2 pb-1"
@@ -1631,7 +1624,7 @@ function WorkspaceView() {
                       >
                         <label
                           htmlFor="node-suggestion-context"
-                          className="block px-1 text-[11px] ws-muted"
+                          className="sketch-mlabel block"
                         >
                           Suggested nodes
                         </label>
@@ -1648,7 +1641,7 @@ function WorkspaceView() {
                             if (event.key === "Escape") setMenu(null);
                             event.stopPropagation();
                           }}
-                          className="mt-1 w-full rounded border ws-border ws-surface-soft ws-ink px-2 py-1.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+                          className="sketch-select mt-1"
                         >
                           {DIAGRAM_CONTEXTS.map((context) => (
                             <option key={context.id} value={context.id}>
@@ -1656,7 +1649,7 @@ function WorkspaceView() {
                             </option>
                           ))}
                         </select>
-                        <p className="px-1 pt-1 text-[11px] ws-dim">
+                        <p className="px-2 pt-1 pb-1 text-[11px] ws-muted">
                           Search includes all node types.
                         </p>
                       </div>
@@ -1667,7 +1660,7 @@ function WorkspaceView() {
                             event.stopPropagation();
                             setCatalogBrowse(true);
                           }}
-                          className="w-full px-3.5 py-2 text-left text-xs ws-muted ws-hover-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+                          className="sketch-mi"
                         >
                           Browse all nodes
                         </button>
@@ -1688,7 +1681,7 @@ function WorkspaceView() {
                               y: Math.round(pos.y / 12) * 12,
                             });
                           }}
-                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[12px] transition-colors ws-hover-surface ws-ink ws-hover-ink"
+                          className="sketch-mi"
                         >
                           <node.icon className="w-3.5 h-3.5 ws-muted" />
                           {node.label}
@@ -1700,7 +1693,7 @@ function WorkspaceView() {
                             No matching nodes.
                           </p>
                         )}
-                      <div className="h-px my-1 mx-2 ws-surface-soft" />
+                      <div className="sketch-msep" />
                       <button
                         onClick={() => {
                           const pos = screenToFlowPosition({
@@ -1712,7 +1705,7 @@ function WorkspaceView() {
                             y: Math.round(pos.y / 12) * 12,
                           });
                         }}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[12px] transition-colors ws-hover-surface ws-ink ws-hover-ink"
+                        className="sketch-mi"
                       >
                         <Type className="w-3.5 h-3.5 ws-muted" />
                         Sticky Note
@@ -1728,7 +1721,7 @@ function WorkspaceView() {
                             y: Math.round(pos.y / 12) * 12,
                           });
                         }}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[12px] transition-colors ws-hover-surface ws-ink ws-hover-ink"
+                        className="sketch-mi"
                       >
                         <Circle className="w-3.5 h-3.5 ws-muted" />
                         Junction

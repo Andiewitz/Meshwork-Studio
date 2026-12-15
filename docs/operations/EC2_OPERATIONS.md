@@ -63,10 +63,12 @@ operator can restart the affected process with `pm2 restart meshwork` or
 Restart dependencies only after identifying the affected dependency and its
 impact on users.
 
-From a configured operator checkout, `./scripts/start.sh --no-push` attempts to
-start the host and restart services without uploading a build. It fails if either application restart or the release readiness check fails.
-A passing check does not establish the public user journey. **Omitting `--no-push` uploads and
-swaps your local build.** See [Scripts](SCRIPTS.md#starting-a-host) before use.
+From a configured operator checkout, `./scripts/start.sh` attempts to start the
+host and restart services without building or uploading. It fails if either
+application restart or the release readiness check fails. Use
+`./scripts/deploy.sh` to deploy a new build. A passing readiness check does not
+establish the public user journey. See
+[Scripts](SCRIPTS.md#starting-a-host) before use.
 
 For an NGINX configuration change, check `sudo nginx -t` before
 `sudo systemctl reload nginx`. A failed syntax check means the reload should

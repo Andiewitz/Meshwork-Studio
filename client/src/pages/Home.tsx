@@ -335,7 +335,7 @@ export default function Home() {
               </button>
             </Hand>
             {sortOpen && activeTab !== "recent" && (
-              <div className="menu dash-pop dash-menu" role="menu">
+              <div className="paper menu dash-pop dash-menu" role="menu">
                 <div className="mi-list">
                   {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
                     <button

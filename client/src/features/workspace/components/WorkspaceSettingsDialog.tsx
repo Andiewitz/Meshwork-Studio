@@ -51,8 +51,8 @@ export function WorkspaceSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="paper workspace-dialog max-w-[480px] w-full ws-option border ws-border shadow-[0_32px_64px_rgba(0,0,0,0.7)] rounded-2xl ws-ink p-6 space-y-4">
-        <DialogHeader className="border-b ws-border pb-3">
+      <DialogContent className="max-w-[480px] w-full p-6 space-y-4">
+        <DialogHeader className="border-b border-[var(--hairline)] pb-3">
           <DialogTitle className="text-[15px] font-bold uppercase tracking-wider flex items-center gap-2">
             <Settings className="w-4 h-4 ws-muted" />
             Workspace Settings
@@ -65,27 +65,23 @@ export function WorkspaceSettingsDialog({
         <div className="space-y-4 max-h-[55vh] overflow-y-auto pr-1 scrollbar-thin">
           {/* Author */}
           <div className="space-y-1.5">
-            <Label className="text-[10px] uppercase tracking-widest font-bold ws-muted">
-              Author / Architect
-            </Label>
+            <Label className="label">Author / Architect</Label>
             <Input
               type="text"
               value={wsAuthor}
               onChange={(e) => setWsAuthor(e.target.value)}
-              className="h-9 rounded-lg ws-surface-soft ws-border ws-ink text-[12px]"
+              className="sketch-select h-9"
               placeholder="e.g. garden-hoser67"
             />
           </div>
 
           {/* Description */}
           <div className="space-y-1.5">
-            <Label className="text-[10px] uppercase tracking-widest font-bold ws-muted">
-              Project Description
-            </Label>
+            <Label className="label">Project Description</Label>
             <Textarea
               value={wsDescription}
               onChange={(e) => setWsDescription(e.target.value)}
-              className="min-h-[80px] rounded-lg ws-surface-soft ws-border ws-ink text-[12px] resize-none"
+              className="sketch-textarea min-h-[80px] text-[12px] resize-none"
               placeholder="Describe the system architecture, its components and layout..."
             />
           </div>
@@ -99,7 +95,7 @@ export function WorkspaceSettingsDialog({
             <Textarea
               value={wsAiContext}
               onChange={(e) => setWsAiContext(e.target.value)}
-              className="min-h-[100px] rounded-lg ws-surface-soft ws-border ws-ink text-[12px] resize-none"
+              className="sketch-textarea min-h-[100px] text-[12px] resize-none"
               placeholder="Provide specific guidelines, design rules, or background context..."
             />
             <span className="text-[9px] ws-dim block leading-normal">
@@ -110,9 +106,7 @@ export function WorkspaceSettingsDialog({
 
           {/* Tags */}
           <div className="space-y-1.5">
-            <Label className="text-[10px] uppercase tracking-widest font-bold ws-muted">
-              Workspace Tags
-            </Label>
+            <Label className="label">Workspace Tags</Label>
             {wsTags.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {wsTags.map((tag) => (
@@ -147,7 +141,7 @@ export function WorkspaceSettingsDialog({
                     setNewWsTag("");
                   }
                 }}
-                className="h-8 rounded-lg ws-surface-soft ws-border ws-ink text-[11px]"
+                className="sketch-select h-8 flex-1 text-[11px]"
               />
               <button
                 onClick={() => {
@@ -157,7 +151,7 @@ export function WorkspaceSettingsDialog({
                   }
                   setNewWsTag("");
                 }}
-                className="h-8 px-3 rounded-lg border ws-border ws-surface-soft ws-hover-surface ws-ink text-[11px] font-bold"
+                className="btn h-8 px-3 text-[11px]"
               >
                 +
               </button>
@@ -166,9 +160,7 @@ export function WorkspaceSettingsDialog({
 
           {/* Groups */}
           <div className="space-y-1.5">
-            <Label className="text-[10px] uppercase tracking-widest font-bold ws-muted">
-              Architectural Groups
-            </Label>
+            <Label className="label">Architectural Groups</Label>
             {wsGroups.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {wsGroups.map((group) => (
@@ -205,7 +197,7 @@ export function WorkspaceSettingsDialog({
                     setNewWsGroup("");
                   }
                 }}
-                className="h-8 rounded-lg ws-surface-soft ws-border ws-ink text-[11px]"
+                className="sketch-select h-8 flex-1 text-[11px]"
               />
               <button
                 onClick={() => {
@@ -215,7 +207,7 @@ export function WorkspaceSettingsDialog({
                   }
                   setNewWsGroup("");
                 }}
-                className="h-8 px-3 rounded-lg border ws-border ws-surface-soft ws-hover-surface ws-ink text-[11px] font-bold"
+                className="btn h-8 px-3 text-[11px]"
               >
                 +
               </button>
@@ -227,14 +219,14 @@ export function WorkspaceSettingsDialog({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="px-4 py-2 text-[12px] font-medium ws-muted ws-hover-ink rounded-lg ws-hover-surface transition-all"
+            className="btn"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleSaveWorkspaceSettings}
-            className="bg-[#1a73e8] hover:brightness-110 text-white text-[12px] font-semibold px-5 py-2 rounded-lg transition-all"
+            className="btn btn--primary"
           >
             Save Settings
           </button>

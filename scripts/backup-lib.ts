@@ -54,6 +54,56 @@ export function requiredDatabaseTargets(
   return targets;
 }
 
+/**
+ * Decide whether the canvas table backup may use a local DynamoDB endpoint.
+ * Managed DynamoDB keeps its production PITR requirement; a local endpoint is
+ * accepted only with BACKUP_ALLOW_LOCAL_DYNAMODB=1 and a loopback host so an
+ * accidental remote or non-PITR production backup fails closed before capture.
+ *
+ * @param env process environment
+ * @param production true when NODE_ENV is production
+ * @returns `{ local: false }` for managed DynamoDB, or the loopback endpoint
+ * @throws Error when production lacks the explicit flag or the flag targets a
+ * non-loopback/invalid URL
+ */
+export function requiredCanvasBackupTarget(
+  env: NodeJS.ProcessEnv,
+  production: boolean,
+): { local: boolean; endpoint?: string } {
+  const endpoint = env.DYNAMODB_ENDPOINT?.trim();
+  if (!endpoint) return { local: false };
+  if (!production) return { local: true, endpoint };
+
+  if (env.BACKUP_ALLOW_LOCAL_DYNAMODB !== "1") {
+    throw new Error(
+      "Production canvas uses local DynamoDB; set BACKUP_ALLOW_LOCAL_DYNAMODB=1 to accept a non-PITR backup",
+    );
+  }
+
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    throw new Error("DYNAMODB_ENDPOINT must be a valid URL");
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error("DYNAMODB_ENDPOINT must be a valid URL");
+  }
+
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  // URL parsing rejects out-of-range IPv4 hosts before this check.
+  const isLoopback =
+    host === "localhost" ||
+    host === "::1" ||
+    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+  if (!isLoopback) {
+    throw new Error(
+      "BACKUP_ALLOW_LOCAL_DYNAMODB=1 requires a loopback DYNAMODB_ENDPOINT host",
+    );
+  }
+  return { local: true, endpoint };
+}
+
 /** Validate a fixed off-host destination without exposing its credentials. */
 export function requiredS3Uri(env: NodeJS.ProcessEnv): string {
   const uri = env.BACKUP_S3_URI;

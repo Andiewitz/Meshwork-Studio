@@ -38,8 +38,8 @@ export function CollaboratorAccessControls({
         }
         className={
           compact
-            ? "max-w-[88px] rounded-lg border ws-border ws-raised-surface px-1.5 py-1.5 text-xs ws-ink disabled:opacity-50"
-            : "h-9 rounded-md border ws-border ws-raised-surface px-2 text-xs ws-ink disabled:opacity-50"
+            ? "sketch-select max-w-[88px] px-1.5 py-1 text-xs"
+            : "sketch-select h-9 px-2 text-xs"
         }
       >
         <option value="view">Can view</option>
