@@ -90,15 +90,18 @@ native development with hot reload.
 
 ## Where do I change something?
 
-| Task | Start here |
-| --- | --- |
-| Dashboard and project list | `client/src/pages/Home.tsx` |
-| Project creation and sharing | `client/src/features/projects/` |
-| Canvas editor | `client/src/pages/Workspace.tsx` |
-| Canvas saving and recovery | `client/src/features/canvas/persistence/use-canvas-persistence.ts` |
-| Project API and access | `server/services/workspace/routes/workspace-routes.ts` |
-| Account and sign-in | `server/services/auth/` |
-| Service migrations | `server/services/<service>/db/migrations/` |
+For a request-by-request tour of the backend services, start with the
+[backend service map](../../server/services/README.md).
+
+| Task                         | Start here                                                         |
+| ---------------------------- | ------------------------------------------------------------------ |
+| Dashboard and project list   | `client/src/pages/Home.tsx`                                        |
+| Project creation and sharing | `client/src/features/projects/`                                    |
+| Canvas editor                | `client/src/pages/Workspace.tsx`                                   |
+| Canvas saving and recovery   | `client/src/features/canvas/persistence/use-canvas-persistence.ts` |
+| Project API and access       | `server/services/workspace/routes/workspace-routes.ts`             |
+| Account and sign-in          | `server/services/auth/`                                            |
+| Service migrations           | `server/services/<service>/db/migrations/`                         |
 
 The product calls a saved diagram a **project**. Older code, database tables,
 and API routes call the same record a **workspace**; for example,
