@@ -10,8 +10,8 @@ import { DynamoCanvasStorage as LegacyCanvasStorage } from "../../../server/serv
 
 // Storage captures its configuration at import time, before beforeAll runs.
 vi.hoisted(() => {
-  process.env.CANVAS_DDB_TABLE = "meshwork-canvas-test";
-  process.env.DYNAMODB_ENDPOINT ||= "http://127.0.0.1:8000";
+  process.env.CANVAS_DDB_TABLE = `meshwork-canvas-test-${crypto.randomUUID()}`;
+  process.env.DYNAMODB_ENDPOINT ??= "http://127.0.0.1:8000";
 });
 
 /**
@@ -30,7 +30,18 @@ vi.hoisted(() => {
  *   - deltas merge into the locked snapshot and cascade node deletes
  */
 
-const ENDPOINT = process.env.DYNAMODB_ENDPOINT || "http://127.0.0.1:8000";
+const ENDPOINT = process.env.DYNAMODB_ENDPOINT ?? "http://127.0.0.1:8000";
+const TABLE = process.env.CANVAS_DDB_TABLE ?? "meshwork-canvas-test";
+
+function assertLocalDynamoEndpoint(endpoint: string): void {
+  const url = new URL(endpoint);
+  const localHosts = new Set(["localhost", "127.0.0.1", "::1"]);
+  if (url.protocol !== "http:" || !localHosts.has(url.hostname)) {
+    throw new Error(
+      `DynamoDB parity tests require a local HTTP endpoint, got ${url.origin}`,
+    );
+  }
+}
 
 const ddb = new DynamoDBClient({
   endpoint: ENDPOINT,
@@ -43,42 +54,38 @@ describe("canvas dynamodb parity", () => {
   let tableCreated = false;
 
   beforeAll(async () => {
+    assertLocalDynamoEndpoint(ENDPOINT);
     const res = await fetch(ENDPOINT.replace(/\/$/, ""), { method: "GET" });
     if (res.status >= 500) {
       throw new Error(`DynamoDB Local is unavailable at ${ENDPOINT}`);
     }
-    try {
-      await ddb.send(
-        new CreateTableCommand({
-          TableName: "meshwork-canvas-test",
-          BillingMode: "PAY_PER_REQUEST",
-          AttributeDefinitions: [
-            { AttributeName: "pk", AttributeType: "S" },
-            { AttributeName: "sk", AttributeType: "S" },
-          ],
-          KeySchema: [
-            { AttributeName: "pk", KeyType: "HASH" },
-            { AttributeName: "sk", KeyType: "RANGE" },
-          ],
-        }),
-      );
-    } catch (err) {
-      if ((err as { name?: string }).name !== "ResourceInUseException")
-        throw err;
-    }
+    await ddb.send(
+      new CreateTableCommand({
+        TableName: TABLE,
+        BillingMode: "PAY_PER_REQUEST",
+        AttributeDefinitions: [
+          { AttributeName: "pk", AttributeType: "S" },
+          { AttributeName: "sk", AttributeType: "S" },
+        ],
+        KeySchema: [
+          { AttributeName: "pk", KeyType: "HASH" },
+          { AttributeName: "sk", KeyType: "RANGE" },
+        ],
+      }),
+    );
+    // A collision fails CreateTable. Never adopt or delete a table owned by
+    // another run or developer.
     tableCreated = true;
     await waitUntilTableExists(
       { client: ddb, maxWaitTime: 20, minDelay: 1, maxDelay: 2 },
-      { TableName: "meshwork-canvas-test" },
+      { TableName: TABLE },
     );
     storage = new DynamoCanvasStorage();
   });
 
   afterAll(async () => {
     if (tableCreated)
-      await ddb.send(
-        new DeleteTableCommand({ TableName: "meshwork-canvas-test" }),
-      );
+      await ddb.send(new DeleteTableCommand({ TableName: TABLE }));
     ddb.destroy();
   });
 
