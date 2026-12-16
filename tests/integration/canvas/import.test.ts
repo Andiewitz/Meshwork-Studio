@@ -5,6 +5,7 @@ import { requestIdMiddleware } from "@server/middleware/request-id";
 import { createWorkspaceSummaryReader } from "@services/workspace/public";
 import { createTeamWorkspaceAccess } from "@services/team/public";
 import type { CanvasRouteDependencies } from "@services/canvas/dependencies";
+import { canvasStorage } from "@services/canvas/db/storage";
 
 vi.mock("@services/canvas/db/storage", () => ({
   canvasStorage: {
@@ -111,6 +112,12 @@ describe("POST /api/v1/workspaces/:id/import-canvas", () => {
     expect(res.body.dropped).toEqual({ nodes: 2, edges: 1 });
     expect(res.body.warnings).toHaveLength(3);
     expect(res.body.revision).toBe(8);
+    expect(canvasStorage.syncCanvas).toHaveBeenCalledWith(
+      "w1",
+      [goodNode("a"), goodNode("b")],
+      [goodEdge("e1")],
+      7,
+    );
     expect(res.body.requestId).toMatch(/^req-[0-9a-f]{24}$/);
   });
 
@@ -135,6 +142,12 @@ describe("POST /api/v1/workspaces/:id/import-canvas", () => {
     expect(res.body.imported).toEqual({ nodes: 2, edges: 1 });
     expect(res.body.dropped).toEqual({ nodes: 0, edges: 0 });
     expect(res.body.warnings).toEqual([]);
+    expect(canvasStorage.syncCanvas).toHaveBeenCalledWith(
+      "w1",
+      [goodNode("a"), goodNode("b")],
+      [goodEdge("e1")],
+      0,
+    );
   });
 
   it("drops cyclic subtrees, dangling edges and duplicate IDs", async () => {
