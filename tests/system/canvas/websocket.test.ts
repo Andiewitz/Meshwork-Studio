@@ -87,10 +87,20 @@ describe("canvas + websocket e2e", () => {
   let server: http.Server;
   let baseUrl: string;
   let origin: string;
+  let tableCreated = false;
   const sockets: WebSocket[] = [];
 
   beforeAll(async () => {
-    // provision table
+    // Provision an isolated table only on a local DynamoDB endpoint.
+    const endpoint = new URL(process.env.DYNAMODB_ENDPOINT!);
+    if (
+      endpoint.protocol !== "http:" ||
+      !["localhost", "127.0.0.1", "::1"].includes(endpoint.hostname)
+    ) {
+      throw new Error(
+        `WebSocket system test requires local DynamoDB, got ${endpoint.origin}`,
+      );
+    }
     const { CreateTableCommand, DynamoDBClient } =
       await import("@aws-sdk/client-dynamodb");
     const c = new DynamoDBClient({
@@ -98,25 +108,21 @@ describe("canvas + websocket e2e", () => {
       region: "us-east-1",
       credentials: { accessKeyId: "local", secretAccessKey: "local" },
     });
-    try {
-      await c.send(
-        new CreateTableCommand({
-          TableName: process.env.CANVAS_DDB_TABLE!,
-          BillingMode: "PAY_PER_REQUEST",
-          AttributeDefinitions: [
-            { AttributeName: "pk", AttributeType: "S" },
-            { AttributeName: "sk", AttributeType: "S" },
-          ],
-          KeySchema: [
-            { AttributeName: "pk", KeyType: "HASH" },
-            { AttributeName: "sk", KeyType: "RANGE" },
-          ],
-        }),
-      );
-    } catch (err) {
-      if ((err as { name?: string }).name !== "ResourceInUseException")
-        throw err;
-    }
+    await c.send(
+      new CreateTableCommand({
+        TableName: process.env.CANVAS_DDB_TABLE!,
+        BillingMode: "PAY_PER_REQUEST",
+        AttributeDefinitions: [
+          { AttributeName: "pk", AttributeType: "S" },
+          { AttributeName: "sk", AttributeType: "S" },
+        ],
+        KeySchema: [
+          { AttributeName: "pk", KeyType: "HASH" },
+          { AttributeName: "sk", KeyType: "RANGE" },
+        ],
+      }),
+    );
+    tableCreated = true;
 
     initAuth();
 
@@ -155,9 +161,11 @@ describe("canvas + websocket e2e", () => {
       credentials: { accessKeyId: "local", secretAccessKey: "local" },
     });
     try {
-      await client.send(
-        new DeleteTableCommand({ TableName: process.env.CANVAS_DDB_TABLE! }),
-      );
+      if (tableCreated) {
+        await client.send(
+          new DeleteTableCommand({ TableName: process.env.CANVAS_DDB_TABLE! }),
+        );
+      }
     } finally {
       client.destroy();
     }
