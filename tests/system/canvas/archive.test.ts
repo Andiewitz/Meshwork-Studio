@@ -11,6 +11,7 @@ import {
   PutCommand,
   ScanCommand,
 } from "@aws-sdk/lib-dynamodb";
+import { assertLocalDynamoEndpoint } from "../helpers/local-dynamodb";
 import { AtomicCanvasStorage } from "@services/canvas/db/snapshots";
 
 const table = `canvas-archive-${randomUUID()}`;
@@ -29,6 +30,9 @@ const node = (id: string) => ({
 });
 describe("Canvas snapshot consistency against DynamoDB", () => {
   beforeAll(async () => {
+    assertLocalDynamoEndpoint(
+      process.env.DYNAMODB_ENDPOINT || "http://127.0.0.1:8000",
+    );
     await client.send(
       new CreateTableCommand({
         TableName: table,

@@ -13,6 +13,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import pg from "pg";
 import { reconcileCanvasReservations } from "../../../scripts/canvas-reconcile-lib";
+import { assertLocalDynamoEndpoint } from "../helpers/local-dynamodb";
 import { AtomicCanvasStorage } from "@services/canvas/db/snapshots";
 
 const table = "reconcile-" + randomUUID();
@@ -27,6 +28,9 @@ const database = new pg.Client({
 });
 let created = false;
 beforeAll(async () => {
+  assertLocalDynamoEndpoint(
+    process.env.DYNAMODB_ENDPOINT || "http://127.0.0.1:8000",
+  );
   if (!process.env.OUTBOX_TEST_DATABASE_URL)
     throw Error("A disposable database is required");
   await database.connect();
