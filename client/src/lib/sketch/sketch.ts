@@ -191,6 +191,14 @@ const _Sketch = (() => {
     const d = Math.max(50, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.38);
     const c1 = [a[0] + DIR[sa][0] * d, a[1] + DIR[sa][1] * d],
       c2 = [b[0] + DIR[sb][0] * d, b[1] + DIR[sb][1] * d];
+    // Collinear control points preserve straight routes and rotate the pencil
+    // head towards the destination, even on a diagonal.
+    if (o.straight) {
+      for (const axis of [0, 1]) {
+        c1[axis] = (2 * a[axis] + b[axis]) / 3;
+        c2[axis] = (a[axis] + 2 * b[axis]) / 3;
+      }
+    }
     const at = (t) => {
       const u = 1 - t;
       return [
@@ -251,7 +259,13 @@ const _Sketch = (() => {
     const h1 = rot([-tg[0], -tg[1]], ang),
       h2 = rot([-tg[0], -tg[1]], -ang2);
     const head = `M${f1(E.x + h1[0] * L)},${f1(E.y + h1[1] * L)} L${f1(E.x)},${f1(E.y)} L${f1(E.x + h2[0] * (L - 0.8))},${f1(E.y + h2[1] * (L - 0.8))}`;
-    return { d: smooth(pts, false), head, start: pts[0], end: E };
+    return {
+      d: smooth(pts, false),
+      head,
+      start: pts[0],
+      end: E,
+      middle: at(0.5),
+    };
   }
 
   /* hand(): draw a pencil outline around any positioned element (buttons, fields,
@@ -403,6 +417,7 @@ export interface SketchApi {
   ) => {
     d: string;
     head: string;
+    middle: [number, number];
     start: { x: number; y: number };
     end: { x: number; y: number };
   };
