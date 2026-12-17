@@ -187,7 +187,14 @@ const _Sketch = (() => {
   /* Marker connector between two anchors (side = l r t b). Wobble tapers to
      zero at both ends so endpoints stay exactly on the anchors. */
   const DIR = { l: [-1, 0], r: [1, 0], t: [0, -1], b: [0, 1] };
-  function connector(a, sa, b, sb, seed, o = {}) {
+  function connector(
+    a: [number, number],
+    sa,
+    b: [number, number],
+    sb,
+    seed,
+    o = {},
+  ) {
     const d = Math.max(50, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.38);
     const c1 = [a[0] + DIR[sa][0] * d, a[1] + DIR[sa][1] * d],
       c2 = [b[0] + DIR[sb][0] * d, b[1] + DIR[sb][1] * d];

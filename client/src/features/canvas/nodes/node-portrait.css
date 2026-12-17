@@ -1,6 +1,7 @@
 /* Keep layout inside the sheet. Its ink, handles and selection halo can
    still extend beyond the box, even at the smallest resize setting. */
 .sketch-node-portrait:has(.portrait-content) {
+  --portrait-ink-mix: 23%;
   container: portrait / size;
   padding: 0;
 }
@@ -132,4 +133,25 @@
 
 .portrait-content .glyph svg[fill="currentColor"] {
   stroke-width: 0;
+}
+
+[data-theme="dark"] .sketch-node-portrait:has(.portrait-content) {
+  --portrait-ink-mix: 55%;
+}
+.sketch-node-portrait:has(.portrait-open span) .portrait-content {
+  padding-right: 46px;
+}
+.portrait-open span {
+  max-width: 24px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sketch-node-portrait[data-shape="rack"] .portrait-open {
+  bottom: 16px;
+}
+@container portrait (height < 82px) {
+  .portrait-content .node__meta + .node__meta {
+    display: none;
+  }
 }

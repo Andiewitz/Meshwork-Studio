@@ -67,6 +67,18 @@ For a personal Gemini key, open **Settings → API keys**, add the key, and
 select the personal model in chat or **My Gemini key** in the importer.
 The application key is configured on the server with `GEMINI_API_KEY`.
 
+## Browse components
+
+Choose **Add component** (+) in the bottom toolbar. Browse by group or search
+by name, technology or purpose. Try `postgres` to find **Database** or
+`workflow decision` to find the diamond. Press **Enter** to insert the first
+match, use the arrow keys to pick another, or press **Escape** to cancel.
+
+The toolbar finds an open spot near the center of the canvas. To place a
+component at a specific point, right-click there and choose a suggestion or
+**Browse all nodes**. To draw a connection as you go, select an existing
+component and choose **Add connected step**.
+
 ## Trace an order through a system
 
 Choose **Order processing** in a new project. Follow the blue path from

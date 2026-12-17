@@ -116,12 +116,18 @@ function useMeasuredSize() {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      const box = entry?.borderBoxSize?.[0];
+      const entry = entries.at(0);
+      if (!entry) return;
+      const sizes: readonly ResizeObserverSize[] = Array.isArray(
+        entry.borderBoxSize,
+      )
+        ? entry.borderBoxSize
+        : [];
+      const box = sizes.at(0);
       const rect = box
         ? { width: box.inlineSize, height: box.blockSize }
-        : entry?.contentRect;
-      if (rect && rect.width > 0 && rect.height > 0)
+        : entry.contentRect;
+      if (rect.width > 0 && rect.height > 0)
         setSize({ w: Math.round(rect.width), h: Math.round(rect.height) });
     });
     ro.observe(el, { box: "border-box" });
@@ -273,10 +279,8 @@ function SketchPortrait({
 }
 
 function SketchWash({ id }: { id: string }) {
-  const wash = useMemo(() => Sketch.blob(46, 46, `${id}:wash`), [id]);
-  // K changes redraw the same blob at a new amplitude (Sketch.blob reads the
-  // global K); subscribing keeps the memo honest.
-  useSketchiness();
+  const k = useSketchiness();
+  const wash = useMemo(() => Sketch.blob(46, 46, `${id}:wash`), [id, k]);
   return (
     <svg className="wash" aria-hidden="true" viewBox="0 0 46 46">
       <path d={wash} />
@@ -1065,7 +1069,12 @@ export function SystemNode({
                 <SketchWash id={id} />
                 <span
                   className="glyph relative"
-                  style={{ color: customFontColor || userAccent || finalColor }}
+                  style={{
+                    color:
+                      customFontColor ??
+                      userAccent ??
+                      `color-mix(in oklab, ${finalColor}, var(--ink) var(--portrait-ink-mix))`,
+                  }}
                 >
                   <NodeIcon className="h-6 w-6" />
                 </span>
@@ -1083,7 +1092,7 @@ export function SystemNode({
                   title={data.label}
                   style={{ fontSize: finalFontSize }}
                 >
-                  {data.label || type}
+                  {data.label?.trim() ? data.label : type}
                 </div>
                 {subtitle && (
                   <div className="node__meta" title={subtitle}>
@@ -1125,7 +1134,7 @@ export function SystemNode({
             className="node-description-tooltip pointer-events-none invisible absolute bottom-full left-1/2 z-[1000] mb-2 w-48 -translate-x-1/2 rounded-lg border border-white/10 bg-[#121214] p-2.5 opacity-0 shadow-xl transition-opacity group-hover:visible group-hover:opacity-100"
           >
             <div className="mb-1 text-[11px] font-semibold text-white/90">
-              {data.label || type}
+              {data.label?.trim() ? data.label : type}
             </div>
             <div className="whitespace-pre-wrap text-[11px] leading-relaxed text-white/70">
               {data.description}

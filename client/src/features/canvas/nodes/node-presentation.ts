@@ -210,6 +210,10 @@ const typeLabels: Record<string, string> = {
   search: "Search index",
   storage: "Object storage",
   queue: "Message queue",
+  "ci-pipeline": "CI/CD pipeline",
+  socketio: "Socket.io",
+  gitlab: "GitLab CI",
+  argocd: "Argo CD",
   bus: "Event stream",
   api: "External API",
   "k8s-cronjob": "Scheduled job",
@@ -244,13 +248,17 @@ export function nodeSubtitle(
           index,
     )
     .join(" · ");
+  // The type name is already the title for a newly added Kubernetes role.
+  const resource = type.startsWith("k8s-") ? type.slice(4) : "";
+  if (!product && resource && resource === label?.trim().toLowerCase())
+    return "Kubernetes";
   const value =
     product ||
     (type === "generic" ? originalType?.trim() : undefined) ||
     typeLabels[type] ||
     (type === "generic"
       ? undefined
-      : type.replace(/^k8s-/, "Kubernetes ").replace(/[_-]/g, " "));
+      : type.replace(/^k8s-/, "K8s ").replace(/[_-]/g, " "));
   return value && value.toLowerCase() !== label?.trim().toLowerCase()
     ? value
     : undefined;
