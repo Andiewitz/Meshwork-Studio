@@ -149,12 +149,27 @@ Redis and cannot recover the URL. Each project has one active link.
 immediately. Open guest tabs check again every 30 seconds. Copies already
 made by viewers cannot be recalled. A Redis reset can end access early.
 
-The project owner can choose **Share project** in the editor, enter the email
-address of an existing verified account, choose **Can view** or **Can edit**,
-and select **Add**. Viewers can open the project; editors can make changes.
-Only the owner can manage direct collaborators. If the person cannot be added,
-check the address and account verification with them. For detailed access
-rules, see [workspace access](../features/WORKSPACES.md#workspace-permissions).
+### Invite a collaborator
+
+1. As the owner, choose **Share a project** on the dashboard or **Share
+   project** in the canvas toolbar. Choose a project if prompted.
+2. Enter the verified email address of a Meshwork account. Keep **Can view**
+   for a review, or explicitly choose **Can edit** to allow changes.
+3. Select **Invite**. The invitation appears on the recipient’s **Home** page
+   for seven days. Invitations are delivered inside Meshwork. No email is sent.
+4. The recipient chooses **Accept and open** or **Decline**. A pending
+   invitation grants no project access.
+
+Use **Cancel invite** to withdraw an invitation. After acceptance, use
+**People with access** to change a role or remove a collaborator. Only the
+owner can do this, even if someone else can edit. Changes take effect on the
+server immediately. An open editor checks its role every 15 seconds while
+visible and when it regains focus.
+
+The project card’s **Copy link** copies a private address. Opening that URL
+requires existing access. A guest link is separate and always view-only.
+To stop both forms of access, remove the collaborator and revoke any active
+guest link. See [workspace access](../features/WORKSPACES.md#workspace-permissions).
 
 For an introduction to the code behind projects and canvases, see the
 [architecture references](../README.md#reference).

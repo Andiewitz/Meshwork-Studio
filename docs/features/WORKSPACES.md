@@ -97,11 +97,27 @@ Collections are never team-shared. They are strictly scoped to `collection.userI
 
 ## Collaborator management
 
-The owner can list and manage direct collaborators at
-`/workspaces/:id/collaborators`. Adding a collaborator requires an existing,
-verified account email and `view` or `edit` permission. The public teams API is
-retired; legacy team data does not grant workspace access. Legacy cleanup is
-retained for existing account-deletion operations.
+Only the project owner manages collaborators. Posting a verified account
+email creates a seven-day invitation. The default permission is `view`.
+The invitation is bound to a specific account and project. It cannot grant
+access until that account accepts it. The public teams API is retired.
+
+| Method and path                                    | Who       | Action                                                             |
+| -------------------------------------------------- | --------- | ------------------------------------------------------------------ |
+| `GET /workspaces/:id/collaborators`                | Owner     | List accepted members and pending invitations separately.          |
+| `POST /workspaces/:id/collaborators`               | Owner     | Invite by email. An existing member or pending invite returns 409. |
+| `DELETE /workspaces/:id/invitations/:invitationId` | Owner     | Withdraw a pending invitation.                                     |
+| `GET /project-invitations`                         | Recipient | List current invitations for the signed-in account.                |
+| `POST /project-invitations/:invitationId`          | Recipient | Submit `decision` as `accept` or `decline`.                        |
+| `PATCH /workspaces/:id/collaborators/:userId`      | Owner     | Change an accepted member’s permission to `view` or `edit`.        |
+| `DELETE /workspaces/:id/collaborators/:userId`     | Owner     | Remove direct access.                                              |
+
+Migration `0028_workspace_invitations` keeps pending invitations separate
+from existing grants. Acceptance consumes a live invitation and creates its
+grant in the same transaction. The server checks the current owner and
+recipient and uses the stored permission. Expired, canceled, already used
+and wrong-account invitations all return 404. Existing grants are unchanged.
+Guest view links never create a collaborator or an invitation.
 
 ## Implementation map
 
