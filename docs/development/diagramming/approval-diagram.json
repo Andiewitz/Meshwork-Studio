@@ -1,0 +1,18 @@
+{
+  "format": "meshwork-diagram",
+  "version": 1,
+  "title": "Order approval",
+  "components": [
+    { "id": "order", "type": "workflow-input", "label": "Order" },
+    { "id": "review", "type": "workflow-task", "label": "Review" },
+    { "id": "check", "type": "workflow-decision", "label": "Approved?" },
+    { "id": "ship", "type": "workflow-output", "label": "Ship" },
+    { "id": "revise", "type": "workflow-output", "label": "Revise" }
+  ],
+  "connections": [
+    { "source": "order", "target": "review" },
+    { "source": "review", "target": "check" },
+    { "source": "check", "target": "ship", "label": "Yes" },
+    { "source": "check", "target": "revise", "label": "No" }
+  ]
+}
