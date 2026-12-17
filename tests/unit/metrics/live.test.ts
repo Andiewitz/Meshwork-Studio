@@ -4,6 +4,11 @@ import express from "express";
 import { httpRequestsTotal, aiChatRequestsTotal } from "@server/lib/metrics";
 import { registerMetricsRoutes } from "@services/metrics/routes/metrics-routes";
 vi.mock("@server/auth", () => ({
+  csrfProtect: (
+    _req: express.Request,
+    _res: express.Response,
+    next: express.NextFunction,
+  ) => next(),
   requireAuth: (
     req: express.Request,
     _res: express.Response,
