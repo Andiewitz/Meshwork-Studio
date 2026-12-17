@@ -1,5 +1,6 @@
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import type { Request } from "express";
+import type { Store } from "express-rate-limit";
 import { errorBody } from "../lib/error-envelope";
 import { RedisRateLimitStore } from "./redis-rate-limit-store";
 
@@ -63,15 +64,27 @@ export const refreshLimiter = rateLimit({
 
 // AI chat rate limiter - prevents cost exfiltration via unmetered proxy
 // Limit each IP to 30 requests per 1 minute window
-export const aiChatLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  max: 30, // Limit each IP to 30 AI requests per window
-  message: (req: Request) =>
-    rateLimitedBody(req, "Too many AI requests, please slow down."),
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: () => process.env.NODE_ENV === "test",
-});
+export function createAiChatLimiter(
+  options: {
+    max?: number;
+    windowMs?: number;
+    store?: Store;
+    skipInTest?: boolean;
+  } = {},
+) {
+  return rateLimit({
+    windowMs: options.windowMs ?? 60 * 1000,
+    max: options.max ?? 30,
+    message: (req: Request) =>
+      rateLimitedBody(req, "Too many AI requests, please slow down."),
+    standardHeaders: true,
+    legacyHeaders: false,
+    store: options.store ?? new RedisRateLimitStore("ratelimit:ai-chat"),
+    skip: () => options.skipInTest !== false && process.env.NODE_ENV === "test",
+  });
+}
+
+export const aiChatLimiter = createAiChatLimiter();
 
 // Tighter rate limiter for free-tier AI requests (app-owned key).
 // BYOK users spend their own money; free-tier spends ours — cap it harder.
