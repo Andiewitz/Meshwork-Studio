@@ -13,7 +13,7 @@ import { canvasSnapshotSyncSchema } from "@shared/canvas";
 
 const EXPORT_PADDING = 50;
 const EXPORT_BG = "#0A0A0A";
-const IMAGE_QUALITY = 2; // 2x resolution for retina
+const IMAGE_QUALITY = 2;
 
 // ─── JSON Schema ─────────────────────────────────────────────────────
 
@@ -113,7 +113,7 @@ function prepareExportViewport(rfInstance: ReactFlowInstance): ExportViewport {
     height,
     0.5,
     2,
-    EXPORT_PADDING,
+    `${EXPORT_PADDING}px`,
   );
   const element = getViewportElement();
   if (!element) throw new Error("Canvas viewport element not found");
@@ -145,9 +145,11 @@ export async function exportAsPng(
     style: view.style,
   });
 
-  // Convert data URL to blob for download
-  const res = await fetch(dataUrl);
-  const blob = await res.blob();
+  const [metadata, encoded] = dataUrl.split(",");
+  const mime = /data:([^;]+)/.exec(metadata)?.[1] || "image/png";
+  const binary = atob(encoded || "");
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const blob = new Blob([bytes], { type: mime });
   downloadBlob(blob, `${sanitizeFilename(title)}.png`);
 }
 
@@ -161,8 +163,8 @@ export async function exportAsSvg(
 
   const svgData = await toSvg(view.element, {
     backgroundColor: EXPORT_BG,
-    width: view.width * IMAGE_QUALITY,
-    height: view.height * IMAGE_QUALITY,
+    width: view.width,
+    height: view.height,
     style: view.style,
   });
 
