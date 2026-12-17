@@ -1,3 +1,5 @@
+> Archived historical audit. This file describes findings observed at revision `98d4fa6` and is retained as a dated handoff. It is not a current status report and does not certify that its milestones or security alerts have been resolved. Recheck each finding against the current branch and CI before relying on it.
+
 # Important fixes: test reliability and security handoff
 
 Audited revision: `98d4fa6` on `fix/contributor-friction`. This is a targeted source audit of configuration and representative authorization, persistence, browser, metrics, and recovery tests, not a review of every assertion. No tests were executed in this pass. The findings below distinguish observed code from the failures it could miss.
