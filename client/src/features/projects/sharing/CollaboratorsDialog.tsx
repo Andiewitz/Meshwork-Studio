@@ -1,3 +1,4 @@
+import { ViewLinkPanel } from "./ViewLinkPanel";
 import { CollaboratorAccessControls } from "./CollaboratorAccessControls";
 import { useState } from "react";
 import {
@@ -60,11 +61,13 @@ export function CollaboratorsDialog({
             Share project
           </DialogTitle>
           <DialogDescription className="text-sm ws-muted">
-            Give existing, verified accounts access to this project.
+            Share a view-only link or invite a verified account.
           </DialogDescription>
         </DialogHeader>
         {isOwner ? (
           <>
+            <ViewLinkPanel key={workspaceId} workspaceId={workspaceId} />
+            <h3 className="text-sm font-semibold">Invite by email</h3>
             <form
               className="mt-3 space-y-3"
               onSubmit={(event) => {

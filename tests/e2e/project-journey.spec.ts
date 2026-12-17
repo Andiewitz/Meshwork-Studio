@@ -426,3 +426,75 @@ test("@authenticated builds an order flow, edits a branch and saves the result",
   await expect(edges).toHaveCount(6);
   await expect(page.locator(".react-flow__node.selected")).toHaveCount(0);
 });
+
+test("@authenticated maps GitHub and rotates a revocable guest link", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  expect(process.env.NODE_ENV).toBe("test");
+  expect(authLog).toBeTruthy();
+  expect(["localhost", "127.0.0.1"]).toContain(new URL(baseURL).hostname);
+  await register(page, "maps-" + Date.now() + "@example.test");
+  if (!process.env.E2E_LIVE_GITHUB)
+    await page.route("**/api/v1/github/map", (route) =>
+      route.fulfill({
+        json: {
+          repo: "Andiewitz/Meshwork-Studio",
+          tree: "a".repeat(40),
+          files: 833,
+          partial: false,
+          modules: [
+            { path: "client/package.json", dependencies: ["React"] },
+            { path: "server/go.mod", dependencies: ["Redis"] },
+          ],
+        },
+      }),
+    );
+  await page.goto("/home");
+  await page.getByRole("link", { name: "See Your Project" }).first().click();
+  await page.getByRole("button", { name: "Essential only" }).click();
+  await page
+    .getByLabel("GitHub repository", { exact: true })
+    .fill("Andiewitz/Meshwork-Studio");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Map repository").click();
+  await expect(page.getByText("Repository evidence")).toBeVisible({
+    timeout: 22000,
+  });
+  const count = await page.locator(".react-flow__node").count();
+  expect(count).toBeGreaterThan(2);
+  await button("Create editable project").click();
+  await expect(page).toHaveURL(/\/workspace\//);
+  await expect(page.locator(".react-flow__node")).toHaveCount(count);
+  await page.reload();
+  await expect(page.locator(".react-flow__node")).toHaveCount(count);
+  await button("Share project").click();
+  await page.getByLabel("Link expires in").selectOption("1");
+  await button("Create link").click();
+  const url = page.getByLabel("View-only URL");
+  const first = await url.inputValue();
+  expect(new URL(first).hash.length).toBe(23);
+  const guest = await browser.newPage({ baseURL });
+  try {
+    await guest.goto(first);
+    await expect(guest.locator(".react-flow__node")).toHaveCount(count);
+    await expect(
+      guest.getByRole("button", { name: "Share project" }),
+    ).toHaveCount(0);
+    await button("Replace link").click();
+    await expect(url).not.toHaveValue(first);
+    const second = await url.inputValue();
+    await guest.reload();
+    await expect(guest.getByText(/expired or been revoked/)).toBeVisible();
+    await guest.goto(second);
+    await expect(guest.locator(".react-flow__node")).toHaveCount(count);
+    await button("Revoke").click();
+    await expect(page.getByText("Link revoked.")).toBeVisible();
+    await guest.reload();
+    await expect(guest.getByText(/expired or been revoked/)).toBeVisible();
+  } finally {
+    await guest.close();
+  }
+});

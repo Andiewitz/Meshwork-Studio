@@ -22,6 +22,7 @@ import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { SketchDefs } from "@/lib/sketch/SketchDefs";
 
 // Route-level code splitting via React.lazy
+const SharedDiagram = React.lazy(() => import("@/pages/SharedDiagram"));
 const lazyMap = {
   NotFound: React.lazy(() => import("@/pages/not-found")),
   Home: React.lazy(() => import("@/pages/Home")),
@@ -188,6 +189,7 @@ function Router() {
   return (
     <Switch>
       {/* Public Pages */}
+      <Route path="/s" component={SharedDiagram} />
       <Route path="/">{renderGuestRoute(<Landing />)}</Route>
       <Route path="/login">{renderGuestRoute(<AuthPage />)}</Route>
       <Route path="/register">{renderGuestRoute(<AuthPage />)}</Route>
