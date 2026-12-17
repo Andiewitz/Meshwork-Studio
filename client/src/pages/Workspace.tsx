@@ -827,7 +827,7 @@ function WorkspaceView() {
       x: window.innerWidth / 2,
       y: window.innerHeight / 2,
     });
-    const count = kind === "architecture" ? 3 : 4;
+    const count = kind === "architecture" ? 3 : kind === "workflow" ? 5 : 4;
     const graph = createDiagramStarter(
       kind,
       { x: center.x - ((count - 1) * 250 + 168) / 2, y: center.y - 45 },
@@ -1079,11 +1079,7 @@ function WorkspaceView() {
     () =>
       edges.map((edge) => ({
         ...edge,
-        // D-EDGE1: every saved curve type renders through the Sketch edge;
-        // endpoints, labels and connectionKind data are unchanged.
-        type: "sketch",
-        // `animated` (simulation) has no Sketch equivalent; the data stays,
-        // only the marching-ants rendering goes away.
+        type: edge.type || "sketch",
         animated: false,
       })),
     [edges],

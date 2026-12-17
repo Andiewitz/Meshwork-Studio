@@ -89,6 +89,7 @@ const starterNodes: Record<
     { type: "workflow-task", label: "Review" },
     { type: "workflow-decision", label: "Decision" },
     { type: "workflow-output", label: "Outcome" },
+    { type: "workflow-output", label: "Alternative outcome" },
   ],
   data: [
     { type: "data-source", label: "Data source" },
@@ -105,14 +106,21 @@ export function createDiagramStarter(
   nextId: () => string,
   dark: boolean,
 ): { nodes: Node[]; edges: Edge[] } {
-  const nodes = starterNodes[kind].map((item, index): Node => {
+  const source =
+    kind === "workflow"
+      ? starterNodes.workflow.slice(0, 4)
+      : starterNodes[kind];
+  const nodes = source.map((item, index): Node => {
     const size = getNodeSize(item.type);
     const definition = NODE_DEFINITIONS.find((entry) => entry.id === item.type);
     if (!definition) throw new Error(`Unknown starter node type: ${item.type}`);
     return {
       id: nextId(),
       type: item.type,
-      position: { x: origin.x + index * 250, y: origin.y },
+      position: {
+        x: origin.x + (kind === "workflow" ? Math.min(index, 3) : index) * 250,
+        y: origin.y + (kind === "workflow" && index === 3 ? -90 : 0),
+      },
       width: size.w,
       height: size.h,
       data: {
@@ -148,6 +156,29 @@ export function createDiagramStarter(
       delete data.connectionKind;
       return { ...edge, data };
     });
+  }
+  if (kind === "workflow") {
+    const decision = nodes[2];
+    const outcome = nodes[3];
+    outcome.data.label = "Approved";
+    const alternative: Node = {
+      ...outcome,
+      id: nextId(),
+      position: { x: outcome.position.x, y: outcome.position.y + 180 },
+      data: { ...outcome.data, label: "Revise" },
+    };
+    nodes.push(alternative);
+    const previous = edges.pop();
+    if (!previous) throw new Error("Could not build workflow starter.");
+    const connect = (target: Node, label: string): Edge => ({
+      ...previous,
+      id: nextId(),
+      source: decision.id,
+      target: target.id,
+      label,
+      data: { ...previous.data, label },
+    });
+    edges.push(connect(outcome, "Yes"), connect(alternative, "No"));
   }
   return { nodes, edges };
 }
