@@ -167,6 +167,20 @@ describe("workspace outbox PostgreSQL ownership", () => {
         )
       ).rows[0].permission,
     ).toBe("view");
+    await expect(
+      pool.query(
+        "UPDATE workspace_collaborators SET permission='admin' WHERE workspace_id=$1 AND user_id='editor-a'",
+        [projectA.id],
+      ),
+    ).rejects.toThrow();
+    expect(
+      (
+        await pool.query(
+          "SELECT permission FROM workspace_collaborators WHERE workspace_id=$1 AND user_id='editor-a'",
+          [projectA.id],
+        )
+      ).rows[0].permission,
+    ).toBe("view");
   });
 
   it("prevents nonempty folder deletion and opposing moves", async () => {
