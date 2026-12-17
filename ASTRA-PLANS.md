@@ -4,19 +4,19 @@
 the code, and make a defensible change. A useful portfolio demo should show
 all three using one project.
 
-## 1. Presentation Mode · first up
+## 1. Presentation Mode · first release
 
-Start with the **Order processing** example. A presenter should be able to
-select Storefront, follow `POST /orders` to Orders API, and explain why the
+Try the [Order processing walkthrough](docs/getting-started/USING-MESHWORK.md#present-a-request).
+Select Storefront, follow `POST /orders` to Orders API, and explain why the
 Postgres write and the `OrderPlaced` event take different paths.
 
-- [ ] Start from a component or a diagram overview. Frame the relevant
+- [x] Start from a component or a diagram overview. Frame the relevant
       components automatically and highlight the active arrow.
-- [ ] Show the component roles and connection labels the author wrote. Let
+- [x] Show the component roles and connection labels the author wrote. Let
       the presenter choose a branch, step back, replay and return to the map.
-- [ ] Keep the walkthrough read-only. Exit with the original viewport,
+- [x] Keep the walkthrough read-only. Exit with the original viewport,
       selection, undo history and diagram intact.
-- [ ] Support keyboard navigation, reduced motion, small screens and both themes.
+- [x] Support keyboard navigation, reduced motion, small screens and both themes.
 - [ ] Later, save named routes with speaker notes and let guest viewers replay
       a route without exposing the notes.
 

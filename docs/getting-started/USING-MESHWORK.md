@@ -87,6 +87,26 @@ around a group and press **Ctrl/⌘ D** to duplicate it with its internal
 connections. The copies become the selection. Right-click the selection to
 align components or space three or more evenly. Press **?** for shortcuts.
 
+## Present a request
+
+1. In **Order processing**, select **Storefront** and choose **Present diagram**
+   in the toolbar. On a phone, open **Project menu → Presentation mode**.
+   With no selection, click a starting component on the map or choose it from
+   the list and press **Start**.
+2. Press **→** twice or choose **Autoplay**. At **Orders API**, the walkthrough
+   pauses so you can explain the two outgoing arrows.
+3. Press **1** to show the Postgres write. Press **←** to return to Orders API,
+   then **2** to follow the event to the queue. Choose **Next** to reach
+   **Fulfillment**. The two paths describe different parts of the same order.
+4. Press **O** to toggle the overview, **Home** to restart or **Esc** to leave.
+   If the browser leaves fullscreen first, press **Esc** again.
+
+Playback follows outgoing arrows and stops at forks, repeated components and
+the end of a path. Use the buttons to continue manually. The walkthrough
+shows a read-only snapshot of the current canvas. Reopen it to see edits
+made during your talk. Update component descriptions and arrow labels in
+the editor to change what your audience sees.
+
 ## Make an edit and check the save
 
 Choose **Add component** in the canvas toolbar to search the component catalog.
