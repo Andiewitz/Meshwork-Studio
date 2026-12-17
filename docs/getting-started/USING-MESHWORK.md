@@ -87,6 +87,31 @@ around a group and press **Ctrl/⌘ D** to duplicate it with its internal
 connections. The copies become the selection. Right-click the selection to
 align components or space three or more evenly. Press **?** for shortcuts.
 
+## Fold a selection
+
+1. In **Order processing**, select **Gateway**. Hold **Ctrl** on Windows or
+   Linux, or **⌘** on Mac, and click **Orders API** and **Postgres**.
+2. Choose **Fold** in the selection toolbar or press **Ctrl/⌘ G**. Name the
+   stack **Checkout** and press **Enter**. The HTTPS and OrderPlaced arrows
+   stay visible. One **Undo** brings back the three components.
+3. Drag **Checkout** to move the three components together. Click it to open
+   them in place. If a component would overlap another item, check the preview.
+   **Cancel** leaves the stack closed so you can move it. **Open anyway**
+   keeps the positions you drew.
+4. Click the stack name above the open group to fold it again. The pencil
+   renames it. **Ungroup** removes the frame and keeps the components and
+   connections. Open the stack before connecting a new arrow to a member.
+
+A stack holds at least two ungrouped components on the same canvas. Containers,
+their children and nested stacks are excluded. Search can still find a component
+inside a closed stack.
+
+Editors save the open or closed state with the drawing. Viewers and presenters
+can explore stacks locally. In a presentation, follow HTTPS to **Checkout** and
+click the arrow on the stack. The walkthrough continues from **Gateway**.
+Folding is visual. Guest links show the individual top-level components, so
+keep sensitive information off the shared canvas.
+
 ## Present a request
 
 1. In **Order processing**, select **Storefront** and choose **Present diagram**

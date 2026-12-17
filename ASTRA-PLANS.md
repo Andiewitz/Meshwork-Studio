@@ -32,20 +32,21 @@ Postgres write and the `OrderPlaced` event take different paths.
 **Acceptance test** — Present a fork, revisit the other branch and traverse
 a cycle without getting stuck. Exit and undo the last real edit.
 
-## 2. Fold a selection · next
+## 2. Fold a selection · first release
 
-- [ ] Select Gateway, Orders API and Postgres. Choose **Fold** and name the
+- [x] Select Gateway, Orders API and Postgres. Choose **Fold** and name the
       stack **Checkout**. Leave Storefront and the rest of the drawing in place.
-- [ ] Keep the incoming HTTPS arrow and outgoing OrderPlaced arrow visible.
+- [x] Keep the incoming HTTPS arrow and outgoing OrderPlaced arrow visible.
       Each remembers its real endpoint. Keep parallel arrows distinct.
-- [ ] Click the stack to open it inline. Restore the exact positions and bends
+- [x] Click the stack to open it inline. Restore the exact positions and bends
       the author drew. If space is tight, preview the extra room needed.
-- [ ] Offer the same action from the keyboard. Undo creating the fold in one
+- [x] Offer the same action from the keyboard. Undo creating the fold in one
       step. Opening it during a presentation only changes the presenter’s view.
 
-**First test** — Fold Checkout, drag the stack, save, reload and open it.
-The original layout should move as a unit. The event should still come from
-Orders API. Start with one level of grouping on the current canvas.
+**Acceptance test** — [Fold Checkout](docs/getting-started/USING-MESHWORK.md#fold-a-selection),
+drag the stack, save, reload and open it. The original layout should move as
+a unit. The event should still come from Orders API. The first release
+supports one level of grouping on the current canvas.
 
 ## 3. Save views of one drawing
 
