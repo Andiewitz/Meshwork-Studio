@@ -35,3 +35,18 @@ export const refinement = z.object({
 });
 
 export type Refinement = z.infer<typeof refinement>;
+
+/** Older projects may have free-form descriptions, so validate before linking. */
+export function repositorySource(description?: string | null) {
+  const [prefix, name, tree, ...rest] = description?.split(" · ") ?? [];
+  if (
+    prefix !== "GitHub" ||
+    !name ||
+    !tree ||
+    rest.length ||
+    !/^[a-f0-9]{40}$/.test(tree)
+  )
+    return null;
+  const repo = repositorySlug(name);
+  return repo === name ? { repo, tree } : null;
+}

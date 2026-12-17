@@ -72,3 +72,11 @@ it("reads pinned manifests only and withholds credentials from the model", async
   expect(JSON.stringify(req)).not.toMatch(/credential|\.env|go-redis/);
   expect(repositoryRequest([])).toBeNull();
 });
+it("stops a private GitHub read before fetching paths without user credentials", async () => {
+  const mock = vi.fn().mockResolvedValue(Response.json({ private: true }));
+  vi.stubGlobal("fetch", mock);
+  await expect(inspectRepository("user/private")).rejects.toMatchObject({
+    status: 404,
+  });
+  expect(mock).toHaveBeenCalledOnce();
+});

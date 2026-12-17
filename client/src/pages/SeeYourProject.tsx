@@ -11,6 +11,7 @@ import {
 import { secureFetch } from "@/lib/secure-fetch";
 import {
   repositorySlug,
+  repositorySource,
   type RepositoryMap,
   type Refinement,
 } from "@shared/repository-map";
@@ -31,7 +32,13 @@ export default function SeeYourProject() {
   const { user } = useAuth();
   const projects = useWorkspaces();
   const create = useCreateWorkspace();
-  const [repo, setRepo] = useState("");
+  const [repo, setRepo] = useState(
+    () =>
+      repositorySlug(
+        new URLSearchParams(window.location.search).get("repo") ?? "",
+      ) ?? "",
+  );
+  const [focus, setFocus] = useState(-1);
   const [map, setMap] = useState<RepositoryMap>();
   const [review, setReview] = useState<Refinement>();
   const [personal, setPersonal] = useState(false);
@@ -43,12 +50,21 @@ export default function SeeYourProject() {
     () => map && repositoryGraph(map, useReview ? review : undefined),
     [map, useReview, review],
   );
-  const previous = new Set(
-    projects.data
-      ?.filter((w) => w.description?.startsWith("GitHub · "))
-      .map((w) => w.description?.split(" · ")[1])
-      .filter((s): s is string => !!s && !!repositorySlug(s)),
-  );
+  const connected = (projects.data ?? []).flatMap((w) => {
+    const source = repositorySource(w.description);
+    return source ? [{ ...source, id: w.id, title: w.title }] : [];
+  });
+  const previous = new Set(connected.map((item) => item.repo));
+  const preview = useMemo(() => {
+    if (!map || !graph || focus < 0) return graph;
+    const component = review?.components.find((c) => c.index === focus);
+    return repositoryGraph(
+      { ...map, modules: [map.modules[focus]] },
+      useReview && review && component
+        ? { ...review, components: [{ ...component, index: 0 }] }
+        : undefined,
+    );
+  }, [map, graph, review, useReview, focus]);
   async function run(message: string, task: () => Promise<void>) {
     setError("");
     setStatus(message);
@@ -70,6 +86,7 @@ export default function SeeYourProject() {
       if (!slug) throw Error("Use owner/repository or a GitHub HTTPS URL.");
       setRepo(slug);
       setMap(undefined);
+      setFocus(-1);
       setReview(undefined);
       setUseReview(false);
       setPending("");
@@ -193,9 +210,11 @@ export default function SeeYourProject() {
       {error && (
         <p role="alert" className="paper mt-4 rounded-xl p-4 text-sm">
           {error}{" "}
-          <Link className="underline" href="/settings">
-            Settings
-          </Link>
+          {/key|provider|configured/i.test(error) && (
+            <Link className="underline" href="/settings">
+              Settings
+            </Link>
+          )}
           {pending && (
             <Link className="ml-3 underline" href={"/workspace/" + pending}>
               Open created project
@@ -229,7 +248,50 @@ export default function SeeYourProject() {
           </p>
         </div>
       )}
-      {map && graph && (
+      {connected.some(
+        (item) => !map || item.repo.toLowerCase() === map.repo.toLowerCase(),
+      ) && (
+        <section className="mt-5 space-y-2">
+          <h2 className="text-sm font-semibold">Connected projects</h2>
+          {connected
+            .filter(
+              (item) =>
+                !map || item.repo.toLowerCase() === map.repo.toLowerCase(),
+            )
+            .map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-wrap items-center gap-2 text-sm"
+              >
+                <Link
+                  href={"/workspace/" + item.id}
+                  className="font-semibold underline"
+                >
+                  {item.title}
+                </Link>
+                <span className="break-all text-xs dashboard-secondary">
+                  {item.repo} · {item.tree.slice(0, 8)}
+                </span>
+                {map ? (
+                  <strong className="text-xs">
+                    {map.tree === item.tree
+                      ? "Up to date"
+                      : "New revision available"}
+                  </strong>
+                ) : (
+                  <button
+                    className="ml-auto underline"
+                    disabled={!!status}
+                    onClick={() => setRepo(item.repo)}
+                  >
+                    Select repository
+                  </button>
+                )}
+              </div>
+            ))}
+        </section>
+      )}
+      {map && graph && preview && (
         <section className="mt-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
@@ -261,8 +323,37 @@ export default function SeeYourProject() {
               unavailable, or the ten-module limit was reached.
             </p>
           )}
-          <div className="paper mt-4 h-[380px] overflow-hidden rounded-2xl">
-            <DiagramReader key={map.tree + String(useReview)} {...graph} />
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+            <label htmlFor="focus-module" className="font-semibold">
+              Preview
+            </label>
+            <select
+              id="focus-module"
+              className="field h-9 max-w-full px-2"
+              value={focus}
+              onChange={(e) => setFocus(Number(e.target.value))}
+            >
+              <option value={-1}>All components</option>
+              {map.modules.map((m, i) => (
+                <option key={m.path} value={i}>
+                  {m.path}
+                </option>
+              ))}
+            </select>
+            <span className="dashboard-secondary">
+              {focus < 0
+                ? graph.nodes.length +
+                  " components · " +
+                  graph.edges.length +
+                  " connections"
+                : "The project will include the full map."}
+            </span>
+          </div>
+          <div className="paper mt-3 h-[clamp(360px,53vh,600px)] overflow-hidden rounded-2xl">
+            <DiagramReader
+              key={map.tree + String(useReview) + focus}
+              {...preview}
+            />
           </div>
           <div className="mt-4 grid items-start gap-5 lg:grid-cols-2">
             <section className="paper rounded-xl p-5">

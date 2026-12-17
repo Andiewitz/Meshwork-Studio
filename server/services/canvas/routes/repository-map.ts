@@ -63,7 +63,7 @@ export async function inspectRepository(
   const signal = AbortSignal.timeout(15000);
   async function read(path: string, limit: number) {
     const response = await fetch(
-      "https://api.github.com/repos/" + repo + "/git/" + path,
+      "https://api.github.com/repos/" + repo + path,
       {
         signal,
         redirect: "error",
@@ -91,8 +91,15 @@ export async function inspectRepository(
     }
     return JSON.parse(Buffer.concat(chunks).toString()) as unknown;
   }
+  // Don't accidentally use ambient GitHub credentials for a private project.
+  if (!token) {
+    const metadata = z
+      .object({ private: z.boolean() })
+      .parse(await read("", 128000));
+    if (metadata.private) throw new GitHubError(404);
+  }
   const data = treeSchema.parse(
-    await read("trees/HEAD?recursive=1", 12 * 1024 * 1024),
+    await read("/git/trees/HEAD?recursive=1", 12 * 1024 * 1024),
   );
   const files = data.tree.filter((f) => f.type === "blob");
   const candidates = files
@@ -110,7 +117,7 @@ export async function inspectRepository(
             try {
               const blob = z
                 .object({ encoding: z.literal("base64"), content: z.string() })
-                .parse(await read("blobs/" + file.sha, 160000));
+                .parse(await read("/git/blobs/" + file.sha, 160000));
               return {
                 path,
                 dependencies: detectLibraries(

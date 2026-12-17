@@ -465,11 +465,18 @@ test("@authenticated maps GitHub and rotates a revocable guest link", async ({
   });
   const count = await page.locator(".react-flow__node").count();
   expect(count).toBeGreaterThan(2);
+  await page.getByLabel("Preview", { exact: true }).selectOption("1");
+  await expect(
+    page.getByText("The project will include the full map."),
+  ).toBeVisible();
   await button("Create editable project").click();
   await expect(page).toHaveURL(/\/workspace\//);
   await expect(page.locator(".react-flow__node")).toHaveCount(count);
   await page.reload();
   await expect(page.locator(".react-flow__node")).toHaveCount(count);
+  await button("Project menu").click();
+  await expect(page.getByText("Check GitHub for updates")).toBeVisible();
+  await page.keyboard.press("Escape");
   await button("Share project").click();
   await page.getByLabel("Link expires in").selectOption("1");
   await button("Create link").click();

@@ -57,7 +57,7 @@ function Card({ data }: NodeProps) {
       />
       <div className="min-w-0 leading-tight">
         <div
-          className="truncate text-base font-semibold"
+          className="line-clamp-2 break-words text-sm font-semibold"
           title={String(data.label)}
         >
           {String(data.label)}
@@ -132,6 +132,7 @@ export function DiagramReader({
       elementsSelectable={false}
       deleteKeyCode={null}
       zoomOnScroll={false}
+      preventScrolling={false}
     >
       <Background color="var(--ink-off)" gap={24} size={0.65} />
       <Controls showInteractive={false} />

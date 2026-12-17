@@ -1,3 +1,4 @@
+import { repositorySource } from "@shared/repository-map";
 import { SHORTCUTS } from "@/features/canvas/shortcuts/shortcuts";
 import {
   Dialog,
@@ -67,9 +68,14 @@ export interface WorkspaceHeaderProps {
   onReviewConnections: () => void;
   onArrangeNodes: () => void;
   arrangeDisabled: boolean;
-  /** Only the title and owner check use workspace metadata here. */
   workspace:
-    { title?: string | null; userId?: string | null } | null | undefined;
+    | {
+        title?: string | null;
+        userId?: string | null;
+        description?: string | null;
+      }
+    | null
+    | undefined;
   workspaceId: string;
   user:
     | {
@@ -158,6 +164,7 @@ export function WorkspaceHeader({
   bgVariant,
   setBgVariant,
 }: WorkspaceHeaderProps) {
+  const source = repositorySource(workspace?.description);
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [sharingOpen, setSharingOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
@@ -225,6 +232,32 @@ export function WorkspaceHeader({
                 </button>
               </Link>
 
+              {source && (
+                <div className="mx-2 my-2 border-y ws-border py-2 text-xs">
+                  <a
+                    className="block break-all underline"
+                    href={"https://github.com/" + source.repo}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {source.repo}
+                  </a>
+                  <span className="ws-muted">
+                    Tree {source.tree.slice(0, 8)}
+                  </span>
+                  {canEdit && (
+                    <Link
+                      className="mt-1 block font-semibold"
+                      href={
+                        "/see-your-project?repo=" +
+                        encodeURIComponent(source.repo)
+                      }
+                    >
+                      Check GitHub for updates
+                    </Link>
+                  )}
+                </div>
+              )}
               {canEdit && (
                 <>
                   <button
