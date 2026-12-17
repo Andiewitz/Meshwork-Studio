@@ -406,6 +406,44 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     expect(deleteRequests).toBe(1);
     await page.goto(projectURL);
     await expect(page.locator(".react-flow__node")).toHaveCount(2);
+
+    // The other account saved an edit while the owner was connected. If the
+    // browser cached that remote update as a draft, use the two saved notes.
+    const review = page.getByRole("button", { name: "Review", exact: true });
+    if (await review.isVisible()) {
+      await review.click();
+      await page.getByRole("button", { name: "Load saved version" }).click();
+      await page.getByRole("button", { name: "Discard and reload" }).click();
+      await expect(review).toHaveCount(0);
+    }
+    // A viewer can inspect a folded drawing without changing the owner's view.
+    await expect(
+      page.getByRole("button", { name: "Add sticky note" }),
+    ).toBeEnabled();
+    await page.getByRole("button", { name: "Select tool" }).click();
+    await page.keyboard.press("Control+a");
+    const foldSelection = page.getByRole("button", { name: "Fold selection" });
+    await expect(foldSelection).toBeVisible();
+    await foldSelection.click();
+    await page.getByLabel("Stack name").fill("Notes");
+    await page.getByRole("button", { name: "Fold", exact: true }).click();
+    await page.keyboard.press("Control+s");
+    await expect(
+      page.getByRole("status", { name: "All changes saved" }),
+    ).toBeVisible({ timeout: 15000 });
+    await editor.reload();
+    const openNotes = editor.getByRole("button", { name: "Open Notes stack" });
+    await expect(openNotes).toBeVisible();
+    await openNotes.click();
+    await expect(editor.locator(".react-flow__node")).toHaveCount(2);
+    await expect(
+      editor.getByRole("button", { name: "Ungroup Notes" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Open Notes stack" }),
+    ).toBeVisible();
+    await editor.reload();
+    await expect(openNotes).toBeVisible();
   } finally {
     await editorContext.close();
   }

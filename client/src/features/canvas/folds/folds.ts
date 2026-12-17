@@ -56,14 +56,16 @@ export function copyFoldIds(nodes: Node[], nextId: () => string) {
 export function canFold(nodes: Node[], selection: Node[]) {
   const parents = new Set(nodes.map((n) => n.parentId));
   return (
-    selection.length >= 2 &&
-    selection.every(
-      (n) =>
-        !n.parentId &&
-        !parents.has(n.id) &&
-        !n.hidden &&
-        !CONTAINER_TYPES.has(n.type ?? ""),
-    )
+    selection.length >= 2 && selection.every((n) => eligibleMember(n, parents))
+  );
+}
+
+function eligibleMember(node: Node, parents: ReadonlySet<string | undefined>) {
+  return (
+    !node.parentId &&
+    !parents.has(node.id) &&
+    !node.hidden &&
+    !CONTAINER_TYPES.has(node.type ?? "")
   );
 }
 
@@ -113,13 +115,14 @@ export function foldScene(
     if (
       ids.has(id) ||
       members.length < 2 ||
-      members.some(
-        (n) =>
-          n.hidden ||
-          n.parentId ||
-          parents.has(n.id) ||
-          CONTAINER_TYPES.has(n.type ?? ""),
-      )
+      members.some((n) => {
+        const value = readFold(n);
+        return (
+          !eligibleMember(n, parents) ||
+          value?.label !== fold.label ||
+          value.closed !== fold.closed
+        );
+      })
     )
       continue;
     const bounds = boundsOf(members);
@@ -152,7 +155,7 @@ export function foldScene(
       connectable: false,
       focusable: false,
       deletable: false,
-      ariaLabel: fold.label + ", " + members.length + " components",
+      ariaLabel: `${fold.label}, ${members.length} components`,
       data: {
         label: fold.label,
         count: members.length,
@@ -215,7 +218,7 @@ export function foldScene(
     if (!card) continue;
     const handles = (card.data.ports ??= []) as string[];
     slot.forEach(({ edge, end }, index) => {
-      const handle = side + "-" + index + "-" + slot.length;
+      const handle = `${side}-${index}-${slot.length}`;
       handles.push(handle);
       if (end === "source") edge.sourceHandle = handle;
       else edge.targetHandle = handle;

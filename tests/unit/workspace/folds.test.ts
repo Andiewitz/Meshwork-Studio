@@ -107,6 +107,8 @@ describe("folded drawing", () => {
     for (const bad of [
       child,
       withFold(nodes[1]),
+      withFold(nodes[1], { ...fold, closed: false }),
+      withFold(nodes[1], { ...fold, label: "another stack" }),
       { ...nodes[1], data: { fold: { id: {} } } },
     ]) {
       expect(foldScene([nodes[0], bad, nodes[2]], []).stacks.size).toBe(0);

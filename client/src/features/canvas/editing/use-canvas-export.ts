@@ -136,6 +136,11 @@ export function useCanvasExport({
           const ids = new Map(
             importedNodes.map((node) => [node.id, crypto.randomUUID()]),
           );
+          function importedId(original: string) {
+            const id = ids.get(original);
+            if (!id) throw new Error("Missing component in imported drawing");
+            return id;
+          }
           const maxRight = nodes.length
             ? Math.max(
                 ...nodes.map((node) => node.position.x + (node.width ?? 168)),
@@ -148,7 +153,7 @@ export function useCanvasExport({
           nextNodes = copyFoldIds(importedNodes, () => crypto.randomUUID()).map(
             (node) => ({
               ...node,
-              id: ids.get(node.id)!,
+              id: importedId(node.id),
               parentId: node.parentId ? ids.get(node.parentId) : undefined,
               position: { ...node.position, x: node.position.x + offset },
             }),
@@ -156,8 +161,8 @@ export function useCanvasExport({
           nextEdges = importedEdges.map((edge) => ({
             ...edge,
             id: crypto.randomUUID(),
-            source: ids.get(edge.source)!,
-            target: ids.get(edge.target)!,
+            source: importedId(edge.source),
+            target: importedId(edge.target),
           }));
           // Validate the combined graph before changing visible state.
           const { canvasSnapshotSyncSchema } = await import("@shared/canvas");

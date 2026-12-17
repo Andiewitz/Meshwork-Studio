@@ -2227,13 +2227,18 @@ function WorkspaceView() {
         edges={edges}
         onSelectEdge={(edge) => {
           selectEdge(edge);
-          const endpoints = nodes
-            .filter(
-              (node) => node.id === edge.source || node.id === edge.target,
-            )
-            .map((node) => ({ id: node.id }));
-          if (endpoints.length)
-            void fitView({ nodes: endpoints, duration: 300, padding: 0.4 });
+          const endpoints = [edge.source, edge.target];
+          for (const id of endpoints) {
+            const stack = scene.hiddenBy.get(id);
+            if (stack) previewFold(stack.id, false);
+          }
+          requestAnimationFrame(() => {
+            void fitView({
+              nodes: endpoints.map((id) => ({ id })),
+              duration: 300,
+              padding: 0.4,
+            });
+          });
         }}
       />
       <DeleteProjectDialog deletion={deletion} />

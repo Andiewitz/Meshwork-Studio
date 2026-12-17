@@ -6,6 +6,7 @@ import {
   Position,
   ViewportPortal,
   useUpdateNodeInternals,
+  useStore,
   type NodeProps,
   type Node,
 } from "@xyflow/react";
@@ -21,13 +22,16 @@ import { getNodeDimensions } from "../nodes/node-geometry";
 import { foldNameLimit, stackId, type FoldScene, type Stack } from "./folds";
 import "./folds.css";
 
-const FoldToggle = createContext<(id: string) => void>(() => {});
+const FoldToggle = createContext<((id: string) => void) | null>(null);
 
 function FoldNode({ id, data }: NodeProps) {
   const toggle = useContext(FoldToggle);
   const label = String(data.label);
   const update = useUpdateNodeInternals();
-  const signature = Array.isArray(data.ports) ? data.ports.join("|") : "";
+  const ports = Array.isArray(data.ports)
+    ? data.ports.filter((port): port is string => typeof port === "string")
+    : [];
+  const signature = ports.join("|");
   useEffect(() => {
     update(id);
   }, [signature, update, id]);
@@ -47,31 +51,29 @@ function FoldNode({ id, data }: NodeProps) {
         title="Open stack"
         onClick={(e) => {
           e.stopPropagation();
-          toggle(id);
+          toggle?.(id);
         }}
       >
         <ChevronDown size={18} />
       </button>
-      {signature &&
-        signature.split("|").map((port) => {
-          const [side, index, total] = port.split("-");
-          const offset =
-            (100 * (Number(index) + 1)) / (Number(total) + 1) + "%";
-          return (
-            <Handle
-              key={port}
-              id={port}
-              position={side as Position}
-              type="source"
-              isConnectable={false}
-              style={
-                side === "left" || side === "right"
-                  ? { top: offset }
-                  : { left: offset }
-              }
-            />
-          );
-        })}
+      {ports.map((port) => {
+        const [side, index, total] = port.split("-");
+        const offset = `${(100 * (Number(index) + 1)) / (Number(total) + 1)}%`;
+        return (
+          <Handle
+            key={port}
+            id={port}
+            position={side as Position}
+            type="source"
+            isConnectable={false}
+            style={
+              side === "left" || side === "right"
+                ? { top: offset }
+                : { left: offset }
+            }
+          />
+        );
+      })}
     </div>
   );
 }
@@ -98,6 +100,10 @@ export function FoldFrames({
   release?: (stack: Stack) => void;
 }) {
   const toggle = useContext(FoldToggle);
+  // Keep the controls usable when a large drawing is fitted on a phone.
+  const scale = useStore((state) =>
+    scene.stacks.size ? Math.max(1, 1 / state.transform[2]) : 1,
+  );
   if (!scene.stacks.size) return null;
   return (
     <ViewportPortal>
@@ -118,6 +124,7 @@ export function FoldFrames({
             >
               <div
                 className="fold-caption nodrag nopan"
+                style={{ transform: `scale(${scale})` }}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -125,7 +132,7 @@ export function FoldFrames({
                   type="button"
                   title="Fold back"
                   aria-label={"Fold " + s.label + " back"}
-                  onClick={() => toggle(stackId(s.id))}
+                  onClick={() => toggle?.(stackId(s.id))}
                 >
                   <Layers size={15} />
                   <span>{s.label}</span>
@@ -197,20 +204,12 @@ export function FoldDialog({
     >
       <DialogContent className="w-[calc(100%-2rem)] max-w-sm">
         <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>
+        <DialogDescription className="break-words">
           {prompt.kind === "create"
-            ? "Keep " +
-              prompt.ids.length +
-              " components together. You can open the stack in place."
+            ? `Keep ${prompt.ids.length} components together. You can open the stack in place.`
             : prompt.kind === "rename"
               ? "Give this stack a new name."
-              : "Opening " +
-                name +
-                " here will overlap " +
-                prompt.obstacles.length +
-                " other item" +
-                (prompt.obstacles.length === 1 ? "" : "s") +
-                ". Move the stack first or open it here."}
+              : `Opening ${name} here will overlap ${prompt.obstacles.length} other ${prompt.obstacles.length === 1 ? "item" : "items"}. Move the stack first or open it here.`}
         </DialogDescription>
         <form
           onSubmit={(e) => {
