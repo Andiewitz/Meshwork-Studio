@@ -233,7 +233,6 @@ export function exportAsSemanticJson(
         ? { description: String(node.data.description) }
         : {}),
       ...(node.parentId ? { parentId: node.parentId } : {}),
-      position: node.position,
     })),
     connections: edges.map((edge) => ({
       id: edge.id,
