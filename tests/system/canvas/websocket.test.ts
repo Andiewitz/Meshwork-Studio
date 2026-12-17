@@ -173,6 +173,66 @@ describe("canvas + websocket e2e", () => {
     server?.close();
   });
 
+  it("imports canvas data into DynamoDB and enforces revision and viewer access", async () => {
+    const aliceAssertion = signAssertion("alice", "import-owner");
+    const bobAssertion = signAssertion("bob", "import-viewer");
+    const endpoint = `${baseUrl}/api/v1/workspaces/ws-import/import-canvas`;
+    const headers = (assertion: string) => ({
+      "Content-Type": "application/json",
+      Origin: origin,
+      Cookie: `meshwork_assertion=${assertion}; meshwork_csrf=tok123`,
+      "X-CSRF-Token": "tok123",
+    });
+    const nodes = [
+      {
+        id: "import-a",
+        type: "service",
+        position: { x: 1, y: 2 },
+        data: { label: "Imported A" },
+      },
+      {
+        id: "import-b",
+        type: "database",
+        position: { x: 3, y: 4 },
+        data: { label: "Imported B" },
+      },
+    ];
+    const edges = [
+      { id: "import-edge", source: "import-a", target: "import-b" },
+    ];
+    const imported = await fetch(endpoint, {
+      method: "POST",
+      headers: headers(aliceAssertion),
+      body: JSON.stringify({ nodes, edges, baseRevision: 0 }),
+    });
+    expect(imported.status, await imported.text()).toBe(200);
+    const saved = await fetch(`${baseUrl}/api/v1/workspaces/ws-import/canvas`, {
+      headers: { Cookie: `meshwork_assertion=${aliceAssertion}` },
+    });
+    expect(saved.status).toBe(200);
+    const graph = (await saved.json()) as {
+      nodes: unknown[];
+      edges: unknown[];
+      revision: number;
+    };
+    expect(graph.nodes).toEqual(nodes);
+    expect(graph.edges).toEqual(edges);
+    expect(graph.revision).toBe(1);
+
+    const stale = await fetch(endpoint, {
+      method: "POST",
+      headers: headers(aliceAssertion),
+      body: JSON.stringify({ nodes, edges, baseRevision: 0 }),
+    });
+    expect(stale.status).toBe(409);
+    const viewer = await fetch(endpoint, {
+      method: "POST",
+      headers: headers(bobAssertion),
+      body: JSON.stringify({ nodes, edges, baseRevision: 1 }),
+    });
+    expect(viewer.status).toBe(403);
+  });
+
   it("sync_via_rest_persists_reads_back_and_broadcasts_over_ws", async () => {
     const aliceAssertion = signAssertion("alice", "sid-alice");
     const bobAssertion = signAssertion("bob", "sid-bob");
