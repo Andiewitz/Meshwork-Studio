@@ -64,7 +64,7 @@ it("separates web search from canvas instructions and reports missing evidence",
   const result = await searchArchitecture("Compare queues", "default");
   expect(result.message.content).toContain("unverified");
   const body = JSON.parse(
-    String(vi.mocked(secureFetch).mock.calls[0][1]?.body),
+    vi.mocked(secureFetch).mock.calls[0][1]?.body as string,
   );
   expect(body.messages).toEqual([{ role: "user", content: "Compare queues" }]);
   expect(body.tools).toBeUndefined();

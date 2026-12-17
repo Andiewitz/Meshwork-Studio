@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { useEffect, useState } from "react";
 import { Link2, Copy, Check } from "lucide-react";
 import { secureFetch } from "@/lib/secure-fetch";
@@ -18,7 +19,9 @@ export function ViewLinkPanel({ workspaceId }: { workspaceId: string }) {
     void secureFetch(path)
       .then(async (r) => {
         if (!r.ok) throw Error();
-        const result = await r.json();
+        const result = z
+          .object({ expiresAt: z.number().nullable() })
+          .parse(await r.json());
         if (live) setExpires(result.expiresAt);
       })
       .catch(() => {
@@ -51,7 +54,14 @@ export function ViewLinkPanel({ workspaceId }: { workspaceId: string }) {
         body: JSON.stringify({ hours }),
       });
       if (!r.ok) throw Error();
-      const result = revoke ? null : await r.json();
+      const result = revoke
+        ? null
+        : z
+            .object({
+              expiresAt: z.number(),
+              token: z.string().regex(/^[A-Za-z0-9_-]{22}$/),
+            })
+            .parse(await r.json());
       setUrl(result ? location.origin + "/s#" + result.token : "");
       setExpires(result?.expiresAt ?? null);
       if (revoke) setMessage("Link revoked.");

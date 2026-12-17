@@ -17,26 +17,31 @@ export async function refineMap(map: RepositoryMap, personal: boolean) {
       funding: personal ? "byok" : "app",
     }),
   });
-  const data = await res.json();
+  const data = (await res.json()) as {
+    message?: string;
+    choices?: {
+      message?: {
+        tool_calls?: { function: { name: string; arguments: string } }[];
+      };
+    }[];
+  };
   if (!res.ok)
     throw Error(
-      data.message ||
+      data.message ??
         "Gemini is unavailable. You can still use the original map.",
     );
   const call = data.choices?.[0]?.message?.tool_calls?.find(
-    (t: { function: { name: string } }) =>
-      t.function.name === "describe_modules",
+    (t) => t.function.name === "describe_modules",
   );
   let result: Refinement | undefined;
   try {
-    result = refinement.parse(JSON.parse(call.function.arguments));
+    if (call) result = refinement.parse(JSON.parse(call.function.arguments));
   } catch {
     /* invalid suggestions never replace the map */
   }
   if (
-    !result ||
-    result.components.length !== map.modules.length ||
-    map.modules.some((_, i) => !result?.components.some((c) => c.index === i))
+    result?.components.length !== map.modules.length ||
+    map.modules.some((_, i) => !result.components.some((c) => c.index === i))
   )
     throw Error(
       "Gemini did not describe every module. The original map is still available.",
@@ -74,7 +79,7 @@ export function repositoryGraph(map: RepositoryMap, review?: Refinement) {
       true,
       false,
       nodes,
-      () => "link-" + edges.length,
+      () => `link-${edges.length}`,
     );
     const edge = added[0];
     edges.push({ ...edge, label, data: { ...edge.data, label } });
@@ -101,7 +106,7 @@ export function repositoryGraph(map: RepositoryMap, review?: Refinement) {
   };
   deps.forEach((name, i) =>
     add(
-      "dep-" + i,
+      `dep-${i}`,
       types[name] || "api",
       name,
       "Library detected in a manifest. Verify runtime usage.",
@@ -112,13 +117,13 @@ export function repositoryGraph(map: RepositoryMap, review?: Refinement) {
   map.modules.forEach(({ path, dependencies }, i) => {
     const component = review?.components.find((c) => c.index === i);
     const folder = path.split("/").at(-2);
-    const name = folder || (path === "package.json" ? "Root package" : path);
+    const name = folder ?? (path === "package.json" ? "Root package" : path);
     const type = /^(web|client|frontend)$/i.test(name)
       ? "app"
       : path.includes("services/")
         ? "microservice"
         : "server";
-    const id = "module-" + i;
+    const id = `module-${i}`;
     add(
       id,
       component?.type ?? type,
@@ -129,7 +134,7 @@ export function repositoryGraph(map: RepositoryMap, review?: Refinement) {
     );
     link("repo", id, "contains");
     for (const dep of dependencies)
-      link(id, "dep-" + deps.indexOf(dep), "uses");
+      link(id, `dep-${deps.indexOf(dep)}`, "uses");
   });
   return { nodes, edges };
 }

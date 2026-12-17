@@ -11,13 +11,17 @@ export function repositorySlug(value: string) {
     : null;
 }
 
-export interface RepositoryMap {
-  repo: string;
-  tree: string;
-  files: number;
-  partial: boolean;
-  modules: { path: string; dependencies: string[] }[];
-}
+export const repositoryMapSchema = z.object({
+  repo: z.string().refine((value) => value === repositorySlug(value)),
+  tree: z.string().regex(/^[a-f0-9]{40}$/),
+  files: z.number().int().nonnegative(),
+  partial: z.boolean(),
+  modules: z
+    .array(z.object({ path: z.string(), dependencies: z.array(z.string()) }))
+    .min(1)
+    .max(10),
+});
+export type RepositoryMap = z.infer<typeof repositoryMapSchema>;
 
 export const refinement = z.object({
   summary: z.string().trim().min(1).max(500),

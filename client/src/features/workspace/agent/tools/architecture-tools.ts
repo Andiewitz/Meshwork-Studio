@@ -61,12 +61,36 @@ export async function searchArchitecture(query: string, model: string) {
       messages: [{ role: "user", content: query }],
     }),
   });
-  const data = await res.json();
-  if (!res.ok) throw Error(data.message || "Search failed. Try again.");
-  const message = data.choices?.[0]?.message;
+  const data: unknown = await res.json();
+  if (!res.ok)
+    throw Error(
+      z.object({ message: z.string() }).safeParse(data).data?.message ??
+        "Search failed. Try again.",
+    );
+  const result = z
+    .object({
+      choices: z.array(
+        z.object({
+          message: z.object({
+            content: z.string(),
+            sources: z
+              .array(
+                z.object({
+                  url: z.url({ protocol: /^https$/ }),
+                  title: z.string(),
+                }),
+              )
+              .default([]),
+            searchEntry: z.string().optional(),
+          }),
+        }),
+      ),
+    })
+    .safeParse(data);
+  const message = result.data?.choices[0]?.message;
   if (!message?.content)
     throw Error("Gemini returned no answer. Try a more specific question.");
-  const sources = Array.isArray(message.sources) ? message.sources : [];
+  const sources = message.sources;
   return {
     message: {
       id: crypto.randomUUID(),
@@ -90,30 +114,33 @@ export function inspectDiagram(nodes: Node[], edges: Edge[]) {
   const groups = new Set(nodes.map((n) => n.parentId));
   const lone = nodes.filter((n) => !connected.has(n.id) && !groups.has(n.id));
   const unnamed = edges.filter(
-    (e) => !String(e.label || e.data?.label || "").trim(),
+    (e) =>
+      ![e.label, e.data?.label].some(
+        (value) => typeof value === "string" && value.trim(),
+      ),
   );
   const label = (n: Node) =>
-    String(n.data.label || n.type || "Component").slice(0, 64);
-  const names = nodes.map(label);
-  const repeated = [
-    ...new Set(names.filter((name, i) => names.indexOf(name) !== i)),
-  ];
+    (typeof n.data.label === "string"
+      ? n.data.label
+      : (n.type ?? "Component")
+    ).slice(0, 64);
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const node of nodes) {
+    const name = label(node);
+    if (seen.has(name)) duplicates.add(name);
+    seen.add(name);
+  }
+  const repeated = [...duplicates];
   return [
-    "**Canvas check** · " +
-      nodes.length +
-      " components · " +
-      edges.length +
-      " connections",
+    `**Canvas check** · ${nodes.length} components · ${edges.length} connections`,
     lone.length
-      ? "Unconnected (" +
-        lone.length +
-        "): " +
+      ? `Unconnected (${lone.length}) · ` +
         lone.slice(0, 5).map(label).join(", ") +
         ". Check whether they belong in this flow."
       : "",
     unnamed.length
-      ? unnamed.length +
-        " unlabeled connections. Name the protocol, operation or event."
+      ? `${unnamed.length} unlabeled connections. Name the protocol, operation or event.`
       : "",
     repeated.length
       ? "Repeated names: " +

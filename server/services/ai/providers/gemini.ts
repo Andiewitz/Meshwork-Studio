@@ -282,7 +282,7 @@ export async function createGeminiChatCompletion(
             const url = new URL(web.uri);
             if (url.protocol !== "https:" || url.username || url.password)
               continue;
-            sources.set(url.href, web.title?.slice(0, 140) || url.hostname);
+            sources.set(url.href, web.title?.slice(0, 140) ?? url.hostname);
           }
           message.sources = Array.from(sources, ([url, title]) => ({
             url,

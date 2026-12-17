@@ -121,8 +121,12 @@ export function createAIRoutes(context: AIRouteDependencies) {
           tools?: any[];
         };
 
-        const mapping = req.body.repositoryModules !== undefined;
-        const webSearch = req.body.webSearch === true;
+        const { repositoryModules, webSearch: searchFlag } = req.body as {
+          repositoryModules?: unknown;
+          webSearch?: unknown;
+        };
+        const mapping = repositoryModules !== undefined;
+        const webSearch = searchFlag === true;
         if (
           webSearch &&
           (provider !== "gemini" ||
@@ -143,9 +147,7 @@ export function createAIRoutes(context: AIRouteDependencies) {
             "Web search needs a single Gemini question of up to 3,000 characters.",
           );
         }
-        const diagram = mapping
-          ? repositoryRequest(req.body.repositoryModules)
-          : null;
+        const diagram = mapping ? repositoryRequest(repositoryModules) : null;
         if (mapping && (!diagram || provider !== "gemini" || stream))
           return fail(
             req,
@@ -153,7 +155,7 @@ export function createAIRoutes(context: AIRouteDependencies) {
             "VALIDATION_FAILED",
             "Choose Gemini and supply up to ten repository modules.",
           );
-        if (!diagram && (!messages || !Array.isArray(messages))) {
+        if (!diagram && !Array.isArray(messages)) {
           return fail(
             req,
             res,

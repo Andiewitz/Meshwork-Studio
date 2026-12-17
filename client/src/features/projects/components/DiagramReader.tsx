@@ -97,16 +97,16 @@ export function DiagramReader({
     type: "card",
     width: n.width ?? 180,
     height: n.height ?? 78,
-    data: { label: n.data.label || n.type, kind: n.type || "component" },
+    data: { label: n.data.label ?? n.type, kind: n.type ?? "component" },
   }));
   const viewEdges = edges.map((e) => {
     const stroke = e.data?.connectionKind === "primary" ? "#3b82f6" : "#8496ad";
     return {
       ...e,
       type: "default",
-      sourceHandle: e.sourceHandle || "right",
-      targetHandle: e.targetHandle || "left-target",
-      label: e.label || String(e.data?.label || ""),
+      sourceHandle: e.sourceHandle ?? "right",
+      targetHandle: e.targetHandle ?? "left-target",
+      label: e.label ?? (typeof e.data?.label === "string" ? e.data.label : ""),
       labelStyle: { fill: "var(--ink)", fontSize: 13 },
       labelBgStyle: { fill: "var(--paper-top)" },
       style: {

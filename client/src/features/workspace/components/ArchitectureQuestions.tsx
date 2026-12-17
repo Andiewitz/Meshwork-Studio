@@ -8,7 +8,7 @@ export function ArchitectureQuestions({
   items: Questions;
   onAnswer: (answer: string) => void;
 }) {
-  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [answers, setAnswers] = useState<Partial<Record<number, string>>>({});
   const answer = (i: number, value: string) =>
     setAnswers((current) => ({ ...current, [i]: value }));
   return (
@@ -18,7 +18,7 @@ export function ArchitectureQuestions({
         e.preventDefault();
         onAnswer(
           items
-            .map((item, i) => item.question + " " + answers[i].trim())
+            .map((item, i) => item.question + " " + (answers[i] ?? "").trim())
             .join("\n"),
         );
       }}
@@ -43,10 +43,10 @@ export function ArchitectureQuestions({
             ))}
           </div>
           <input
-            aria-label={"Custom answer " + (i + 1)}
+            aria-label={`Custom answer ${i + 1}`}
             maxLength={500}
             className="mt-2 w-full rounded-lg border ws-border bg-transparent p-2 text-sm"
-            value={options.includes(answers[i]) ? "" : answers[i] || ""}
+            value={options.includes(answers[i] ?? "") ? "" : (answers[i] ?? "")}
             placeholder="Or type your answer"
             onChange={(e) => answer(i, e.target.value)}
           />

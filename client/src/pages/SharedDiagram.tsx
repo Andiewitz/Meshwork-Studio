@@ -35,7 +35,7 @@ export default function SharedDiagram() {
           cache: "no-store",
         });
         if (!res.ok) throw Error(res.status === 404 ? expired : "");
-        const data: Diagram = await res.json();
+        const data = (await res.json()) as Diagram;
         if (!live) return;
         if (data.expiresAt <= Date.now()) throw Error(expired);
         setGraph(data);

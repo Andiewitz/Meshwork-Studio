@@ -6,7 +6,9 @@ import { registerViewLinks } from "@services/canvas/routes/view-links";
 
 const { entries, getCanvas } = vi.hoisted(() => ({
   entries: new Map<string, string>(),
-  getCanvas: vi.fn(async () => ({ nodes: [], edges: [], revision: 1 })),
+  getCanvas: vi.fn(() =>
+    Promise.resolve({ nodes: [], edges: [], revision: 1 }),
+  ),
 }));
 vi.mock("@server/lib/redis", () => ({
   getRedis: () => ({
@@ -37,10 +39,10 @@ function viewer() {
       next();
     },
     workspaces: createWorkspaceSummaryReader({
-      getWorkspace: async () => project,
+      getWorkspace: () => Promise.resolve(project),
     }),
     directAccess: {
-      getAccess: async () => ({ status: "available", value: "edit" }),
+      getAccess: () => Promise.resolve({ status: "available", value: "edit" }),
     },
   });
   return { app, project };

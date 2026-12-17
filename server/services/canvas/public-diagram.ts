@@ -3,7 +3,7 @@ import type { CanvasSnapshot } from "./db/model";
 // Rebuild a presentation-only graph. Never send notes, nested canvases,
 // custom CSS, arbitrary data, original IDs or collaborator details to guests.
 export function publicDiagram({ nodes, edges }: CanvasSnapshot) {
-  const ids = new Map(nodes.map(({ id }, i) => [id, "n" + i]));
+  const ids = new Map(nodes.map(({ id }, i) => [id, `n${i}`]));
   const label = (value: unknown) =>
     typeof value === "string" ? value.slice(0, 256) : "";
   const handle = (s: unknown) =>
@@ -21,7 +21,7 @@ export function publicDiagram({ nodes, edges }: CanvasSnapshot) {
       data: { label: label(n.data.label) },
     })),
     edges: edges.map((e, i) => ({
-      id: "e" + i,
+      id: `e${i}`,
       source: ids.get(e.source),
       target: ids.get(e.target),
       sourceHandle: handle(e.sourceHandle),

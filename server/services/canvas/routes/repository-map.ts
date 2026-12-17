@@ -170,7 +170,7 @@ export function registerRepositoryMap(
         })
         .safeParse(req.body);
       const repo = body.success && repositorySlug(body.data.repo);
-      if (!repo || !body.success)
+      if (!repo)
         return fail(
           req,
           res,

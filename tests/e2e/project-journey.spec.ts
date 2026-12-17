@@ -435,7 +435,7 @@ test("@authenticated maps GitHub and rotates a revocable guest link", async ({
   expect(process.env.NODE_ENV).toBe("test");
   expect(authLog).toBeTruthy();
   expect(["localhost", "127.0.0.1"]).toContain(new URL(baseURL).hostname);
-  await register(page, "maps-" + Date.now() + "@example.test");
+  await register(page, `maps-${Date.now()}@example.test`);
   if (!process.env.E2E_LIVE_GITHUB)
     await page.route("**/api/v1/github/map", (route) =>
       route.fulfill({
@@ -471,9 +471,12 @@ test("@authenticated maps GitHub and rotates a revocable guest link", async ({
   ).toBeVisible();
   await button("Create editable project").click();
   await expect(page).toHaveURL(/\/workspace\//);
-  await expect(page.locator(".react-flow__node")).toHaveCount(count);
+  // The preview stays mounted while the editor chunk loads. Count only
+  // editable nodes so this cannot pass against a stale preview.
+  const importedNodes = page.locator(".workspace-canvas .react-flow__node");
+  await expect(importedNodes).toHaveCount(count, { timeout: 20000 });
   await page.reload();
-  await expect(page.locator(".react-flow__node")).toHaveCount(count);
+  await expect(importedNodes).toHaveCount(count, { timeout: 20000 });
   await button("Project menu").click();
   await expect(page.getByText("Check GitHub for updates")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -513,7 +516,7 @@ test("@authenticated docks Jenkos, asks a question, and searches without sending
   expect(process.env.NODE_ENV).toBe("test");
   expect(authLog).toBeTruthy();
   expect(["localhost", "127.0.0.1"]).toContain(new URL(baseURL).hostname);
-  await register(page, "jenkos-" + Date.now() + "@example.test");
+  await register(page, `jenkos-${Date.now()}@example.test`);
   await page.goto("/home");
   await page.getByRole("button", { name: "New project" }).first().click();
   await page.getByRole("textbox", { name: "Project name" }).fill("Orders");
@@ -561,7 +564,8 @@ test("@authenticated docks Jenkos, asks a question, and searches without sending
   await expect(dock).toBeVisible();
   const d = await dock.boundingBox(),
     c = await canvas.boundingBox();
-  expect(d!.x + d!.width).toBeLessThanOrEqual(c!.x + 1);
+  if (!c || !d) throw Error("Missing canvas or dock");
+  expect(d.x + d.width).toBeLessThanOrEqual(c.x + 1);
   await button("Check diagram").click();
   await expect(page.getByText("Canvas check", { exact: false })).toBeVisible();
   const input = page.getByLabel("Message Jenkos");
@@ -582,8 +586,10 @@ test("@authenticated docks Jenkos, asks a question, and searches without sending
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileDock = await dock.boundingBox(),
     mobileCanvas = await canvas.boundingBox();
-  expect(mobileCanvas!.y + mobileCanvas!.height).toBeLessThanOrEqual(
-    mobileDock!.y + 1,
+  if (!mobileCanvas || !mobileDock)
+    throw Error("Missing mobile canvas or dock");
+  expect(mobileCanvas.y + mobileCanvas.height).toBeLessThanOrEqual(
+    mobileDock.y + 1,
   );
   await dock.getByRole("button", { name: "Close AI chat" }).click();
   await expect(dock).toBeHidden();

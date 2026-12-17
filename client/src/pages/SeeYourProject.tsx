@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { secureFetch } from "@/lib/secure-fetch";
 import {
+  repositoryMapSchema,
   repositorySlug,
   repositorySource,
   type RepositoryMap,
@@ -93,12 +94,15 @@ export default function SeeYourProject() {
       const res = await secureFetch("/api/v1/github/map", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repo: slug, token: token || undefined }),
+        body: JSON.stringify({
+          repo: slug,
+          token: token === "" ? undefined : token,
+        }),
       });
-      const body = await res.json();
+      const body = (await res.json()) as { message?: string };
       if (!res.ok)
-        throw Error(body.message || "Could not read this repository.");
-      setMap(body);
+        throw Error(body.message ?? "Could not read this repository.");
+      setMap(repositoryMapSchema.parse(body));
     });
   }
   async function save() {
@@ -342,16 +346,13 @@ export default function SeeYourProject() {
             </select>
             <span className="dashboard-secondary">
               {focus < 0
-                ? graph.nodes.length +
-                  " components · " +
-                  graph.edges.length +
-                  " connections"
+                ? `${graph.nodes.length} components · ${graph.edges.length} connections`
                 : "The project will include the full map."}
             </span>
           </div>
           <div className="paper mt-3 h-[clamp(360px,53vh,600px)] overflow-hidden rounded-2xl">
             <DiagramReader
-              key={map.tree + String(useReview) + focus}
+              key={map.tree + String(useReview) + String(focus)}
               {...preview}
             />
           </div>

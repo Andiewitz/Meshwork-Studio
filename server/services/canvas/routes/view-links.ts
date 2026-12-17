@@ -26,7 +26,8 @@ export function registerViewLinks(
 ) {
   const manage = async (req: Request, res: Response) => {
     const id = getRouteParamId(req);
-    const owner = req.user!.id;
+    const owner = req.user?.id;
+    if (!owner) return fail(req, res, "FORBIDDEN", "Sign in to manage links.");
     if ((await getWorkspaceSummary(context.workspaces, id))?.userId !== owner)
       return fail(
         req,
@@ -48,7 +49,7 @@ export function registerViewLinks(
       ) as Grant | null;
       return res.json({
         expiresAt:
-          grant && grant.owner === owner && grant.expiresAt > Date.now()
+          grant?.owner === owner && grant.expiresAt > Date.now()
             ? grant.expiresAt
             : null,
       });
@@ -57,8 +58,8 @@ export function registerViewLinks(
       await redis.del(active(id));
       return res.status(204).end();
     }
-    const ttl = req.body?.hours;
-    if (![1, 24, 168].includes(ttl))
+    const ttl = (req.body as { hours?: unknown } | undefined)?.hours;
+    if (typeof ttl !== "number" || ![1, 24, 168].includes(ttl))
       return fail(
         req,
         res,
@@ -104,7 +105,7 @@ export function registerViewLinks(
   app.post("/api/v1/view-diagram", privateResponse, async (req, res) => {
     const missing = () =>
       fail(req, res, "NOT_FOUND", "This link has expired or is unavailable.");
-    const token = req.body?.token;
+    const token = (req.body as { token?: unknown } | undefined)?.token;
     if (typeof token !== "string" || !/^[A-Za-z0-9_-]{22}$/.test(token))
       return missing();
     const redis = getRedis();
@@ -123,7 +124,7 @@ export function registerViewLinks(
     const grant = JSON.parse(raw) as Grant;
     if (grant.hash !== hash || grant.expiresAt <= Date.now()) return missing();
     const workspace = await getWorkspaceSummary(context.workspaces, id);
-    if (!workspace || workspace.userId !== grant.owner) return missing();
+    if (workspace?.userId !== grant.owner) return missing();
     const graph = publicDiagram(await canvasStorage.getCanvas(id));
     if (grant.expiresAt <= Date.now() || (await redis.get(active(id))) !== raw)
       return missing();
