@@ -875,3 +875,9 @@
   fill: #9aabba !important;
   fill-opacity: 0.25;
 }
+
+.workspace-floating-icon:disabled,
+.workspace-editor-shell .sketch-mi:disabled {
+  opacity: 0.38;
+  cursor: default;
+}

@@ -38,6 +38,8 @@ it("keeps one project title and provides actions through the project menu", asyn
     canEdit: true,
     canDelete: true,
     saveStatus: "saved",
+    canUndo: true,
+    canRedo: true,
     undo: noOp,
     redo: noOp,
     isSidebarOpen: false,

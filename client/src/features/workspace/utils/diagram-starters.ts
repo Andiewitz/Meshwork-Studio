@@ -6,7 +6,7 @@ import {
 import { createConnections } from "./connection-styles";
 
 export type DiagramContext = "all" | "architecture" | "workflow" | "data";
-export type DiagramStarter = Exclude<DiagramContext, "all">;
+export type DiagramStarter = Exclude<DiagramContext, "all"> | "orders";
 
 export const DIAGRAM_CONTEXTS: { id: DiagramContext; label: string }[] = [
   { id: "all", label: "All nodes" },
@@ -79,6 +79,14 @@ const starterNodes: Record<
   DiagramStarter,
   readonly { type: string; label: string }[]
 > = {
+  orders: [
+    { type: "app", label: "Storefront" },
+    { type: "gateway", label: "Gateway" },
+    { type: "microservice", label: "Orders API" },
+    { type: "database", label: "Postgres" },
+    { type: "queue", label: "Order events" },
+    { type: "worker", label: "Fulfillment" },
+  ],
   architecture: [
     { type: "user", label: "User" },
     { type: "microservice", label: "Service" },
@@ -114,14 +122,24 @@ export function createDiagramStarter(
     const size = getNodeSize(item.type);
     const definition = NODE_DEFINITIONS.find((entry) => entry.id === item.type);
     if (!definition) throw new Error(`Unknown starter node type: ${item.type}`);
+    const centerY =
+      kind === "orders"
+        ? [0, 0, 0, -114, 114, 114][index]
+        : kind === "workflow" && index === 3
+          ? -90
+          : 0;
     return {
       id: nextId(),
       type: item.type,
       position: {
-        x: origin.x + (kind === "workflow" ? Math.min(index, 3) : index) * 250,
-        y: origin.y + (kind === "workflow" && index === 3 ? -90 : 0),
+        x:
+          origin.x +
+          (kind === "orders"
+            ? [0, 320, 640, 960, 960, 1280][index]
+            : index * 280),
+        y: origin.y + 48 + centerY - size.h / 2,
       },
-      width: size.w,
+      width: Math.max(size.w, 96 + item.label.length * 9),
       height: size.h,
       data: {
         label: item.label,
@@ -132,6 +150,36 @@ export function createDiagramStarter(
     };
   });
   let edges: Edge[] = [];
+  if (kind === "orders") {
+    const links = [
+      [0, 1, "HTTPS", "primary"],
+      [1, 2, "POST /orders", "primary"],
+      [2, 3, "INSERT", "sync"],
+      [2, 4, "OrderPlaced", "async"],
+      [4, 5, "Consume", "async"],
+    ] as const;
+    for (const [from, to, label, preset] of links) {
+      const result = createConnections(
+        edges,
+        {
+          source: nodes[from].id,
+          target: nodes[to].id,
+          sourceHandle: to === 3 ? "top" : to === 4 ? "bottom" : "right",
+          targetHandle: "left-target",
+        },
+        preset,
+        "smoothstep",
+        preset === "async" ? "dashed" : "solid",
+        true,
+        dark,
+        nodes,
+        nextId,
+      );
+      const [edge] = result.added;
+      edges.push({ ...edge, label, data: { ...edge.data, label } });
+    }
+    return { nodes, edges };
+  }
   for (let index = 0; index < nodes.length - 1; index++) {
     const result = createConnections(
       edges,

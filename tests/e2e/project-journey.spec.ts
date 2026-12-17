@@ -353,3 +353,76 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     await editorContext.close();
   }
 });
+
+test("@authenticated builds an order flow, edits a branch and saves the result", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  expect(process.env.NODE_ENV).toBe("test");
+  expect(authLog).toBeTruthy();
+  expect(["localhost", "127.0.0.1"]).toContain(new URL(baseURL).hostname);
+  const suffix = Date.now().toString(36);
+  await register(page, `orders-${suffix}@example.test`);
+  await page.goto("/home");
+  await page.getByRole("button", { name: "New project" }).first().click();
+  await page
+    .getByRole("textbox", { name: "Project name" })
+    .fill(`Orders ${suffix}`);
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page).toHaveURL(/\/workspace\//);
+  await page.getByRole("button", { name: "Essential only" }).click();
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const cards = page.getByRole("button", { name: /Order processing/ });
+  await expect(cards).toBeVisible();
+  await cards.click();
+  const nodes = page.locator(".react-flow__node");
+  const edges = page.locator(".react-flow__edge");
+  await expect(nodes).toHaveCount(6);
+  await expect(edges).toHaveCount(5);
+  await page.keyboard.press("h");
+  await expect(button("Pan canvas")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("v");
+  await nodes.filter({ hasText: "Fulfillment" }).click();
+  await button("Add connected step").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Search destinations").fill("redis");
+  await dialog.getByLabel("Display name").fill("Job cache");
+  await dialog.getByLabel("Arrow label").fill("SET");
+  await button("Add and connect").click();
+  await expect(nodes).toHaveCount(7);
+  await expect(edges).toHaveCount(6);
+  await button("Undo").click();
+  await expect(nodes).toHaveCount(6);
+  await expect(edges).toHaveCount(5);
+  await button("Redo").click();
+  await expect(nodes).toHaveCount(7);
+  await expect(edges).toHaveCount(6);
+  await nodes.filter({ hasText: "Job cache" }).click();
+  const input = page.getByLabel("Display name");
+  await input.fill("");
+  await input.pressSequentially("Result cache");
+  await button("Undo").click();
+  await expect(nodes.filter({ hasText: "Job cache" })).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await nodes.filter({ hasText: "Fulfillment" }).click();
+  await nodes
+    .filter({ hasText: "Job cache" })
+    .click({ modifiers: ["Control"] });
+  await expect(button("Duplicate selection")).toBeVisible();
+  await page.keyboard.press("Control+d");
+  await expect(nodes).toHaveCount(9);
+  await expect(edges).toHaveCount(7);
+  await page.keyboard.press("Delete");
+  await expect(nodes).toHaveCount(7);
+  await expect(edges).toHaveCount(6);
+  await page.keyboard.press("Control+s");
+  await expect(
+    page.getByRole("status", { name: "All changes saved" }),
+  ).toBeVisible({ timeout: 15000 });
+  await page.reload();
+  await expect(nodes).toHaveCount(7);
+  await expect(nodes.filter({ hasText: "Job cache" })).toHaveCount(1);
+  await expect(edges).toHaveCount(6);
+  await expect(page.locator(".react-flow__node.selected")).toHaveCount(0);
+});

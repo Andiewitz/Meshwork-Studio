@@ -84,10 +84,10 @@ export interface WorkspaceHeaderProps {
   canEdit: boolean;
   canDelete: boolean;
   saveStatus: string;
+  canUndo: boolean;
+  canRedo: boolean;
   undo: () => void;
   redo: () => void;
-  canUndo?: boolean;
-  canRedo?: boolean;
   isSidebarOpen: boolean;
   setIsSidebarOpen: (open: boolean) => void;
   collaborators: { userId: string; name: string; color: string }[];
@@ -132,6 +132,8 @@ export function WorkspaceHeader({
   canEdit,
   canDelete,
   saveStatus,
+  canUndo,
+  canRedo,
   undo,
   redo,
   isSidebarOpen,
@@ -161,6 +163,11 @@ export function WorkspaceHeader({
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(workspace?.title || "");
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  React.useEffect(() => {
+    const open = () => setShortcutsOpen(true);
+    window.addEventListener("meshwork:show-shortcuts", open);
+    return () => window.removeEventListener("meshwork:show-shortcuts", open);
+  }, []);
   const [jsonEditorOpen, setJsonEditorOpen] = useState(false);
   const [jsonText, setJsonText] = useState("");
   const [jsonError, setJsonError] = useState<string | null>(null);
@@ -259,6 +266,7 @@ export function WorkspaceHeader({
                   </button>
                   <button
                     type="button"
+                    disabled={!canUndo}
                     onClick={() => {
                       setProjectMenuOpen(false);
                       undo();
@@ -273,6 +281,7 @@ export function WorkspaceHeader({
                   </button>
                   <button
                     type="button"
+                    disabled={!canRedo}
                     onClick={() => {
                       setProjectMenuOpen(false);
                       redo();
@@ -584,6 +593,7 @@ export function WorkspaceHeader({
           {canEdit && (
             <>
               <button
+                disabled={!canUndo}
                 onClick={undo}
                 type="button"
                 aria-label="Undo"
@@ -595,6 +605,7 @@ export function WorkspaceHeader({
 
               {/* Redo (Always fixed on the left) */}
               <button
+                disabled={!canRedo}
                 onClick={redo}
                 type="button"
                 aria-label="Redo"
@@ -837,7 +848,7 @@ export function WorkspaceHeader({
       </Dialog>
 
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
-        <DialogContent className="max-w-sm p-5">
+        <DialogContent className="max-w-sm p-5 max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Keyboard shortcuts</DialogTitle>
             <DialogDescription className="ws-muted">

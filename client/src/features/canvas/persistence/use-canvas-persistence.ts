@@ -1,5 +1,8 @@
+import { documentGraph } from "@/features/canvas/editing/local-selection";
 import {
   useEffect,
+  useMemo,
+  useLayoutEffect,
   useRef,
   type Dispatch,
   type MutableRefObject,
@@ -26,6 +29,33 @@ import { normalizeNodeDimensions } from "@/features/canvas/nodes/node-geometry";
 import { orderNodesByHierarchy } from "@/features/canvas/nodes/containment";
 import { useToast } from "@/hooks/use-toast";
 import type { CanvasSaveState } from "@/features/canvas/persistence/use-canvas-save-state";
+
+// React Flow emits selection and measurement updates even when displaying
+// another editor's work. They must neither schedule nor cancel an autosave.
+function useDocumentItems<T extends Node | Edge>(items: T[]): T[] {
+  const previous = useRef<T[]>([]);
+  const stable = useMemo(() => {
+    const before = previous.current;
+    if (before.length !== items.length) return items;
+    return items.every((item, index) => {
+      const old = before[index];
+      if (item === old) return true;
+      const keys = new Set([...Object.keys(old), ...Object.keys(item)]);
+      keys.delete("selected");
+      if ("position" in item) keys.delete("measured");
+      for (const key of keys) {
+        if (!Object.is(old[key as keyof T], item[key as keyof T])) return false;
+      }
+      return true;
+    })
+      ? before
+      : items;
+  }, [items]);
+  useLayoutEffect(() => {
+    previous.current = stable;
+  }, [stable]);
+  return stable;
+}
 
 type CanvasTransition = "idle" | "entering" | "exiting";
 
@@ -83,7 +113,9 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
 }: CanvasPersistenceOptions<Level>) {
   const { toast } = useToast();
   const { data: canvasData, syncAsync } = server;
-  const { nodes, edges, setNodes, setEdges } = graph;
+  const { setNodes, setEdges } = graph;
+  const nodes = useDocumentItems(graph.nodes);
+  const edges = useDocumentItems(graph.edges);
   const {
     stack: canvasStack,
     transition: canvasTransition,
@@ -124,10 +156,11 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
       const hydrationSerial = ++hydrationSerialRef.current;
       canvasRevisionRef.current = canvasData.revision;
       pendingSinceRef.current = null;
-      lastSyncedCanvasRef.current = {
-        nodes: canvasData.nodes || [],
-        edges: canvasData.edges || [],
-      };
+      const initial = documentGraph({
+        nodes: canvasData.nodes ?? [],
+        edges: canvasData.edges ?? [],
+      });
+      lastSyncedCanvasRef.current = initial;
       const localCache = getCanvasFromLocalCache(workspaceId);
 
       if (localCache && localCache.nodes && localCache.edges) {
@@ -148,10 +181,9 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
             true,
             cacheOwner,
           );
-        setNodes(
-          orderNodesByHierarchy(normalizeNodeDimensions(localCache.nodes)),
-        );
-        setEdges(localCache.edges);
+        const draft = documentGraph(localCache);
+        setNodes(orderNodesByHierarchy(normalizeNodeDimensions(draft.nodes)));
+        setEdges(draft.edges);
         setSaveStatus(cached ? "offline_saved" : "unsaved");
         toast({
           title: conflict
@@ -168,12 +200,8 @@ export function useCanvasPersistence<Level extends NestedCanvasLevel>({
         draftConflictRef.current = conflict;
         draftBaseRevisionRef.current = canvasData.revision;
         setDraftConflict(conflict);
-        setNodes(
-          orderNodesByHierarchy(
-            normalizeNodeDimensions(canvasData.nodes || []),
-          ),
-        );
-        setEdges(canvasData.edges || []);
+        setNodes(orderNodesByHierarchy(normalizeNodeDimensions(initial.nodes)));
+        setEdges(initial.edges);
         if (conflict) {
           const cached = saveCanvasToLocalCache(
             workspaceId,

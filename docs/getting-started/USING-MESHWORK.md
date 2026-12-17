@@ -20,6 +20,26 @@ If creation fails, read the message shown in the app. For an account or access
 problem, contact the installation operator. A project can also have a view-only
 role; you need edit access to change its canvas.
 
+## Trace an order through a system
+
+Choose **Order processing** in a new project. Follow the blue path from
+Storefront through Gateway to Orders API. The API writes to Postgres. The
+dashed arrows show an `OrderPlaced` event traveling through the queue to
+Fulfillment.
+
+1. Select **Fulfillment** and choose **Add connected step**.
+2. Search for **Redis**, choose **Cache**, and enter **Job cache** as the
+   display name. Keep **Sync call** and enter **SET** as the arrow label.
+3. Choose **Add and connect**. Undo removes the cache and its arrow together.
+   Redo restores both. To connect to a component you already drew, choose
+   **On canvas** in the same dialog.
+4. Press **Ctrl/⌘ 0** to see the whole system. Select an arrow to edit its label.
+
+Press **V** to select and **H** to pan. In Select mode, drag a rectangle
+around a group and press **Ctrl/⌘ D** to duplicate it with its internal
+connections. The copies become the selection. Right-click the selection to
+align components or space three or more evenly. Press **?** for shortcuts.
+
 ## Make an edit and check the save
 
 Choose **Add component** in the canvas toolbar to search the component catalog.

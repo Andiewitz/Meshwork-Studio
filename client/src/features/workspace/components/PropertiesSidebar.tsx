@@ -72,6 +72,7 @@ interface PropertiesSidebarProps {
   updateEdgeData?: (id: string, data: Partial<EdgeData>) => void;
   deleteNode: (id: string) => void;
   deleteEdge?: (id: string) => void;
+  onExtend?: (id: string) => void;
   onClose?: () => void;
 }
 
@@ -101,6 +102,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
   deleteNode,
   deleteEdge,
   onClose,
+  onExtend,
 }) => {
   const [styleExpanded, setStyleExpanded] = React.useState(false);
   const [aiExpanded, setAiExpanded] = React.useState(false);
@@ -218,6 +220,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
           </div>
           {onClose && (
             <button
+              aria-label="Close properties"
               onClick={onClose}
               className="w-7 h-7 flex items-center justify-center rounded-lg ws-dim ws-hover-ink ws-hover-surface transition-all flex-shrink-0"
             >
@@ -228,6 +231,16 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
 
         <div className="h-px ws-surface-soft" />
 
+        {onExtend && (
+          <button
+            type="button"
+            className="btn w-full justify-center"
+            onClick={() => onExtend(selectedNode.id)}
+          >
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            Add connected step
+          </button>
+        )}
         <label className="flex items-start gap-2 text-xs ws-ink">
           <input
             type="checkbox"
@@ -357,6 +370,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                 </Label>
                 <Textarea
                   data-property-input="true"
+                  aria-label="Display name"
                   data-node-label-input={selectedNode.id}
                   value={selectedNode.data?.label ?? ""}
                   onChange={(e) =>
@@ -375,6 +389,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                   Technology or product
                 </Label>
                 <Input
+                  data-skin="boxed"
                   id="node-technology"
                   value={identity.technology ?? ""}
                   onChange={(event) =>
@@ -394,6 +409,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                   Provider
                 </Label>
                 <Input
+                  data-skin="boxed"
                   id="node-provider"
                   value={selectedNode.data?.provider ?? ""}
                   onChange={(event) =>
@@ -455,6 +471,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
           )}
           <div className="flex gap-1.5">
             <Input
+              data-skin="boxed"
               type="text"
               placeholder="Add tag... (Press Enter)"
               value={newTag}
@@ -482,6 +499,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
             <div className="space-y-1.5">
               <div className="text-[11px] ws-dim uppercase font-bold">W</div>
               <Input
+                data-skin="boxed"
                 type="number"
                 min={minimumDimensions.width}
                 aria-label="Node width"
@@ -500,6 +518,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
             <div className="space-y-1.5">
               <div className="text-[11px] ws-dim uppercase font-bold">H</div>
               <Input
+                data-skin="boxed"
                 type="number"
                 min={minimumDimensions.height}
                 aria-label="Node height"
@@ -595,6 +614,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                 </Label>
                 <div className="flex gap-2">
                   <Input
+                    data-skin="boxed"
                     type="text"
                     placeholder="e.g. #1E1E2F"
                     value={backgroundColor}
@@ -626,6 +646,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                 </Label>
                 <div className="flex gap-2">
                   <Input
+                    data-skin="boxed"
                     type="text"
                     placeholder="e.g. #3A3A4F"
                     value={borderColor}
@@ -704,6 +725,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                 </Label>
                 <div className="flex gap-2">
                   <Input
+                    data-skin="boxed"
                     type="text"
                     placeholder="e.g. #FFFFFF"
                     value={fontColor}
@@ -740,6 +762,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                   Font Size
                 </Label>
                 <Input
+                  data-skin="boxed"
                   type="number"
                   min={8}
                   max={36}
@@ -760,6 +783,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                   Custom Icon
                 </Label>
                 <Input
+                  data-skin="boxed"
                   type="text"
                   placeholder="e.g. Server, Database, Globe"
                   value={customIcon}
@@ -985,6 +1009,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
           </div>
           {onClose && (
             <button
+              aria-label="Close properties"
               onClick={onClose}
               className="w-7 h-7 flex items-center justify-center rounded-lg ws-dim ws-hover-ink ws-hover-surface transition-all flex-shrink-0"
             >
@@ -1002,6 +1027,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
               Connection Label
             </Label>
             <Input
+              data-skin="boxed"
               type="text"
               data-property-input="true"
               value={edgeLabel as string}
@@ -1043,6 +1069,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                 {label}
               </Label>
               <Input
+                data-skin="boxed"
                 id={`edge-${key}`}
                 value={selectedEdge.data?.[key] ?? ""}
                 onChange={(event) =>

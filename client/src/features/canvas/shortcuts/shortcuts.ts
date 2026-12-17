@@ -1,5 +1,11 @@
 /** Commands shown in the editor and recognized by its keyboard listener. */
 export type WorkspaceCommand =
+  | "help"
+  | "selectAll"
+  | "select"
+  | "pan"
+  | "infrastructure"
+  | "annotation"
   | "search"
   | "undo"
   | "redo"
@@ -23,6 +29,42 @@ const plain = (event: KeyboardEvent) =>
 const keyIs = (event: KeyboardEvent, key: string) =>
   event.key.toLowerCase() === key;
 export const SHORTCUTS: ShortcutDefinition[] = [
+  {
+    command: "help",
+    label: "Keyboard shortcuts",
+    key: "?",
+    matches: (e) => plain(e) && keyIs(e, "?"),
+  },
+  {
+    command: "selectAll",
+    label: "Select all nodes",
+    key: "Ctrl/⌘ A",
+    matches: (e) => mod(e) && !e.shiftKey && keyIs(e, "a"),
+  },
+  {
+    command: "select",
+    label: "Select tool",
+    key: "V",
+    matches: (e) => plain(e) && !e.shiftKey && keyIs(e, "v"),
+  },
+  {
+    command: "pan",
+    label: "Pan canvas",
+    key: "H",
+    matches: (e) => plain(e) && !e.shiftKey && keyIs(e, "h"),
+  },
+  {
+    command: "infrastructure",
+    label: "Infrastructure zone",
+    key: "I",
+    matches: (e) => plain(e) && !e.shiftKey && keyIs(e, "i"),
+  },
+  {
+    command: "annotation",
+    label: "Annotation tool",
+    key: "A",
+    matches: (e) => plain(e) && !e.shiftKey && keyIs(e, "a"),
+  },
   {
     command: "search",
     label: "Search",
@@ -75,13 +117,13 @@ export const SHORTCUTS: ShortcutDefinition[] = [
   },
   {
     command: "duplicate",
-    label: "Duplicate selected node",
+    label: "Duplicate selection",
     key: "Ctrl/⌘ D",
     matches: (e) => mod(e) && !e.shiftKey && keyIs(e, "d"),
   },
   {
     command: "escape",
-    label: "Exit nested canvas",
+    label: "Cancel tool, clear selection or exit nested canvas",
     key: "Esc",
     matches: (e) => plain(e) && keyIs(e, "escape"),
   },
@@ -89,6 +131,7 @@ export const SHORTCUTS: ShortcutDefinition[] = [
 export function matchWorkspaceShortcut(
   event: KeyboardEvent,
 ): WorkspaceCommand | undefined {
+  if (event.defaultPrevented || event.isComposing) return undefined;
   const target = event.target;
   if (
     target instanceof HTMLElement &&
