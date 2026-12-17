@@ -4,7 +4,7 @@ import {
   getMetricsSummary,
   cleanupOldSnapshots,
 } from "../db/storage";
-import { requireAuth } from "../../../auth";
+import { csrfProtect, requireAuth } from "../../../auth";
 import { createChildLogger } from "@server/lib/logger";
 import { metricsRegistry, HTTP_COUNTER, AI_COUNTER } from "@server/lib/metrics";
 import { searchIdentityAudit } from "@server/auth/internal-client";
@@ -176,6 +176,7 @@ export function registerMetricsRoutes(app: Express) {
   // Cleanup old snapshots (keep last 7 days) — destructive, admin only.
   app.post(
     "/api/v1/metrics/cleanup",
+    csrfProtect,
     requireAuth,
     (req: Request, res: Response, next: import("express").NextFunction) => {
       if (!req.user?.isAdmin) {

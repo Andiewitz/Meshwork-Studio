@@ -3,7 +3,6 @@ import request from "supertest";
 import express from "express";
 // We use relative or @server imports properly now
 import { registerWorkspaceRoutes } from "@services/workspace/routes";
-import { createTeamWorkspaceAccess } from "@services/team/public";
 import type { WorkspaceRouteDependencies } from "@services/workspace/dependencies";
 
 // Mock dependencies

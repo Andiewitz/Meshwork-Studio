@@ -15,7 +15,6 @@ import {
   CanvasWriteLockedError,
 } from "../db/dynamo";
 import { api } from "@shared/routes";
-import { canvasSnapshotSyncSchema } from "@shared/canvas";
 import type { CanvasSnapshot } from "../db/model";
 import { csrfProtect } from "../../../auth";
 import { createChildLogger } from "@server/lib/logger";

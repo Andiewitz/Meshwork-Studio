@@ -1,12 +1,16 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import request from "supertest";
 import express from "express";
+import cookieParser from "cookie-parser";
 import { requestIdMiddleware } from "@server/middleware/request-id";
 import { InternalCallError } from "@server/lib/internal";
 import { metricsMiddleware } from "@server/middleware/metrics-middleware";
 import { metricsRegistry } from "@server/lib/metrics";
 
-const { searchAudit } = vi.hoisted(() => ({ searchAudit: vi.fn() }));
+const { searchAudit, cleanupOldSnapshots } = vi.hoisted(() => ({
+  searchAudit: vi.fn(),
+  cleanupOldSnapshots: vi.fn(async () => 0),
+}));
 vi.mock("@server/auth/internal-client", () => ({
   searchIdentityAudit: searchAudit,
 }));
@@ -14,7 +18,7 @@ vi.mock("@server/auth/internal-client", () => ({
 vi.mock("@services/metrics/db/storage", () => ({
   getMetricsHistory: vi.fn(async () => []),
   getMetricsSummary: vi.fn(async () => ({ totalRequests: 1 })),
-  cleanupOldSnapshots: vi.fn(async () => 0),
+  cleanupOldSnapshots,
 }));
 
 vi.mock("../../../server/auth", async () => {
@@ -23,7 +27,7 @@ vi.mock("../../../server/auth", async () => {
   );
   return {
     ...actual,
-    csrfProtect: (_req: any, _res: any, next: any) => next(),
+    csrfProtect: actual.csrfProtect,
     // metricsRoutes imports requireAuth directly (not via registry);
     // read the per-app flag so parallel apps don't share state.
     requireAuth: (req: any, res: any, next: any) => {
@@ -42,6 +46,7 @@ async function buildApp(isAdmin: boolean | undefined) {
   app.set("testAdmin", isAdmin);
   app.use(requestIdMiddleware);
   app.use(express.json());
+  app.use(cookieParser());
   app.use(metricsMiddleware);
   registerMetricsRoutes(app);
   app.get("/__metrics-fixture/ok", (_req, res) => res.sendStatus(204));
@@ -58,6 +63,7 @@ describe("admin metrics surface (lockdown: admins only, JSON not text)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     searchAudit.mockReset();
+    cleanupOldSnapshots.mockClear();
     metricsRegistry.resetMetrics();
   });
 
@@ -115,6 +121,23 @@ describe("admin metrics surface (lockdown: admins only, JSON not text)", () => {
     expect((await request(anonApp).get("/api/v1/metrics/live")).status).toBe(
       401,
     );
+  });
+
+  it("requires CSRF validation before the destructive cleanup action", async () => {
+    const app = await buildApp(true);
+    const denied = await request(app).post("/api/v1/metrics/cleanup");
+    expect(denied.status).toBe(403);
+    expect(denied.body.code).toBe("CSRF_REJECTED");
+    expect(cleanupOldSnapshots).not.toHaveBeenCalled();
+
+    const accepted = await request(app)
+      .post("/api/v1/metrics/cleanup")
+      .set("Origin", "http://localhost:5000")
+      .set("Host", "localhost:5000")
+      .set("Cookie", "meshwork_csrf=csrf-test")
+      .set("X-CSRF-Token", "csrf-test");
+    expect(accepted.status).toBe(200);
+    expect(cleanupOldSnapshots).toHaveBeenCalledWith(7);
   });
 
   it("audit-lookup validates input and returns 503 when Go is unavailable", async () => {
