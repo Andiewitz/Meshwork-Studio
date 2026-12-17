@@ -357,6 +357,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                 </Label>
                 <Textarea
                   data-property-input="true"
+                  data-node-label-input={selectedNode.id}
                   value={selectedNode.data?.label ?? ""}
                   onChange={(e) =>
                     updateNodeData(selectedNode.id, { label: e.target.value })

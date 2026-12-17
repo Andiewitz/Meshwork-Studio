@@ -971,8 +971,10 @@ function WorkspaceView() {
     // Double-click always opens properties for inline editing
     setSelectedNodeId(node.id);
     setSelectedEdgeId(null);
-    setTimeout(() => {
-      const input = document.querySelector('[data-property-input="true"]');
+    window.setTimeout(() => {
+      const input = document.querySelector(
+        `[data-node-label-input="${CSS.escape(node.id)}"]`,
+      );
       if (input instanceof HTMLElement) {
         input.focus();
         if (
@@ -982,7 +984,7 @@ function WorkspaceView() {
           input.select();
         }
       }
-    }, 50);
+    }, 100);
   }, []);
 
   const selectEdge = useCallback((edge: Edge) => {
