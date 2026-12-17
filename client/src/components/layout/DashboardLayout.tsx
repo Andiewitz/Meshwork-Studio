@@ -3,6 +3,7 @@ import { ReactNode, useState, useRef, useEffect, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  GitFork as Github,
   LayoutDashboard,
   Box as Package,
   Cable as Users,
@@ -315,6 +316,13 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             "/templates",
             isTemplates,
             "nav:templates",
+          )}
+          {navRow(
+            "See Your Project",
+            <Github aria-hidden="true" />,
+            "/see-your-project",
+            location === "/see-your-project",
+            "nav:github",
           )}
           {navRow(
             "Connectors",

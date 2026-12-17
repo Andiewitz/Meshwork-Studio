@@ -30,6 +30,7 @@ const lazyMap = {
   Workspace: React.lazy(() => import("@/pages/Workspace")),
   Dev: React.lazy(() => import("@/pages/Dev")),
   Connectors: React.lazy(() => import("@/pages/Connectors")),
+  SeeYourProject: React.lazy(() => import("@/pages/SeeYourProject")),
   Templates: React.lazy(() => import("@/pages/Templates")),
   TermsOfService: React.lazy(() => import("@/pages/TermsOfService")),
   PrivacyPolicy: React.lazy(() => import("@/pages/PrivacyPolicy")),
@@ -59,6 +60,7 @@ const {
   Workspace,
   Dev,
   Connectors,
+  SeeYourProject,
   Templates,
   TermsOfService,
   PrivacyPolicy,
@@ -152,6 +154,7 @@ function DashboardRoutes() {
             <Route path="/settings" component={Settings} />
             <Route path="/connectors" component={Connectors} />
             <Route path="/dev" component={Dev} />
+            <Route path="/see-your-project" component={SeeYourProject} />
             <Route path="/templates" component={Templates} />
             <Route component={NotFound} />
           </Switch>
@@ -221,6 +224,9 @@ function Router() {
         <ProtectedRoute component={DashboardRoutes} />
       </Route>
       <Route path="/dev">
+        <ProtectedRoute component={DashboardRoutes} />
+      </Route>
+      <Route path="/see-your-project">
         <ProtectedRoute component={DashboardRoutes} />
       </Route>
       <Route path="/templates">
