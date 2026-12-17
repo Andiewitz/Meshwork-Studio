@@ -89,6 +89,22 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     await createdToast
       .getByRole("button", { name: "Dismiss notification" })
       .click();
+    await page.goto("/home");
+    const projectCard = page
+      .locator(".dashboard-workspace-card")
+      .filter({ hasText: title });
+    await projectCard.getByRole("button", { name: "Add to favorites" }).click();
+    await expect(
+      projectCard.getByRole("button", { name: "Remove from favorites" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await page.reload();
+    const persistedCard = page
+      .locator(".dashboard-workspace-card")
+      .filter({ hasText: title });
+    await expect(
+      persistedCard.getByRole("button", { name: "Remove from favorites" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await page.goto(projectURL);
     await page.getByRole("button", { name: "Essential only" }).click();
     const projectURL = page.url();
     const blank = page.getByRole("button", { name: "Start blank" });
