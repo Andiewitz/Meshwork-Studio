@@ -7,6 +7,7 @@ import {
   type ReactFlowInstance,
 } from "@xyflow/react";
 import { z } from "zod";
+import { canvasSnapshotSyncSchema } from "@shared/canvas";
 
 // ─── Constants ───────────────────────────────────────────────────────
 
@@ -43,8 +44,8 @@ export const canvasJsonSchema = z.object({
       })
       .passthrough(),
   ),
-  exportedAt: z.string(),
-  version: z.number().optional(),
+  exportedAt: z.string().optional(),
+  version: z.literal(1).optional(),
 });
 
 export type CanvasJson = z.infer<typeof canvasJsonSchema>;
@@ -206,6 +207,18 @@ export async function importFromJson(file: File): Promise<ImportedCanvas> {
     const firstError = result.error.issues[0];
     throw new Error(
       `Invalid canvas file: ${firstError?.path.join(".")} — ${firstError?.message}`,
+    );
+  }
+
+  const graph = canvasSnapshotSyncSchema.safeParse({
+    nodes: result.data.nodes,
+    edges: result.data.edges,
+    baseRevision: 0,
+  });
+  if (!graph.success) {
+    const issue = graph.error.issues[0];
+    throw new Error(
+      `Invalid canvas graph: ${issue?.path.join(".")} — ${issue?.message}`,
     );
   }
 
