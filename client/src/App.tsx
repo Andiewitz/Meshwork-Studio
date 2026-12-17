@@ -113,7 +113,22 @@ function ProtectedRoute({
   const [, navigate] = useLocation();
   // Redirect to landing when auth resolves to unauthenticated
   React.useEffect(() => {
-    if (isLoading || user) return;
+    if (isLoading) return;
+    const key = "meshwork:connector-request";
+    if (user) {
+      const request = sessionStorage.getItem(key);
+      if (request && /^[a-zA-Z0-9_-]{43}$/.test(request)) {
+        sessionStorage.removeItem(key);
+        navigate("/settings?tab=connectors&request=" + request);
+      }
+      return;
+    }
+    if (window.location.pathname === "/settings") {
+      const request = new URLSearchParams(window.location.search).get(
+        "request",
+      );
+      if (request) sessionStorage.setItem(key, request);
+    }
     navigate("/");
   }, [user, isLoading, navigate]);
 

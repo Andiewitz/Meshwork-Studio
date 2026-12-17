@@ -104,6 +104,7 @@ import {
   unregisterEnterNodeHandler,
 } from "@/features/workspace/utils/canvas-events";
 import {
+  orderNodesByHierarchy,
   calculateContainment,
   calculateGlobalPosition,
 } from "@/features/canvas/nodes/containment";
@@ -833,6 +834,109 @@ function WorkspaceView() {
     broadcastSnapshotChange,
   });
 
+  const liveCanvas = useRef({
+    nodes,
+    edges,
+    canvasStack,
+    canvasTransition,
+    canvasSaveState,
+  });
+  liveCanvas.current = {
+    nodes,
+    edges,
+    canvasStack,
+    canvasTransition,
+    canvasSaveState,
+  };
+  useEffect(() => {
+    let active = true;
+    const receive = async (event: Event) => {
+      const msg = (
+        event as CustomEvent<{
+          workspaceId: string;
+          review?: string;
+          revision: number;
+          assistant: string;
+        }>
+      ).detail;
+      if (msg.workspaceId !== workspaceId) return;
+      if (msg.review) {
+        toast({
+          title: msg.assistant + " proposed a change",
+          description:
+            "Review in Settings → MCP / Connectors before anything is removed.",
+        });
+        return;
+      }
+      if (!(msg.revision > canvasSaveState.canvasRevisionRef.current)) return;
+      const result = await refetchCanvas();
+      if (!active) return;
+      const current = liveCanvas.current,
+        state = current.canvasSaveState;
+      const saved = result.data;
+      if (
+        result.isError ||
+        !saved ||
+        saved.revision < msg.revision ||
+        state.saveStatus !== "saved" ||
+        state.pendingSinceRef.current !== null ||
+        current.canvasStack.length ||
+        current.canvasTransition !== "idle"
+      ) {
+        state.markConnectionGap(
+          current.canvasStack,
+          current,
+          current.canvasTransition,
+        );
+        toast({
+          title: "Review your local draft",
+          description:
+            "An assistant changed this project. Export any local changes before reloading.",
+        });
+        return;
+      }
+      if (
+        state.draftConflictRef.current ||
+        saved.revision <= state.canvasRevisionRef.current
+      )
+        return;
+      clearHistoryForRemoteChange();
+      state.canvasRevisionRef.current = saved.revision;
+      state.lastSyncedCanvasRef.current = saved;
+      const selection = new Set(
+        [...current.nodes, ...current.edges]
+          .filter((i) => i.selected)
+          .map((i) => i.id),
+      );
+      isRemoteUpdate.current = true;
+      setNodes(
+        orderNodesByHierarchy(normalizeNodeDimensions(saved.nodes)).map(
+          (n) => ({ ...n, selected: selection.has(n.id) }),
+        ),
+      );
+      setEdges(
+        saved.edges.map((e) => ({ ...e, selected: selection.has(e.id) })),
+      );
+      setTimeout(() => {
+        isRemoteUpdate.current = false;
+      }, 50);
+      toast({
+        title: "Updated by " + msg.assistant,
+        description:
+          "Revision " +
+          saved.revision +
+          " saved. Restore a previous version in Connectors.",
+      });
+    };
+    const listener = (event: Event) => {
+      void receive(event);
+    };
+    window.addEventListener("meshwork:revision", listener);
+    return () => {
+      active = false;
+      window.removeEventListener("meshwork:revision", listener);
+    };
+  }, [workspaceId, refetchCanvas, toast, clearHistoryForRemoteChange]);
   const { saveNow: handleSave } = useCanvasPersistence({
     state: canvasSaveState,
     server: { data: canvasData, syncAsync },

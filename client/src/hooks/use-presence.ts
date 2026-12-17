@@ -17,7 +17,11 @@ type SerializedNode = Record<string, unknown>;
 type SerializedEdge = Record<string, unknown>;
 
 interface ServerMessage {
+  revision?: number;
+  assistant?: string;
+  review?: string;
   type:
+    | "connector-revision"
     | "presence"
     | "cursor"
     | "joined"
@@ -149,6 +153,18 @@ export function usePresence(
             break;
           }
 
+          case "connector-revision":
+            window.dispatchEvent(
+              new CustomEvent("meshwork:revision", {
+                detail: {
+                  workspaceId,
+                  review: msg.review,
+                  revision: msg.revision,
+                  assistant: msg.assistant,
+                },
+              }),
+            );
+            break;
           case "joined": {
             if (msg.userId && msg.name && msg.color) {
               setCollaborators((prev) => {
