@@ -74,7 +74,7 @@
   opacity: 0 !important;
   pointer-events: none !important;
 }
-.mesh-talk .react-flow__node button {
+.mesh-talk .react-flow__node:not(.react-flow__node-foldStack) button {
   display: none !important;
 }
 .mesh-talk .talk-muted {

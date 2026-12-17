@@ -723,3 +723,132 @@ test("@authenticated presentation follows both branches without disturbing the e
   await button("Exit presentation").click();
   await expect(talk).toHaveCount(0);
 });
+
+test("@authenticated folds a selection, moves the original components and opens locally in a presentation", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  expect(process.env.NODE_ENV).toBe("test");
+  expect(authLog).toBeTruthy();
+  expect(["localhost", "127.0.0.1"]).toContain(new URL(baseURL).hostname);
+  await register(page, `folds-${Date.now()}@example.test`);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/home");
+  await button("New project").first().click();
+  await page
+    .getByRole("textbox", { name: "Project name" })
+    .fill("Order journey");
+  await button("Create project").click();
+  await button("Essential only").click();
+  await page.getByRole("button", { name: /Order processing/ }).click();
+  const nodes = page.locator(".react-flow__node");
+  const edges = page.locator(".react-flow__edge");
+  await expect(nodes).toHaveCount(6);
+  const canvasPath = `/api/v1/workspaces/${new URL(page.url()).pathname.split("/").pop()}/canvas`;
+  async function save() {
+    await page.keyboard.press("Control+s");
+    await expect(
+      page.getByRole("status", { name: "All changes saved" }),
+    ).toBeVisible({ timeout: 15000 });
+    const response = await page.request.get(canvasPath);
+    expect(response.ok()).toBe(true);
+    return (await response.json()) as {
+      nodes: {
+        id: string;
+        position: { x: number; y: number };
+        data: { label: string; fold?: { label: string; closed: boolean } };
+      }[];
+      edges: {
+        id: string;
+        source: string;
+        target: string;
+        data: { label: string };
+      }[];
+    };
+  }
+  const before = await save();
+  const names = ["Gateway", "Orders API", "Postgres"];
+  for (const label of names) {
+    await nodes
+      .getByTitle(label, { exact: true })
+      .click({ modifiers: label === names[0] ? [] : ["Control"] });
+  }
+  await expect(button("Fold selection")).toBeVisible();
+  await page.keyboard.press("Control+g");
+  await page.getByLabel("Stack name").fill("Checkout");
+  await button("Fold").click();
+  await expect(nodes).toHaveCount(4);
+  await button("Undo").click();
+  await expect(nodes).toHaveCount(6);
+  await button("Redo").click();
+  await expect(nodes).toHaveCount(4);
+  await expect(edges).toHaveCount(3);
+  await expect(edges.filter({ hasText: "OrderPlaced" })).toHaveCount(1);
+  await expect(edges.filter({ hasText: "HTTPS" })).toHaveCount(1);
+
+  const card = page.locator(".fold-card");
+  const box = await card.boundingBox();
+  if (!box) throw Error("Missing stack");
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 16, y - 80, { steps: 12 });
+  await page.mouse.up();
+  const saved = await save();
+  expect(saved.nodes).toHaveLength(6);
+  expect(saved.edges).toEqual(before.edges);
+  expect(saved.edges.find((e) => e.data.label === "OrderPlaced")?.source).toBe(
+    before.nodes.find((n) => n.data.label === "Orders API")?.id,
+  );
+  const shifts = new Set<string>();
+  for (const n of saved.nodes) {
+    const original = before.nodes.find((item) => item.id === n.id);
+    if (!original) throw Error("Unexpected synthetic node");
+    if (names.includes(n.data.label)) {
+      expect(n.data.fold).toMatchObject({ label: "Checkout", closed: true });
+      const dy = n.position.y - original.position.y;
+      expect(dy).toBeLessThan(-20);
+      shifts.add(
+        [n.position.x - original.position.x, dy]
+          .map((v) => v.toFixed(4))
+          .join(","),
+      );
+    } else expect(n.position).toEqual(original.position);
+  }
+  expect(shifts.size).toBe(1);
+  await page.reload();
+  await expect(nodes).toHaveCount(4);
+  await button("Present diagram").click();
+  const talk = page.getByRole("dialog", { name: "Order journey" });
+  await expect(talk.locator(".react-flow__node")).toHaveCount(4);
+  await talk.getByRole("button", { name: "Start", exact: true }).click();
+  await button("Next").click();
+  const title = talk.locator(".talk-info h2");
+  await expect(title).toHaveText("Checkout");
+  await talk.getByRole("button", { name: "Open Checkout stack" }).click();
+  await expect(title).toHaveText("Gateway");
+  await button("Next").click();
+  await expect(title).toHaveText("Orders API");
+  await expect(talk.locator(".react-flow__node")).toHaveCount(6);
+  await expect(
+    talk.getByRole("button", { name: "Ungroup Checkout" }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(talk).toHaveCount(0);
+  await expect(nodes).toHaveCount(4);
+  await card.click();
+  await expect(nodes).toHaveCount(6);
+  await expect(edges).toHaveCount(5);
+  await button("Rename Checkout stack").click();
+  await page.getByLabel("Stack name").fill("Payments");
+  await button("Rename").click();
+  await button("Fold Payments back").click();
+  await button("Open Payments stack").click();
+  await button("Ungroup Payments").click();
+  await expect(page.locator(".fold-frame")).toHaveCount(0);
+  const released = await save();
+  expect(released.nodes.every((n) => !n.data.fold)).toBe(true);
+  expect(released.edges).toEqual(before.edges);
+});

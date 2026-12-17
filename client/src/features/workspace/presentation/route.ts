@@ -63,6 +63,25 @@ export interface Route {
   steps: Edge[];
 }
 
+/** Reuse only the continuous part of a walk still visible after a fold.
+ * Opening a stack can expose different arrival and departure components.
+ * Never invent a connection between them. */
+export function reframeRoute(
+  route: Route,
+  visible: Edge[],
+  fallback: string,
+): Route {
+  const byId = new Map(visible.map((edge) => [edge.id, edge]));
+  const steps: Edge[] = [];
+  for (const original of route.steps) {
+    const link = byId.get(original.id);
+    if (!link) continue;
+    if (steps.length && steps.at(-1)?.target !== link.source) steps.length = 0;
+    steps.push(link);
+  }
+  return { start: steps[0]?.source ?? fallback, steps };
+}
+
 export function currentFrame(graph: PresentationGraph, route: Route) {
   const edge = route.steps.at(-1);
   const current = graph.byId.get(edge?.target ?? route.start);

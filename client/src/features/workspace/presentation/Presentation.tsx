@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   ConnectionMode,
-  ReactFlow,
   ReactFlowProvider,
   useNodesInitialized,
   useReactFlow,
@@ -21,7 +20,8 @@ import {
   Scan,
   X,
 } from "lucide-react";
-import { nodeTypes } from "@/features/canvas/nodes/node-types";
+import { FoldCanvas, FoldFrames } from "@/features/canvas/folds/FoldControls";
+import { foldScene } from "@/features/canvas/folds/folds";
 import { edgeTypes } from "@/features/canvas/edges/SketchEdge";
 import {
   caption,
@@ -29,7 +29,7 @@ import {
   connectionName,
   currentFrame,
   presentationGraph,
-  type PresentationGraph,
+  reframeRoute,
   type Route,
 } from "./route";
 import "./presentation.css";
@@ -37,14 +37,22 @@ import "./presentation.css";
 interface Props {
   nodes: Node[];
   edges: Edge[];
+  localFolds?: ReadonlyMap<string, boolean>;
   title: string;
   theme: "light" | "dark";
   onClose: () => void;
 }
 
 /** A detached snapshot keeps remote edits and editor selection out of the talk. */
-export function Presentation({ nodes, edges, title, theme, onClose }: Props) {
-  const [graph] = useState(() => presentationGraph(nodes, edges));
+export function Presentation({
+  nodes,
+  edges,
+  localFolds,
+  title,
+  theme,
+  onClose,
+}: Props) {
+  const [snapshot] = useState(() => ({ nodes, edges, localFolds }));
   return (
     <Dialog.Root
       open
@@ -53,21 +61,30 @@ export function Presentation({ nodes, edges, title, theme, onClose }: Props) {
       }}
     >
       <ReactFlowProvider>
-        <Walkthrough title={title} theme={theme} graph={graph} />
+        <Walkthrough title={title} theme={theme} snapshot={snapshot} />
       </ReactFlowProvider>
     </Dialog.Root>
   );
 }
 
 function Walkthrough({
-  graph,
+  snapshot,
   title,
   theme,
 }: {
-  graph: PresentationGraph;
+  snapshot: Pick<Props, "nodes" | "edges" | "localFolds">;
   title: string;
   theme: Props["theme"];
 }) {
+  const [folds, setFolds] = useState(() => new Map(snapshot.localFolds));
+  const scene = useMemo(
+    () => foldScene(snapshot.nodes, snapshot.edges, folds),
+    [snapshot, folds],
+  );
+  const graph = useMemo(
+    () => presentationGraph(scene.nodes, scene.edges),
+    [scene],
+  );
   const [route, setRoute] = useState<Route>({
     start: graph.start?.id ?? "",
     steps: [],
@@ -76,6 +93,20 @@ function Walkthrough({
     graph.nodes.filter((n) => n.selected).length !== 1,
   );
   const [playing, setPlaying] = useState(false);
+  function toggleFold(id: string) {
+    const stack = scene.stacks.get(id);
+    if (!stack) return;
+    setPlaying(false);
+    const next = new Map(folds).set(stack.id, !stack.closed);
+    const visible = foldScene(snapshot.nodes, snapshot.edges, next);
+    const fallback = visible.nodes.some((n) => n.id === route.start)
+      ? route.start
+      : stack.closed
+        ? stack.members[0].id
+        : id;
+    setRoute(reframeRoute(route, visible.edges, fallback));
+    setFolds(next);
+  }
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -308,11 +339,11 @@ function Walkthrough({
           </div>
         </header>
         <div className="workspace-canvas talk-stage" ref={stage}>
-          <ReactFlow
+          <FoldCanvas
+            toggle={toggleFold}
             id="mesh-presentation"
             nodes={cards}
             edges={arrows}
-            nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             colorMode={theme}
             minZoom={0.015}
@@ -334,13 +365,16 @@ function Walkthrough({
             }}
             onNodeClick={(_, node) => {
               if (overview) {
-                begin(node.id);
+                if (scene.stacks.has(node.id)) toggleFold(node.id);
+                else begin(node.id);
                 return;
               }
               const paths = choices.filter((e) => e.target === node.id);
               if (paths.length === 1) follow(paths[0]);
             }}
-          />
+          >
+            <FoldFrames scene={scene} />
+          </FoldCanvas>
         </div>
         <footer className="paper talk-console">
           {current && start ? (

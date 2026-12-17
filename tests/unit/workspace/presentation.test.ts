@@ -2,6 +2,7 @@ import { it, expect } from "vitest";
 import type { Node, Edge } from "@xyflow/react";
 import {
   presentationGraph,
+  reframeRoute,
   currentFrame,
   connectionName,
 } from "@/features/workspace/presentation/route";
@@ -72,4 +73,31 @@ it("stops on cycles, including self loops, and keeps parallel events distinct", 
       .outgoing.get("api")
       ?.map(connectionName),
   ).toEqual(["Connects to", "Archive"]);
+});
+
+it("keeps the current step through folds without inventing a path through a stack", () => {
+  const incoming = edge("request", "client", "stack");
+  const outgoing = edge("publish", "stack", "worker");
+  expect(
+    reframeRoute(
+      { start: "client", steps: [request, write] },
+      [incoming, outgoing],
+      "client",
+    ),
+  ).toEqual({ start: "client", steps: [incoming] });
+  expect(
+    reframeRoute(
+      { start: "client", steps: [incoming] },
+      [request, write],
+      "client",
+    ),
+  ).toEqual({ start: "client", steps: [request] });
+  const otherExit = edge("publish", "db", "worker");
+  expect(
+    reframeRoute(
+      { start: "client", steps: [incoming, outgoing] },
+      [request, write, otherExit],
+      "client",
+    ),
+  ).toEqual({ start: "db", steps: [otherExit] });
 });

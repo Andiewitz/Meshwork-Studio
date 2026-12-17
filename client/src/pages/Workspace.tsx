@@ -1417,6 +1417,7 @@ function WorkspaceView() {
       {/* Top Navigation Header & Project Menu (Image 3) */}
       {presenting && userRole !== "none" && (
         <Presentation
+          localFolds={localFolds}
           nodes={accessibleNodes}
           edges={edges}
           theme={workspaceTheme}
