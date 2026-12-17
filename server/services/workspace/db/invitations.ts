@@ -45,7 +45,7 @@ export const projectInvitations = {
     return db.transaction(async (tx) => {
       // Lock the project before checking grants so a concurrent acceptance
       // cannot leave a second invitation for an existing collaborator.
-      const [project] = await tx
+      const projects = await tx
         .select({ id: workspaces.id })
         .from(workspaces)
         .where(
@@ -55,8 +55,8 @@ export const projectInvitations = {
           ),
         )
         .for("update");
-      if (!project || input.userId === input.addedBy) return;
-      const [grant] = await tx
+      if (!projects.length || input.userId === input.addedBy) return;
+      const grants = await tx
         .select({ id: workspaceCollaborators.userId })
         .from(workspaceCollaborators)
         .where(
@@ -65,7 +65,7 @@ export const projectInvitations = {
             eq(workspaceCollaborators.userId, input.userId),
           ),
         );
-      if (grant) return;
+      if (grants.length) return;
       await tx
         .delete(invitations)
         .where(
@@ -77,16 +77,16 @@ export const projectInvitations = {
             ),
           ),
         );
-      const [created] = await tx
+      const created = await tx
         .insert(invitations)
         .values(input)
         .onConflictDoNothing()
         .returning();
-      return created;
+      return created.at(0);
     });
   },
   async cancel(id: string, workspaceId: string, owner: string) {
-    const [row] = await db
+    const rows = await db
       .delete(invitations)
       .where(
         and(
@@ -96,11 +96,11 @@ export const projectInvitations = {
         ),
       )
       .returning();
-    return row;
+    return rows.at(0);
   },
   async reply(id: string, userId: string, decision: "accept" | "decline") {
     return db.transaction(async (tx) => {
-      const [project] = await tx
+      const projects = await tx
         .select({ id: workspaces.id })
         .from(workspaces)
         .innerJoin(invitations, sameOwner)
@@ -108,9 +108,10 @@ export const projectInvitations = {
           and(eq(invitations.id, id), eq(invitations.userId, userId), live),
         )
         .for("update", { of: workspaces });
+      const project = projects.at(0);
       if (!project) return;
       // Cancellation, decline and acceptance race for exactly one row.
-      const [invite] = await tx
+      const consumed = await tx
         .delete(invitations)
         .where(
           and(
@@ -120,6 +121,7 @@ export const projectInvitations = {
           ),
         )
         .returning();
+      const invite = consumed.at(0);
       if (!invite) return;
       if (decision === "accept") {
         const { workspaceId, permission, addedBy } = invite;

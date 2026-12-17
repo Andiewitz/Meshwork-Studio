@@ -76,7 +76,7 @@ export function ViewLinkPanel({ workspaceId }: { workspaceId: string }) {
     }
   }
   return (
-    <section className="mb-5 border-b ws-border pb-5 text-sm">
+    <section className="text-sm">
       <h3 className="flex items-center gap-2 font-semibold">
         <Link2 size={16} /> View-only link
       </h3>

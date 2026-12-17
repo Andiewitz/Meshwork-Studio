@@ -35,7 +35,7 @@ export function registerCollaboratorRoutes(
     return workspace?.userId === getUserId(req) ? workspace : undefined;
   };
   const invitationId = (req: Request) =>
-    z.string().uuid().safeParse(getParamId(req, "invitationId"));
+    z.uuid().safeParse(getParamId(req, "invitationId"));
   async function profilesFor(ids: string[], req: Request) {
     const byId = new Map<
       string,
@@ -63,7 +63,7 @@ export function registerCollaboratorRoutes(
       return res.json({
         invitations: inbox.map(({ addedBy, ...details }) => ({
           ...details,
-          owner: owners.get(addedBy)?.name || "A Meshwork member",
+          owner: owners.get(addedBy)?.name ?? "A Meshwork member",
         })),
       });
     },

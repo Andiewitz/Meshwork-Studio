@@ -169,6 +169,9 @@ export function WorkspaceHeader({
   bgVariant,
   setBgVariant,
 }: WorkspaceHeaderProps) {
+  const isOwner = Boolean(
+    user?.id && workspace?.userId === user.id && userRole === "workspace-owner",
+  );
   const source = repositorySource(workspace?.description);
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [sharingOpen, setSharingOpen] = useState(false);
@@ -369,10 +372,16 @@ export function WorkspaceHeader({
                   </div>
                   <div className="min-w-0">
                     <div className="text-[12px] font-semibold ws-ink truncate">
-                      {userName}&apos;s Project
+                      {userName}
                     </div>
                     <div className="text-[10px] ws-muted capitalize">
-                      {userRole} Role
+                      {isOwner
+                        ? "Owner"
+                        : userRole === "editor"
+                          ? "Can edit"
+                          : userRole === "viewer"
+                            ? "View only"
+                            : "Checking access"}
                     </div>
                   </div>
                 </div>
@@ -713,7 +722,7 @@ export function WorkspaceHeader({
           <span className="workspace-desktop-action">
             <WorkspaceMembers
               workspaceId={workspaceId}
-              isOwner={Boolean(user?.id && workspace?.userId === user.id)}
+              isOwner={isOwner}
               user={user}
               online={collaborators}
               onShare={() => setSharingOpen(true)}
@@ -748,23 +757,33 @@ export function WorkspaceHeader({
           >
             <PresentationChartLineIcon className="w-4 h-4" />
           </button>
-          <button
-            type="button"
-            aria-label="Share project"
-            title="Share project"
-            onClick={() => setSharingOpen(true)}
-            className="workspace-floating-icon"
-          >
-            <ShareIcon aria-hidden="true" className="h-4 w-4" />
-          </button>
+          {isOwner ? (
+            <button
+              type="button"
+              aria-label="Share project"
+              title="Share project"
+              onClick={() => setSharingOpen(true)}
+              className="workspace-floating-icon"
+            >
+              <ShareIcon aria-hidden="true" className="h-4 w-4" />
+            </button>
+          ) : userRole === "viewer" ? (
+            <span
+              className="px-2 text-xs font-medium whitespace-nowrap"
+              title="Only the project owner can change access"
+            >
+              View only
+            </span>
+          ) : null}
         </div>
       </header>
 
       <CollaboratorsDialog
+        key={workspaceId}
         workspaceId={workspaceId}
         open={sharingOpen}
         onOpenChange={setSharingOpen}
-        isOwner={Boolean(user?.id && workspace?.userId === user.id)}
+        isOwner={isOwner}
         ownerName={userName}
       />
 

@@ -65,7 +65,7 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
   page,
   browser,
 }) => {
-  test.setTimeout(90000);
+  test.setTimeout(125000);
   expect(process.env.NODE_ENV).toBe("test");
   expect(authLog).toBeTruthy();
   expect(["localhost", "127.0.0.1"]).toContain(new URL(baseURL).hostname);
@@ -216,13 +216,55 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     expect(deleteRequests).toBe(0);
     await expect(page.locator(".react-flow__node")).toHaveCount(1);
     await page.getByRole("button", { name: "Share project" }).click();
+    const inviteButton = page.getByRole("button", {
+      name: "Invite",
+      exact: true,
+    });
+    const access = page.getByLabel("Access for new collaborator");
+    await expect(access).toHaveValue("view");
     await page.getByLabel("Email address").fill(editorEmail);
-    await page.getByLabel("Access for new collaborator").selectOption("edit");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.getByText(editorEmail)).toBeVisible();
-    await editor.goto(projectURL);
+    await inviteButton.click();
+    const cancelInvite = page.getByRole("button", { name: "Cancel invite" });
+    await expect(cancelInvite).toBeVisible();
+    const pending = await editor.request.get("/api/v1/project-invitations");
+    const { invitations } = (await pending.json()) as {
+      invitations: { id: string; permission: string }[];
+    };
+    expect(invitations).toHaveLength(1);
+    expect(invitations[0].permission).toBe("view");
+    await cancelInvite.click();
+    await expect(cancelInvite).toHaveCount(0);
+    const token = (await (
+      await editor.request.get("/api/v1/auth/csrf-token")
+    ).json()) as { csrfToken: string };
+    const canceled = await editor.request.post(
+      "/api/v1/project-invitations/" + invitations[0].id,
+      {
+        headers: { Origin: baseURL, "X-CSRF-Token": token.csrfToken },
+        data: { decision: "accept" },
+      },
+    );
+    expect(canceled.status()).toBe(404);
+    await page.getByLabel("Email address").fill(editorEmail);
+    await access.selectOption("edit");
+    await inviteButton.click();
+    await expect(page.getByText(editorEmail, { exact: true })).toBeVisible();
+    await expect(access).toHaveValue("view");
+    const projectPath = `/api/v1/workspaces/${new URL(projectURL).pathname.split("/").pop()}`;
+    expect((await editor.request.get(projectPath + "/role")).status()).toBe(
+      403,
+    );
+    await editor.goto("/home");
     await editor.getByRole("button", { name: "Essential only" }).click();
+    const inbox = editor.getByRole("region", { name: "Project invitations" });
+    await expect(inbox).toContainText(title);
+    await expect(inbox).toContainText("Can edit");
+    await inbox.getByRole("button", { name: "Accept and open" }).click();
+    await expect(editor).toHaveURL(projectURL);
     await expect(editor.locator(".react-flow__node")).toHaveCount(1);
+    await expect(
+      editor.getByRole("button", { name: "Share project" }),
+    ).toHaveCount(0);
     const canvasPoint = await editor.locator(".react-flow").evaluate((flow) => {
       const rect = flow.getBoundingClientRect();
       for (let y = rect.top + 80; y < rect.bottom - 80; y += 80)
@@ -258,8 +300,8 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
         response.status() === 200,
     );
     await editor.getByRole("button", { name: "Add sticky note" }).click();
-    await editorSave;
     await expect(editor.locator(".react-flow__node")).toHaveCount(2);
+    await editorSave;
     await expect(
       editor.getByRole("status", { name: "All changes saved" }),
     ).toBeVisible({
@@ -268,6 +310,19 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     await page.reload();
     await expect(page.locator(".react-flow__node")).toHaveCount(2);
 
+    const csrf = (await (
+      await editor.request.get("/api/v1/auth/csrf-token")
+    ).json()) as { csrfToken: string };
+    for (const path of ["/collaborators", "/view-link"]) {
+      expect(
+        (
+          await editor.request.post(projectPath + path, {
+            headers: { Origin: baseURL, "X-CSRF-Token": csrf.csrfToken },
+            data: { email: ownerEmail, permission: "edit", hours: 1 },
+          })
+        ).status(),
+      ).toBe(403);
+    }
     // Changing an editor to a viewer must block further changes on both sides.
     await page.getByRole("button", { name: "Share project" }).click();
     const collaborator = page
@@ -275,7 +330,9 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
       .filter({ hasText: editorEmail });
     await collaborator.getByRole("combobox").selectOption("view");
     await expect(collaborator.getByRole("combobox")).toHaveValue("view");
-    await editor.reload();
+    await expect(editor.getByText("View only", { exact: true })).toBeVisible({
+      timeout: 22000,
+    });
     await expect(editor.locator(".react-flow__node")).toHaveCount(2);
     await expect(
       editor.getByRole("button", { name: "Add sticky note" }),

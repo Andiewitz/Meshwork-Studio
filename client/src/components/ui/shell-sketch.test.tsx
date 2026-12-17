@@ -363,7 +363,7 @@ describe("task 5.2 — dashboard (R-16, R-26..R-29)", () => {
     expect(host.textContent).toContain("Dashboard");
     expect(host.textContent).toContain("Templates");
     expect(host.textContent).toContain("Connectors");
-    expect(host.textContent).toContain("Share Meshwork");
+    expect(host.querySelector(".dash-share")).toBeNull();
     expect(host.textContent).toContain("Library");
   });
 

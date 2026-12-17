@@ -55,7 +55,7 @@ export const api = {
         200: z.object({
           invitations: z.array(
             z.object({
-              id: z.string().uuid(),
+              id: z.uuid(),
               workspaceId: z.string(),
               title: z.string(),
               owner: z.string(),
@@ -83,7 +83,7 @@ export const api = {
           collaborators: z.array(collaborator),
           invitations: z.array(
             collaborator.extend({
-              id: z.string().uuid(),
+              id: z.uuid(),
               expiresAt: z.string(),
             }),
           ),

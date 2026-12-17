@@ -52,7 +52,7 @@ import {
   useWorkspace,
   useWorkspaceRole,
 } from "@/features/projects/api/use-workspaces";
-import { formatUserErrorMessage } from "@/lib/error-utils";
+import { ApiError, formatUserErrorMessage } from "@/lib/error-utils";
 import { boardLod } from "@/lib/sketch/lod";
 import {
   handleSketchinessStorage,
@@ -298,9 +298,10 @@ function WorkspaceView() {
   const {
     data: roleData,
     isError: roleError,
+    error: accessError,
     refetch: refetchRole,
   } = useWorkspaceRole(workspaceId);
-  const userRole = roleData?.role || "none";
+  const userRole = roleError ? "none" : (roleData?.role ?? "none");
   const canEdit = canEditWorkspace(userRole);
   const docked = isSidebarOpen && canEdit && !isChatCollapsed;
   useEffect(() => {
@@ -1247,6 +1248,21 @@ function WorkspaceView() {
 
   if (isLoading) {
     return <DefaultLoading />;
+  }
+
+  if (
+    accessError instanceof ApiError &&
+    (accessError.status === 403 || accessError.status === 404)
+  ) {
+    return (
+      <div className="ws-error-screen min-h-screen flex items-center">
+        <ErrorState
+          title="Project unavailable"
+          description="Check Home for an invitation or ask the project owner for access."
+          home
+        />
+      </div>
+    );
   }
 
   if (isError || (!isLoading && !workspace)) {

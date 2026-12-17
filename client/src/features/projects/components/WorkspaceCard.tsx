@@ -111,7 +111,10 @@ export function WorkspaceCard({
     const url = `${window.location.origin}/workspace/${workspace.id}`;
     try {
       await navigator.clipboard.writeText(url);
-      toast({ title: "Link copied" });
+      toast({
+        title: "Link copied",
+        description: "Only people with project access can open this link.",
+      });
     } catch {
       toast({
         title: "Copy failed",

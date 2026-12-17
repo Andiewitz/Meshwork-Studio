@@ -1,0 +1,104 @@
+.share-sheet.sketch-dialog {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.share-sheet h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.share-sheet section {
+  border-top: 1px solid var(--hairline);
+  padding-top: 16px;
+}
+.share-sheet ul {
+  max-height: 200px;
+  overflow: auto;
+}
+.share-sheet .share-invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  margin-top: 10px;
+}
+.share-invite .sketch-select,
+.share-invite .btn {
+  height: 40px;
+  min-width: 0;
+  font-size: 13px;
+}
+.share-sheet select.sketch-select {
+  width: auto;
+}
+.share-row,
+.share-person {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-size: 14px;
+}
+.share-row {
+  padding: 10px 0 2px;
+  justify-content: space-between;
+}
+.share-initial {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--well);
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 13px;
+}
+.project-inbox {
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  border-radius: 18px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 510px) {
+  .share-sheet .share-invite {
+    grid-template-columns: 1fr 1fr;
+  }
+  .share-sheet .share-invite input {
+    grid-column: 1/-1;
+    font-size: 16px;
+  }
+  .share-row .btn {
+    flex-shrink: 0;
+  }
+}
+
+body:has(.share-sheet, .share-picker) .global-theme-toggle {
+  visibility: hidden;
+}
+.share-sheet button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.share-row > .share-person {
+  flex: 1;
+}
+@media (max-width: 510px) {
+  .share-sheet li.share-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+  .share-sheet li.share-row > .share-person {
+    width: 100%;
+  }
+  .share-sheet .share-initial {
+    display: none;
+  }
+  .share-sheet .share-invite .btn {
+    width: 100%;
+  }
+}
