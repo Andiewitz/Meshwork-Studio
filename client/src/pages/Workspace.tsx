@@ -501,6 +501,7 @@ function WorkspaceView() {
     handleExportPng,
     handleExportSvg,
     handleExportJson,
+    handleExportDiagramJson,
     handleExportJsonDraft,
     handleImportJson,
   } = useCanvasExport({
@@ -1162,6 +1163,7 @@ function WorkspaceView() {
         handleExportPng={handleExportPng}
         handleExportSvg={handleExportSvg}
         handleExportJson={handleExportJson}
+        handleExportDiagramJson={handleExportDiagramJson}
         handleImportJson={handleImportJson}
         handleDuplicate={handleDuplicate}
         handleDeleteWorkspace={handleDeleteWorkspace}

@@ -86,6 +86,7 @@ export interface WorkspaceHeaderProps {
   handleExportPng: () => void;
   handleExportSvg: () => void;
   handleExportJson: () => void;
+  handleExportDiagramJson: () => void;
   handleImportJson: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleDuplicate: () => void;
   handleDeleteWorkspace: () => void;
@@ -121,6 +122,7 @@ export function WorkspaceHeader({
   handleExportPng,
   handleExportSvg,
   handleExportJson,
+  handleExportDiagramJson,
   handleImportJson,
   handleDuplicate,
   handleDeleteWorkspace,
@@ -436,6 +438,16 @@ export function WorkspaceHeader({
               >
                 <DocumentTextIcon className="w-3.5 h-3.5 ws-muted" />
                 Export as JSON
+              </button>
+              <button
+                onClick={() => {
+                  setProjectMenuOpen(false);
+                  handleExportDiagramJson();
+                }}
+                className="sketch-mi"
+              >
+                <DocumentTextIcon className="w-3.5 h-3.5 ws-muted" />
+                Export editable diagram JSON
               </button>
 
               {canEdit && (

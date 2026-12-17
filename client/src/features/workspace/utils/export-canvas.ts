@@ -216,6 +216,40 @@ export function exportAsJson(
   downloadText(json, `${sanitizeFilename(title)}.json`);
 }
 
+export function exportAsSemanticJson(
+  nodes: Node[],
+  edges: Edge[],
+  title = "canvas",
+): void {
+  const payload = {
+    format: "meshwork-diagram",
+    version: 1,
+    title,
+    components: nodes.map((node) => ({
+      id: node.id,
+      type: node.type || "server",
+      label: String(node.data?.label || node.type || "Component"),
+      ...(node.data?.description
+        ? { description: String(node.data.description) }
+        : {}),
+      ...(node.parentId ? { parentId: node.parentId } : {}),
+      position: node.position,
+    })),
+    connections: edges.map((edge) => ({
+      id: edge.id,
+      source: edge.source,
+      target: edge.target,
+      ...(edge.label || edge.data?.label
+        ? { label: String(edge.label || edge.data?.label) }
+        : {}),
+    })),
+  };
+  downloadText(
+    JSON.stringify(payload, null, 2),
+    `${sanitizeFilename(title)}-diagram.json`,
+  );
+}
+
 // ─── Import from JSON ────────────────────────────────────────────────
 
 export async function importFromJson(file: File): Promise<ImportedCanvas> {

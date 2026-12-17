@@ -9,6 +9,7 @@ import {
   exportAsPng,
   exportAsSvg,
   exportAsJson,
+  exportAsSemanticJson,
   importFromJson,
 } from "@/features/workspace/utils/export-canvas";
 import { normalizeNodeDimensions } from "@/features/canvas/nodes/node-geometry";
@@ -71,6 +72,11 @@ export function useCanvasExport({
   const handleExportJson = useCallback(() => {
     exportAsJson(nodes, edges, title || "canvas");
     toast({ title: "Exported as JSON", variant: "success" });
+  }, [nodes, edges, title, toast]);
+
+  const handleExportDiagramJson = useCallback(() => {
+    exportAsSemanticJson(nodes, edges, title || "canvas");
+    toast({ title: "Exported editable diagram JSON", variant: "success" });
   }, [nodes, edges, title, toast]);
 
   const handleImportJson = useCallback(
@@ -139,6 +145,7 @@ export function useCanvasExport({
     handleExportPng,
     handleExportSvg,
     handleExportJson,
+    handleExportDiagramJson,
     handleExportJsonDraft,
     handleImportJson,
   };
