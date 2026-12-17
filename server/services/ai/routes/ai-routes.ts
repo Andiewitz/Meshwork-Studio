@@ -188,6 +188,13 @@ export function createAIRoutes(context: AIRouteDependencies) {
           throw error;
         }
 
+        if ((webSearch || mapping) && resolved.provider !== "gemini")
+          return fail(
+            req,
+            res,
+            "VALIDATION_FAILED",
+            "Configure Gemini for repository review and web search.",
+          );
         if (
           tools?.length &&
           !aiCatalog.find((p) => p.id === resolved.provider)?.tools
@@ -239,6 +246,7 @@ export function createAIRoutes(context: AIRouteDependencies) {
         const providerRequest = {
           model: resolvedModel,
           webSearch,
+          ...(diagram ? { tool_choice: "required" } : {}),
           messages: webSearch
             ? [
                 {

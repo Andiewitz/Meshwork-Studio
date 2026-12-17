@@ -158,6 +158,8 @@ function buildGeminiPayload(request: ChatCompletionRequest, model: string) {
     ];
   }
 
+  if (request.tool_choice === "required" && request.tools?.length)
+    payload.toolConfig = { functionCallingConfig: { mode: "ANY" } };
   if (request.webSearch) payload.tools = [{ google_search: {} }];
 
   // Gemini 3 models use a shared output/thinking budget. Keep reasoning low so

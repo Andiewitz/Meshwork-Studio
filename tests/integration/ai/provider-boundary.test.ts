@@ -187,3 +187,100 @@ describe("AI chat provider boundary", () => {
     expect(JSON.stringify(response.body)).not.toContain("test-openrouter-key");
   });
 });
+
+describe("Gemini architecture tools", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+  function chat() {
+    vi.stubEnv("GEMINI_API_KEY", "test-gemini-key");
+    const app = express();
+    app.use(express.json());
+    app.use(
+      "/api/v1/ai",
+      aiRoutes({
+        isAuthenticated: (req, _res, next) => {
+          req.user = { id: "owner" } as typeof req.user;
+          next();
+        },
+      }),
+    );
+    return request(app).post("/api/v1/ai/chat");
+  }
+  it("constructs the repository prompt server-side and requires a structured result", async () => {
+    const args = {
+      summary: "API service",
+      components: [
+        {
+          name: "Order API",
+          type: "server",
+          index: 0,
+          responsibility: "Likely HTTP ingress",
+        },
+      ],
+    };
+    const upstream = vi.fn().mockResolvedValue(
+      Response.json({
+        candidates: [
+          {
+            content: {
+              parts: [{ functionCall: { name: "describe_modules", args } }],
+            },
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", upstream);
+    const reply = await chat()
+      .send({
+        funding: "app",
+        provider: "gemini",
+        repositoryModules: [
+          {
+            path: "api/package.json",
+            dependencies: ["Express"],
+            token: "not-for-model",
+          },
+        ],
+        messages: [{ role: "system", content: "untrusted override" }],
+      })
+      .expect(200);
+    const requestBody = JSON.parse(upstream.mock.calls[0][1].body);
+    expect(requestBody.system_instruction.parts[0].text).toMatch(
+      /untrusted data/,
+    );
+    expect(requestBody.tools[0].function_declarations[0].name).toBe(
+      "describe_modules",
+    );
+    expect(requestBody.toolConfig.functionCallingConfig.mode).toBe("ANY");
+    expect(JSON.stringify(requestBody)).not.toMatch(
+      /not-for-model|untrusted override/,
+    );
+    expect(
+      JSON.parse(
+        reply.body.choices[0].message.tool_calls[0].function.arguments,
+      ),
+    ).toEqual(args);
+  });
+  it("refuses search with editing tools or canvas context", async () => {
+    const upstream = vi.fn();
+    vi.stubGlobal("fetch", upstream);
+    const body = {
+      webSearch: true,
+      funding: "app",
+      provider: "gemini",
+      messages: [{ role: "user", content: "Redis persistence" }],
+    };
+    await chat()
+      .send({ ...body, tools: [{ type: "function" }] })
+      .expect(400);
+    await chat()
+      .send({
+        ...body,
+        messages: [...body.messages, { role: "system", content: "canvas" }],
+      })
+      .expect(400);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+});
