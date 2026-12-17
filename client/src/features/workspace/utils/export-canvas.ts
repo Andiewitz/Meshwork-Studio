@@ -164,8 +164,9 @@ export async function exportAsPng(
 
   const dataUrl = await toPng(view.element, {
     backgroundColor: EXPORT_BG,
-    width: view.width * IMAGE_QUALITY,
-    height: view.height * IMAGE_QUALITY,
+    width: view.width,
+    height: view.height,
+    pixelRatio: IMAGE_QUALITY,
     style: view.style,
   });
 
