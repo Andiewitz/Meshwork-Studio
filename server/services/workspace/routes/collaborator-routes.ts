@@ -1,4 +1,6 @@
 import type { Express, Request } from "express";
+import { z } from "zod";
+import { projectInvitations } from "../db/invitations";
 import { api } from "@shared/routes";
 import { csrfProtect } from "../../../auth";
 import { createChildLogger } from "@server/lib/logger";
@@ -32,6 +34,99 @@ export function registerCollaboratorRoutes(
     const workspace = await workspaceStorage.getWorkspace(getParamId(req));
     return workspace?.userId === getUserId(req) ? workspace : undefined;
   };
+  const invitationId = (req: Request) =>
+    z.string().uuid().safeParse(getParamId(req, "invitationId"));
+  async function profilesFor(ids: string[], req: Request) {
+    const byId = new Map<
+      string,
+      Awaited<ReturnType<typeof getCollaboratorProfiles>>["users"][number]
+    >();
+    for (let offset = 0; offset < ids.length; offset += 100) {
+      const profiles = await getCollaboratorProfiles(
+        ids.slice(offset, offset + 100),
+        { requestId: req.requestId },
+      );
+      for (const user of profiles.users) byId.set(user.id, user);
+    }
+    return byId;
+  }
+  app.get(
+    api.workspaces.invitations.path,
+    isAuthenticated,
+    async (req, res) => {
+      res.set("Cache-Control", "private, no-store");
+      const inbox = await projectInvitations.received(getUserId(req));
+      const owners = await profilesFor(
+        [...new Set(inbox.map((i) => i.addedBy))],
+        req,
+      );
+      return res.json({
+        invitations: inbox.map(({ addedBy, ...details }) => ({
+          ...details,
+          owner: owners.get(addedBy)?.name || "A Meshwork member",
+        })),
+      });
+    },
+  );
+  app.post(
+    api.workspaces.replyInvitation.path,
+    csrfProtect,
+    isAuthenticated,
+    async (req, res) => {
+      const id = invitationId(req);
+      const response = api.workspaces.replyInvitation.input.safeParse(req.body);
+      if (!id.success || !response.success)
+        return fail(
+          req,
+          res,
+          "VALIDATION_FAILED",
+          "Invalid invitation response.",
+        );
+      const workspaceId = await projectInvitations.reply(
+        id.data,
+        getUserId(req),
+        response.data.decision,
+      );
+      if (!workspaceId)
+        return fail(
+          req,
+          res,
+          "NOT_FOUND",
+          "This invitation is no longer available.",
+        );
+      return res.status(204).end();
+    },
+  );
+  app.delete(
+    api.workspaces.cancelInvitation.path,
+    csrfProtect,
+    isAuthenticated,
+    async (req, res) => {
+      if (!(await ownerWorkspace(req)))
+        return fail(
+          req,
+          res,
+          "FORBIDDEN",
+          "Only the owner can cancel invitations.",
+        );
+      const id = invitationId(req);
+      if (
+        !id.success ||
+        !(await projectInvitations.cancel(
+          id.data,
+          getParamId(req),
+          getUserId(req),
+        ))
+      )
+        return fail(
+          req,
+          res,
+          "NOT_FOUND",
+          "This invitation is no longer pending. Check who has access.",
+        );
+      return res.status(204).end();
+    },
+  );
   app.get(api.workspaces.role.path, isAuthenticated, async (req, res) => {
     try {
       const id = getParamId(req);
@@ -61,21 +156,23 @@ export function registerCollaboratorRoutes(
     async (req, res) => {
       if (!(await ownerWorkspace(req)))
         return fail(req, res, "FORBIDDEN", "Forbidden");
-      const grants = await workspaceStorage.listWorkspaceCollaborators(
-        getParamId(req),
+      res.set("Cache-Control", "private, no-store");
+      const [grants, pending] = await Promise.all([
+        workspaceStorage.listWorkspaceCollaborators(getParamId(req)),
+        projectInvitations.sent(getParamId(req), getUserId(req)),
+      ]);
+      const byId = await profilesFor(
+        [...grants, ...pending].map((g) => g.userId),
+        req,
       );
-      const byId = new Map<
-        string,
-        Awaited<ReturnType<typeof getCollaboratorProfiles>>["users"][number]
-      >();
-      for (let offset = 0; offset < grants.length; offset += 100) {
-        const profiles = await getCollaboratorProfiles(
-          grants.slice(offset, offset + 100).map((grant) => grant.userId),
-          { requestId: req.requestId },
-        );
-        for (const user of profiles.users) byId.set(user.id, user);
-      }
       return res.json({
+        invitations: pending.map(({ id, userId, permission, expiresAt }) => ({
+          id,
+          userId,
+          permission,
+          expiresAt,
+          profile: byId.get(userId) ?? null,
+        })),
         collaborators: grants.map((grant) => ({
           userId: grant.userId,
           permission: grant.permission,
@@ -102,15 +199,26 @@ export function registerCollaboratorRoutes(
           req,
           res,
           "VALIDATION_FAILED",
-          "Unable to add this collaborator",
+          user
+            ? "You already own this project."
+            : "Use the email of a verified Meshwork account.",
         );
-      const grant = await workspaceStorage.upsertWorkspaceCollaborator({
+      const grant = await projectInvitations.create({
         workspaceId: getParamId(req),
         userId: user.id,
         permission: parsed.data.permission,
         addedBy: getUserId(req),
       });
+      if (!grant)
+        return fail(
+          req,
+          res,
+          "DUPLICATE_VALUE",
+          "This person already has access or a pending invitation.",
+        );
       return res.status(201).json({
+        id: grant.id,
+        expiresAt: grant.expiresAt,
         userId: grant.userId,
         permission: grant.permission,
         profile: user,

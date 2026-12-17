@@ -9,6 +9,7 @@ import {
   index,
   primaryKey,
   uuid,
+  unique,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -74,6 +75,30 @@ export const workspaces = pgTable(
     ).on(table.userId, table.collectionId, table.createdAt.desc()),
     collectionIdx: index("IDX_workspaces_collection_id").on(table.collectionId),
   }),
+);
+
+// A pending invitation is deliberately separate from all access checks.
+export const invitations = pgTable(
+  "workspace_invitations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    addedBy: text("added_by").notNull(),
+    permission: text("permission")
+      .$type<WorkspaceCollaboratorPermission>()
+      .notNull()
+      .default("view"),
+    expiresAt: timestamp("expires_at", { withTimezone: true })
+      .notNull()
+      .default(sql`now() + interval '7 days'`),
+  },
+  (table) => [
+    unique().on(table.workspaceId, table.userId),
+    index("workspace_invitation_recipient").on(table.userId, table.expiresAt),
+  ],
 );
 
 /**

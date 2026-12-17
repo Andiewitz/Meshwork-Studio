@@ -244,4 +244,19 @@ export const MIGRATIONS: Migration[] = [
  CREATE INDEX IF NOT EXISTS workspace_outbox_claim ON workspace_outbox_events(created_at,id) WHERE processed_at IS NULL AND dead_lettered_at IS NULL;
 `,
   },
+  {
+    version: "0028_workspace_invitations",
+    up: `
+      CREATE TABLE workspace_invitations (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL,
+        added_by TEXT NOT NULL CHECK (added_by <> user_id),
+        permission TEXT NOT NULL DEFAULT 'view' CHECK (permission IN ('view','edit')),
+        expires_at TIMESTAMPTZ NOT NULL DEFAULT now() + interval '7 days',
+        UNIQUE(workspace_id,user_id)
+      );
+      CREATE INDEX workspace_invitation_recipient ON workspace_invitations(user_id,expires_at);
+    `,
+  },
 ];
