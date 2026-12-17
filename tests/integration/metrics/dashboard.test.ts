@@ -4,6 +4,7 @@ import express from "express";
 import { requestIdMiddleware } from "@server/middleware/request-id";
 import { InternalCallError } from "@server/lib/internal";
 import { metricsMiddleware } from "@server/middleware/metrics-middleware";
+import { metricsRegistry } from "@server/lib/metrics";
 
 const { searchAudit } = vi.hoisted(() => ({ searchAudit: vi.fn() }));
 vi.mock("@server/auth/internal-client", () => ({
@@ -57,6 +58,7 @@ describe("admin metrics surface (lockdown: admins only, JSON not text)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     searchAudit.mockReset();
+    metricsRegistry.resetMetrics();
   });
 
   it("live aggregates serve JSON with error split + uptime, no exposition text", async () => {
@@ -93,9 +95,10 @@ describe("admin metrics surface (lockdown: admins only, JSON not text)", () => {
         errors: 1,
       },
     });
-    expect(measured.body.requests4xx).toBeGreaterThanOrEqual(1);
-    expect(measured.body.requests5xx).toBeGreaterThanOrEqual(1);
-    expect(measured.body.totalRequests).toEqual(expect.any(Number));
+    expect(measured.body.requests2xx).toBe(1);
+    expect(measured.body.requests4xx).toBe(1);
+    expect(measured.body.requests5xx).toBe(1);
+    expect(measured.body.totalRequests).toBe(3);
     expect(measured.body.startedAt).toEqual(expect.any(String));
     expect(JSON.stringify(measured.body)).not.toContain("# HELP");
   });
