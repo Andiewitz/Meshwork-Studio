@@ -47,6 +47,8 @@ it("keeps one project title and provides actions through the project menu", asyn
     handleExportSvg: noOp,
     handleExportJson: noOp,
     handleImportJson: noOp,
+    previewImportJson: vi.fn().mockResolvedValue({ nodes: [], edges: [] }),
+    handleImportText: noOp,
     handleDuplicate: noOp,
     handleDeleteWorkspace: noOp,
     handleRename: noOp,
@@ -77,5 +79,17 @@ it("keeps one project title and provides actions through the project menu", asyn
   )!;
   await act(async () => arrange.click());
   expect(onArrangeNodes).toHaveBeenCalledOnce();
+  await act(async () =>
+    document
+      .querySelector<HTMLButtonElement>('[aria-label="Project menu"]')!
+      .click(),
+  );
+  const pasteJson = [...document.querySelectorAll("button")].find((button) =>
+    button.textContent?.includes("Paste or edit JSON"),
+  );
+  expect(pasteJson).toBeTruthy();
+  await act(async () => pasteJson!.click());
+  expect(document.body.textContent).toContain("Edit or paste diagram JSON");
+  expect(document.querySelector("#diagram-json-editor")).toBeTruthy();
   await act(async () => root.unmount());
 });

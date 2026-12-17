@@ -47,10 +47,18 @@ import {
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import React, { useRef, useState } from "react";
+import {
+  Background,
+  ReactFlow,
+  ReactFlowProvider,
+  type Edge,
+  type Node,
+} from "@xyflow/react";
 import { LuPanelLeft } from "react-icons/lu";
 import { Link } from "wouter";
 import { CollaboratorsDialog } from "@/features/projects/sharing/CollaboratorsDialog";
 import { WorkspaceMembers } from "@/features/projects/sharing/WorkspaceMembers";
+import type { DiagramImportMode } from "@/features/canvas/editing/use-canvas-export";
 
 export interface WorkspaceHeaderProps {
   theme: "dark" | "light";
@@ -87,7 +95,16 @@ export interface WorkspaceHeaderProps {
   handleExportSvg: () => void;
   handleExportJson: () => void;
   handleExportDiagramJson?: () => void;
-  handleImportJson: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleImportJson: (
+    e: React.ChangeEvent<HTMLInputElement>,
+    mode?: DiagramImportMode,
+  ) => void;
+  previewImportJson: (text: string) => Promise<{
+    title?: string;
+    nodes: Node[];
+    edges: Edge[];
+  }>;
+  handleImportText: (text: string, mode?: DiagramImportMode) => void;
   handleDuplicate: () => void;
   handleDeleteWorkspace: () => void;
   handleRename: (newName: string) => void;
@@ -124,6 +141,8 @@ export function WorkspaceHeader({
   handleExportJson,
   handleExportDiagramJson,
   handleImportJson,
+  previewImportJson,
+  handleImportText,
   handleDuplicate,
   handleDeleteWorkspace,
   handleRename,
@@ -140,6 +159,16 @@ export function WorkspaceHeader({
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(workspace?.title || "");
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [jsonEditorOpen, setJsonEditorOpen] = useState(false);
+  const [jsonText, setJsonText] = useState("");
+  const [jsonError, setJsonError] = useState<string | null>(null);
+  const [jsonPreview, setJsonPreview] = useState<{
+    title?: string;
+    nodes: Node[];
+    edges: Edge[];
+  } | null>(null);
+  const [jsonImportMode, setJsonImportMode] =
+    useState<DiagramImportMode>("NEW");
   const importFileRef = useRef<HTMLInputElement>(null);
 
   const handleStartRename = () => {
@@ -459,6 +488,19 @@ export function WorkspaceHeader({
                     <ArrowUpTrayIcon className="w-3.5 h-3.5 ws-muted" />
                     Import JSON
                   </button>
+                  <button
+                    onClick={() => {
+                      setProjectMenuOpen(false);
+                      setJsonEditorOpen(true);
+                      setJsonText("");
+                      setJsonPreview(null);
+                      setJsonError(null);
+                    }}
+                    className="sketch-mi"
+                  >
+                    <DocumentTextIcon className="w-3.5 h-3.5 ws-muted" />
+                    Paste or edit JSON…
+                  </button>
                   <input
                     ref={importFileRef}
                     type="file"
@@ -640,6 +682,145 @@ export function WorkspaceHeader({
         isOwner={Boolean(user?.id && workspace?.userId === user.id)}
         ownerName={userName}
       />
+
+      <Dialog open={jsonEditorOpen} onOpenChange={setJsonEditorOpen}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-6xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-5">
+          <DialogHeader>
+            <DialogTitle>Edit or paste diagram JSON</DialogTitle>
+            <DialogDescription className="ws-muted">
+              Paste an exported diagram or edit its JSON. Preview validates the
+              graph and shows its nodes and connections before import.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid min-h-[420px] gap-4 lg:grid-cols-2">
+            <section className="flex min-h-[380px] flex-col gap-2">
+              <label
+                htmlFor="diagram-json-editor"
+                className="text-sm font-medium ws-ink"
+              >
+                Diagram JSON
+              </label>
+              <textarea
+                id="diagram-json-editor"
+                aria-label="Diagram JSON"
+                className="min-h-[360px] flex-1 resize-y rounded-md border border-[var(--hairline)] bg-[var(--surface)] p-3 font-mono text-xs ws-ink"
+                spellCheck={false}
+                value={jsonText}
+                onChange={(event) => {
+                  setJsonText(event.target.value);
+                  setJsonPreview(null);
+                  setJsonError(null);
+                }}
+                placeholder={'{\n  "nodes": [],\n  "edges": []\n}'}
+              />
+            </section>
+            <section className="flex min-h-[380px] flex-col gap-2">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-medium ws-ink">
+                  Live graph preview
+                </h3>
+                <span className="text-xs ws-muted">
+                  {jsonPreview
+                    ? `${jsonPreview.nodes.length} nodes · ${jsonPreview.edges.length} connections`
+                    : "Preview after editing"}
+                </span>
+              </div>
+              <div className="relative min-h-[360px] flex-1 overflow-hidden rounded-md border border-[var(--hairline)] bg-[var(--surface)]">
+                {jsonPreview ? (
+                  <ReactFlowProvider>
+                    <ReactFlow
+                      nodes={jsonPreview.nodes}
+                      edges={jsonPreview.edges}
+                      fitView
+                      fitViewOptions={{ padding: 0.2 }}
+                      nodesDraggable={false}
+                      nodesConnectable={false}
+                      elementsSelectable={false}
+                      proOptions={{ hideAttribution: true }}
+                    >
+                      <Background />
+                    </ReactFlow>
+                  </ReactFlowProvider>
+                ) : (
+                  <div className="flex h-full min-h-[360px] items-center justify-center px-8 text-center text-sm ws-muted">
+                    Validate the JSON to inspect the diagram here.
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
+          {jsonError && (
+            <p
+              role="alert"
+              className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300"
+            >
+              {jsonError}
+            </p>
+          )}
+          <fieldset className="flex flex-wrap items-center gap-2 border-0 p-0">
+            <legend className="mb-2 w-full text-sm font-medium ws-ink">
+              Import behavior
+            </legend>
+            {(
+              [
+                ["NEW", "Open as new project"],
+                ["INSERT", "Insert into this diagram"],
+                ["REPLACE", "Replace this diagram"],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={jsonImportMode === mode}
+                className={`btn ${jsonImportMode === mode ? "btn--primary" : ""}`}
+                onClick={() => setJsonImportMode(mode)}
+                disabled={mode !== "NEW" && !canEdit}
+              >
+                {label}
+              </button>
+            ))}
+          </fieldset>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setJsonEditorOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={!jsonText.trim()}
+              onClick={() => {
+                setJsonError(null);
+                void previewImportJson(jsonText)
+                  .then((preview) => setJsonPreview(preview))
+                  .catch((error: unknown) => {
+                    setJsonPreview(null);
+                    setJsonError(
+                      error instanceof Error ? error.message : String(error),
+                    );
+                  });
+              }}
+            >
+              Validate and preview
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={!jsonPreview || !canEdit}
+              onClick={() => {
+                if (!jsonPreview) return;
+                handleImportText(jsonText, jsonImportMode);
+                setJsonEditorOpen(false);
+              }}
+            >
+              Import diagram
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
         <DialogContent className="max-w-sm p-5">

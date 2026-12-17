@@ -36,6 +36,8 @@ interface CanvasExportOptions {
   }) => void;
 }
 
+export type DiagramImportMode = "NEW" | "INSERT" | "REPLACE";
+
 /**
  * Canvas export (PNG, SVG, JSON) and JSON import for the workspace page.
  * The file input is owned here so callers only wire up the returned ref.
@@ -91,7 +93,10 @@ export function useCanvasExport({
   }, [nodes, edges, title, toast]);
 
   const handleImportJson = useCallback(
-    async (e: ChangeEvent<HTMLInputElement>) => {
+    async (
+      e: ChangeEvent<HTMLInputElement>,
+      requestedMode?: DiagramImportMode,
+    ) => {
       const file = e.target.files?.[0];
       if (!file) return;
       try {
@@ -103,12 +108,14 @@ export function useCanvasExport({
         const imported = await importFromJson(file);
         const { nodes: importedNodes, edges: importedEdges } = imported;
         const hasCurrentGraph = nodes.length > 0 || edges.length > 0;
-        const mode = hasCurrentGraph
-          ? window.prompt(
-              `Import ${importedNodes.length} components and ${importedEdges.length} connections. Type NEW to open in a new project, INSERT to add beside this diagram, or REPLACE to replace it.`,
-              "NEW",
-            )
-          : "REPLACE";
+        const mode =
+          requestedMode ??
+          (hasCurrentGraph
+            ? window.prompt(
+                `Import ${importedNodes.length} components and ${importedEdges.length} connections. Type NEW to open in a new project, INSERT to add beside this diagram, or REPLACE to replace it.`,
+                "NEW",
+              )
+            : "REPLACE");
         if (mode === "NEW") {
           onOpenNewProject?.({
             title: imported.title,
@@ -215,6 +222,30 @@ export function useCanvasExport({
     ],
   );
 
+  const previewImportJson = useCallback(async (text: string) => {
+    const file = new File([text], "pasted-diagram.json", {
+      type: "application/json",
+    });
+    return importFromJson(file);
+  }, []);
+
+  const handleImportText = useCallback(
+    (text: string, mode: DiagramImportMode = "NEW") => {
+      const file = new File([text], "pasted-diagram.json", {
+        type: "application/json",
+      });
+      const target = {
+        files: [file],
+        value: "",
+      } as unknown as HTMLInputElement;
+      return handleImportJson(
+        { target } as ChangeEvent<HTMLInputElement>,
+        mode,
+      );
+    },
+    [handleImportJson],
+  );
+
   /** Export a snapshot that is not the live canvas, such as a local draft. */
   const handleExportJsonDraft = useCallback(
     (draftNodes: Node[], draftEdges: Edge[], suffix: string) => {
@@ -230,5 +261,7 @@ export function useCanvasExport({
     handleExportDiagramJson,
     handleExportJsonDraft,
     handleImportJson,
+    previewImportJson,
+    handleImportText,
   };
 }

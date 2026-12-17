@@ -547,6 +547,8 @@ function WorkspaceView() {
     handleExportDiagramJson,
     handleExportJsonDraft,
     handleImportJson,
+    previewImportJson,
+    handleImportText,
   } = useCanvasExport({
     rfInstance,
     title: workspace?.title,
@@ -1185,6 +1187,8 @@ function WorkspaceView() {
         handleExportJson={handleExportJson}
         handleExportDiagramJson={handleExportDiagramJson}
         handleImportJson={handleImportJson}
+        previewImportJson={previewImportJson}
+        handleImportText={handleImportText}
         handleDuplicate={handleDuplicate}
         handleDeleteWorkspace={handleDeleteWorkspace}
         handleRename={handleRename}
