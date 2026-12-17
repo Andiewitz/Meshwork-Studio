@@ -1425,18 +1425,93 @@ function WorkspaceView() {
                       return (
                         <>
                           {!isMultiSelect && (
-                            <button
-                              onClick={() => {
-                                setSelectedNodeId(menu.id);
-                              }}
-                              className="sketch-mi"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                              <span className="flex-1 text-left">
-                                Edit Properties
-                              </span>
-                              <span className="sketch-mi__hint">Dbl-click</span>
-                            </button>
+                            <>
+                              <button
+                                onClick={() => {
+                                  setSelectedNodeId(menu.id);
+                                }}
+                                className="sketch-mi"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                                <span className="flex-1 text-left">
+                                  Edit Properties
+                                </span>
+                                <span className="sketch-mi__hint">
+                                  Dbl-click
+                                </span>
+                              </button>
+                              {canEdit &&
+                                (() => {
+                                  const source = nodes.find(
+                                    (node) => node.id === menu.id,
+                                  );
+                                  if (!source) return null;
+                                  const { width } = getNodeDimensions(source);
+                                  return (
+                                    <button
+                                      type="button"
+                                      className="sketch-mi"
+                                      onClick={() => {
+                                        const label =
+                                          source.type === "workflow-decision"
+                                            ? window.prompt(
+                                                "Outcome label",
+                                                "Yes",
+                                              )
+                                            : "";
+                                        if (label === null) return;
+                                        const created = addNode(
+                                          source.type?.startsWith("workflow-")
+                                            ? "workflow-task"
+                                            : "microservice",
+                                          source.type === "workflow-decision"
+                                            ? "Approved"
+                                            : "New step",
+                                          {
+                                            x:
+                                              source.position.x +
+                                              width +
+                                              gridSize * 3,
+                                            y: source.position.y,
+                                          },
+                                        );
+                                        if (created) {
+                                          onConnect({
+                                            source: source.id,
+                                            target: created.id,
+                                            sourceHandle: "right",
+                                            targetHandle: "left-target",
+                                          });
+                                          if (label) {
+                                            setEdges((current) =>
+                                              current.map((edge) =>
+                                                edge.source === source.id &&
+                                                edge.target === created.id
+                                                  ? {
+                                                      ...edge,
+                                                      label,
+                                                      data: {
+                                                        ...edge.data,
+                                                        label,
+                                                      },
+                                                    }
+                                                  : edge,
+                                              ),
+                                            );
+                                          }
+                                        }
+                                      }}
+                                    >
+                                      <span className="w-3.5 text-center">
+                                        +
+                                      </span>
+                                      <span className="flex-1 text-left">
+                                        Add connected step
+                                      </span>
+                                    </button>
+                                  );
+                                })()}
+                            </>
                           )}
                           <button
                             onClick={() =>
