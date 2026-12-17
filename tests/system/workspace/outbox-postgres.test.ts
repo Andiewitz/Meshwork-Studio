@@ -93,26 +93,28 @@ describe("workspace outbox PostgreSQL ownership", () => {
   });
 
   it("persists owner, editor, and viewer grants without crossing workspace boundaries", async () => {
-    await storage.createWorkspace({
-      id: "persist-a",
+    const projectA = await storage.createWorkspace({
       title: "Original",
       userId: "owner-a",
       type: "system",
+      tags: [],
+      groups: [],
     });
-    await storage.createWorkspace({
-      id: "persist-b",
+    const projectB = await storage.createWorkspace({
       title: "Other project",
       userId: "owner-b",
       type: "system",
+      tags: [],
+      groups: [],
     });
     await storage.upsertWorkspaceCollaborator({
-      workspaceId: "persist-a",
+      workspaceId: projectA.id,
       userId: "editor-a",
       permission: "edit",
       addedBy: "owner-a",
     });
     await storage.upsertWorkspaceCollaborator({
-      workspaceId: "persist-a",
+      workspaceId: projectA.id,
       userId: "viewer-a",
       permission: "view",
       addedBy: "owner-a",
@@ -120,24 +122,26 @@ describe("workspace outbox PostgreSQL ownership", () => {
 
     await expect(
       storage.updateWorkspaceCollaboratorPermission(
-        "persist-a",
+        projectA.id,
         "owner-a",
         "view",
       ),
     ).rejects.toThrow();
     await storage.updateWorkspaceCollaboratorPermission(
-      "persist-a",
+      projectA.id,
       "editor-a",
       "view",
     );
-    await storage.updateWorkspace("persist-a", { title: "Updated" });
+    await storage.updateWorkspace(projectA.id, { title: "Updated" });
 
     const workspaceRows = (
-      await pool.query("SELECT id, title, user_id FROM workspaces ORDER BY id")
+      await pool.query(
+        "SELECT id, title, user_id FROM workspaces ORDER BY user_id",
+      )
     ).rows;
     expect(workspaceRows).toEqual([
-      { id: "persist-a", title: "Updated", user_id: "owner-a" },
-      { id: "persist-b", title: "Other project", user_id: "owner-b" },
+      { id: projectA.id, title: "Updated", user_id: "owner-a" },
+      { id: projectB.id, title: "Other project", user_id: "owner-b" },
     ]);
     const grants = (
       await pool.query(
@@ -145,12 +149,12 @@ describe("workspace outbox PostgreSQL ownership", () => {
       )
     ).rows;
     expect(grants).toEqual([
-      { workspace_id: "persist-a", user_id: "editor-a", permission: "view" },
-      { workspace_id: "persist-a", user_id: "viewer-a", permission: "view" },
+      { workspace_id: projectA.id, user_id: "editor-a", permission: "view" },
+      { workspace_id: projectA.id, user_id: "viewer-a", permission: "view" },
     ]);
     await expect(
       storage.updateWorkspaceCollaboratorPermission(
-        "persist-b",
+        projectB.id,
         "editor-a",
         "edit",
       ),
@@ -158,7 +162,8 @@ describe("workspace outbox PostgreSQL ownership", () => {
     expect(
       (
         await pool.query(
-          "SELECT permission FROM workspace_collaborators WHERE workspace_id='persist-a' AND user_id='editor-a'",
+          "SELECT permission FROM workspace_collaborators WHERE workspace_id=$1 AND user_id='editor-a'",
+          [projectA.id],
         )
       ).rows[0].permission,
     ).toBe("view");

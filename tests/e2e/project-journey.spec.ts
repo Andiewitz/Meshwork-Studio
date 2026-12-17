@@ -89,6 +89,7 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     await createdToast
       .getByRole("button", { name: "Dismiss notification" })
       .click();
+    const projectURL = page.url();
     await page.goto("/home");
     const projectCard = page
       .locator(".dashboard-workspace-card")
@@ -106,7 +107,6 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
     ).toHaveAttribute("aria-pressed", "true");
     await page.goto(projectURL);
     await page.getByRole("button", { name: "Essential only" }).click();
-    const projectURL = page.url();
     const blank = page.getByRole("button", { name: "Start blank" });
     await blank.click();
     await expect(
