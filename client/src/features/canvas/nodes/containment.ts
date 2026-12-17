@@ -1,3 +1,4 @@
+import { readFold, withFold } from "../folds/folds";
 import type { Edge, Node } from "@xyflow/react";
 import { CONTAINER_TYPES } from "@/features/canvas/nodes/node-registry";
 import { getNodeDimensions } from "@/features/canvas/nodes/node-geometry";
@@ -176,7 +177,7 @@ export function duplicateCanvasSubtrees(
       : undefined;
     const isCopiedRoot = !node.parentId || !copiedIds.has(node.parentId);
     return {
-      ...node,
+      ...(readFold(node) ? withFold(node) : node),
       id: copiedIds.get(node.id)!,
       ...(copiedParentId
         ? { parentId: copiedParentId, extent: "parent" as const }

@@ -1,3 +1,4 @@
+import { copyFoldIds } from "../folds/folds";
 import {
   useCallback,
   type ChangeEvent,
@@ -144,12 +145,14 @@ export function useCanvasExport({
             ? Math.min(...importedNodes.map((node) => node.position.x))
             : 0;
           const offset = importedNodes.length ? maxRight + 160 - minLeft : 0;
-          nextNodes = importedNodes.map((node) => ({
-            ...node,
-            id: ids.get(node.id)!,
-            parentId: node.parentId ? ids.get(node.parentId) : undefined,
-            position: { ...node.position, x: node.position.x + offset },
-          }));
+          nextNodes = copyFoldIds(importedNodes, () => crypto.randomUUID()).map(
+            (node) => ({
+              ...node,
+              id: ids.get(node.id)!,
+              parentId: node.parentId ? ids.get(node.parentId) : undefined,
+              position: { ...node.position, x: node.position.x + offset },
+            }),
+          );
           nextEdges = importedEdges.map((edge) => ({
             ...edge,
             id: crypto.randomUUID(),
