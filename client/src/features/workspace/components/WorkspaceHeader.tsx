@@ -86,7 +86,7 @@ export interface WorkspaceHeaderProps {
   handleExportPng: () => void;
   handleExportSvg: () => void;
   handleExportJson: () => void;
-  handleExportDiagramJson: () => void;
+  handleExportDiagramJson?: () => void;
   handleImportJson: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleDuplicate: () => void;
   handleDeleteWorkspace: () => void;
@@ -442,7 +442,7 @@ export function WorkspaceHeader({
               <button
                 onClick={() => {
                   setProjectMenuOpen(false);
-                  handleExportDiagramJson();
+                  handleExportDiagramJson?.();
                 }}
                 className="sketch-mi"
               >

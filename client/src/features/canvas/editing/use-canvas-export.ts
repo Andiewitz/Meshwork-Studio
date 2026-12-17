@@ -150,7 +150,11 @@ export function useCanvasExport({
         );
         const normalizedEdges = nextEdges.map((edge) => ({
           ...edge,
-          label: edge.label ?? edge.data?.label,
+          label:
+            edge.label ??
+            (typeof edge.data?.label === "string"
+              ? edge.data.label
+              : undefined),
         }));
         setEdges(
           mode === "INSERT" ? [...edges, ...normalizedEdges] : normalizedEdges,
