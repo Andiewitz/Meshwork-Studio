@@ -13,7 +13,6 @@ import {
 import { mapNodeType } from "@/features/canvas/nodes/unknown-node";
 import {
   CONTAINER_TYPES,
-  NODE_SIZES,
   VALID_TYPES,
 } from "@/features/canvas/nodes/node-registry";
 import {
@@ -21,7 +20,10 @@ import {
   nodeTypesList,
   trackNodeUsage,
 } from "@/features/canvas/nodes/node-types";
-import { withNodeDimensions } from "@/features/canvas/nodes/node-geometry";
+import {
+  withNodeDimensions,
+  initialNodeDimensions,
+} from "@/features/canvas/nodes/node-geometry";
 import {
   duplicateCanvasSubtrees,
   expandNodeSubtreeIds,
@@ -102,16 +104,11 @@ export function useCanvasNodeEdits({
       if (!canEdit || draftConflictRef.current) return;
       if (recordHistory) takeSnapshot();
       const nodeTypeInfo = nodeTypesList.find((n) => n.type === type);
-      const dim = NODE_SIZES[type] || { w: 168, h: 96 };
       const newNode: Node = {
         id: crypto.randomUUID(),
         type,
         position,
-        width:
-          type === "user" || type === "database"
-            ? Math.max(dim.w, 96 + label.length * 9)
-            : dim.w,
-        height: dim.h,
+        ...initialNodeDimensions(type, label),
         style: {},
         data: {
           label: label,

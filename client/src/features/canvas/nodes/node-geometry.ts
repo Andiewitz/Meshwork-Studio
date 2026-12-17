@@ -4,6 +4,23 @@ import {
   getNodeSize,
 } from "@/features/canvas/nodes/node-registry";
 
+/** Size new catalog entries for the displayed name without resizing saved art. */
+export function initialNodeDimensions(type: string, label: string) {
+  const { w, h } = getNodeSize(type);
+  const width =
+    type === "junction" || type === "note" || type === "annotation"
+      ? w
+      : Math.max(
+          w,
+          Math.min(
+            320,
+            (type === "user" || type === "database" ? 96 : 86) +
+              label.length * 8,
+          ),
+        );
+  return { width, height: h };
+}
+
 /** Minimum sizes apply to new resize operations, not to existing saved frames. */
 export function getNodeMinimumDimensions(type?: string): {
   width: number;

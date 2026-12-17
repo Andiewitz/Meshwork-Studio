@@ -8,6 +8,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NodeSample } from "@/features/canvas/nodes/NodeSample";
+import { catalogGroup } from "@/features/canvas/nodes/catalog-groups";
 import { searchNodeCatalog } from "@/features/canvas/nodes/node-types";
 import {
   CONNECTION_PRESETS,
@@ -69,6 +71,7 @@ export function ConnectedStepDialog({
         .map((node) => ({
           id: node.id,
           title: nodeName(node),
+          type: node.type ?? "generic",
           detail: node.type ?? "Component",
         }))
         .filter((o) =>
@@ -77,11 +80,12 @@ export function ConnectedStepDialog({
             .includes(query.trim().toLowerCase()),
         )
     : searchNodeCatalog(query)
-        .sort((a, b) => rank(a.type) - rank(b.type))
+        .sort((a, b) => (query.trim() ? 0 : rank(a.type) - rank(b.type)))
         .map((item) => ({
           id: item.type,
           title: item.label,
-          detail: item.category,
+          type: item.type,
+          detail: catalogGroup(item.type),
         }));
   const selected = options.find((o) => o.id === choice) ?? options.at(0);
   return (
@@ -155,18 +159,21 @@ export function ConnectedStepDialog({
               />
             </Field>
             {selected ? (
-              <select
-                aria-label="Destination"
-                className="sketch-select block w-full"
-                value={selected.id}
-                onChange={(event) => setChoice(event.target.value)}
-              >
-                {options.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.title} · {option.detail}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-2 min-w-0">
+                <NodeSample type={selected.type} />
+                <select
+                  aria-label="Destination"
+                  className="sketch-select block min-w-0 flex-1 truncate"
+                  value={selected.id}
+                  onChange={(event) => setChoice(event.target.value)}
+                >
+                  {options.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.title} · {option.detail}
+                    </option>
+                  ))}
+                </select>
+              </div>
             ) : (
               <p role="status" className="ws-muted">
                 No matches. Try another name or role.

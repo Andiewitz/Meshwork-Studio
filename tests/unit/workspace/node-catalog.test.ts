@@ -1,3 +1,5 @@
+import { catalogPosition } from "@/features/canvas/nodes/catalog-position";
+import { catalogGroups } from "@/features/canvas/nodes/node-types";
 import { describe, expect, it } from "vitest";
 import { NODE_DEFINITIONS } from "@/features/canvas/nodes/node-registry";
 import {
@@ -48,4 +50,43 @@ describe("node catalog consistency", () => {
     ).toBe(false);
     expect(searchNodeCatalog("no-such-component-xyz")).toEqual([]);
   });
+});
+
+it("groups every palette entry once and puts exact roles and aliases first", () => {
+  const all = catalogGroups.flatMap(({ entries }) =>
+    entries.map((entry) => entry.type),
+  );
+  expect(new Set(all).size).toBe(all.length);
+  expect(all.sort()).toEqual(
+    searchNodeCatalog("")
+      .map((entry) => entry.type)
+      .sort(),
+  );
+  expect(searchNodeCatalog("service")[0].type).toBe("microservice");
+  expect(searchNodeCatalog("postgres")[0].type).toBe("database");
+  expect(searchNodeCatalog("workflow decision")[0].type).toBe(
+    "workflow-decision",
+  );
+  expect(searchNodeCatalog("load-balancer")[0].type).toBe("loadBalancer");
+  expect(searchNodeCatalog("redis")[0].type).toBe("cache");
+});
+it("keeps right-click coordinates and finds the nearest free toolbar slot", () => {
+  const point = { x: 200, y: 200 },
+    size = { width: 160, height: 80 };
+  const make = (y: number) => ({
+    id: String(y),
+    type: "server",
+    position: { x: 120, y },
+    ...size,
+    data: {},
+  });
+  const nodes = [make(160), make(260)];
+  expect(catalogPosition(point, size, nodes, 20, false)).toEqual(point);
+  expect(catalogPosition(point, size, nodes, 20, true)).toEqual({
+    x: 120,
+    y: 60,
+  });
+  expect(
+    catalogPosition(point, size, [{ ...make(160), type: "region" }], 20, true),
+  ).toEqual({ x: 120, y: 160 });
 });

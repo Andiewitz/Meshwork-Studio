@@ -2,6 +2,7 @@ import React from "react";
 import { SystemNode } from "@/features/canvas/nodes/SystemNode";
 import { NODE_DEFINITIONS } from "@/features/canvas/nodes/node-registry";
 export { EXPANDABLE_TYPES } from "@/features/canvas/nodes/node-registry";
+import { catalogGroup } from "./catalog-groups";
 import { nodeGlyph } from "./node-glyph";
 import {
   ServerIcon as Server,
@@ -77,23 +78,51 @@ export const DEFAULT_FAVORITES = [
   return { type: entry.type, label: entry.label, icon: entry.icon };
 });
 
-/** Search the visible node catalog by role, category, aliases, or description. */
-export function searchNodeCatalog(query: string) {
-  const text = query.trim().toLowerCase();
-  const definitions = new Map(
-    NODE_DEFINITIONS.map((definition) => [definition.id, definition]),
+const normalize = (text: string) =>
+  text.trim().toLowerCase().replace(/[-_]+/g, " ").replace(/\s+/g, " ");
+const catalog = nodeTypesList.filter(
+  (entry) => !entry.type.startsWith("template:"),
+);
+const definitions = new Map(NODE_DEFINITIONS.map((d) => [d.id, d]));
+const index = catalog.map((entry) => {
+  const def = definitions.get(entry.type);
+  const names = [entry.type, entry.label, ...(def?.aliases ?? [])].map(
+    normalize,
   );
-  return nodeTypesList.filter((entry) => {
-    if (entry.type.startsWith("template:")) return false;
-    const definition = definitions.get(entry.type);
-    return [
-      entry.type,
-      entry.label,
-      entry.category,
-      definition?.description,
-      ...(definition?.aliases ?? []),
-    ].some((value) => value?.toLowerCase().includes(text));
-  });
+  const group = catalogGroup(entry.type);
+  const words = normalize(
+    [...names, entry.category, group, def?.description].join(" "),
+  );
+  return { entry, names, group, words };
+});
+export const catalogGroups = [...new Set(index.map((item) => item.group))].map(
+  (group) => ({
+    group,
+    entries: index
+      .filter((item) => item.group === group)
+      .map((item) => item.entry),
+  }),
+);
+
+/** Rank exact names and aliases above incidental matches in descriptions. */
+export function searchNodeCatalog(query: string) {
+  const text = normalize(query);
+  if (!text) return [...catalog];
+  const terms = text.split(" ");
+  return index
+    .filter(({ words }) => terms.every((term) => words.includes(term)))
+    .map(({ entry, names }) => ({
+      entry,
+      rank: names.includes(text)
+        ? 0
+        : names.some((name) => name.startsWith(text))
+          ? 1
+          : names.some((name) => name.includes(text))
+            ? 2
+            : 3,
+    }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ entry }) => entry);
 }
 
 // ── Usage tracking for dynamic favorites ──

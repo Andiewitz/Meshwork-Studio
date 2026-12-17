@@ -822,8 +822,10 @@ test("@authenticated folds a selection, moves the original components and opens 
   await button("Redo").click();
   await expect(nodes).toHaveCount(4);
   await expect(edges).toHaveCount(3);
-  await expect(edges.filter({ hasText: "OrderPlaced" })).toHaveCount(1);
-  await expect(edges.filter({ hasText: "HTTPS" })).toHaveCount(1);
+  const labels = page.locator(".react-flow__edgelabel-renderer");
+  await expect(labels.getByText("OrderPlaced", { exact: true })).toBeVisible();
+  await expect(labels.getByText("HTTPS", { exact: true })).toBeVisible();
+  await expect(edges.locator("path.head")).toHaveCount(3);
 
   const card = page.locator(".fold-card");
   const box = await card.boundingBox();
@@ -889,4 +891,64 @@ test("@authenticated folds a selection, moves the original components and opens 
   const released = await save();
   expect(released.nodes.every((n) => !n.data.fold)).toBe(true);
   expect(released.edges).toEqual(before.edges);
+});
+
+test("@authenticated browses and inserts illustrated components by keyboard and pointer", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  expect(process.env.NODE_ENV).toBe("test");
+  expect(authLog).toBeTruthy();
+  expect(["localhost", "127.0.0.1"]).toContain(new URL(baseURL).hostname);
+  await register(page, `library-${Date.now()}@example.test`);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/home");
+  await button("New project").first().click();
+  await page.getByRole("textbox", { name: "Project name" }).fill("Library");
+  await button("Create project").click();
+  await button("Essential only").click();
+  await button("Start blank").click();
+  const library = page.getByRole("dialog", { name: "Components" });
+  const search = library.getByLabel("Search node catalog");
+  await button("Add component").click();
+  await expect(search).toBeFocused();
+  await expect(
+    library.getByRole("heading", { name: "Networking" }),
+  ).toBeVisible();
+  await search.fill("postgres");
+  await search.press("ArrowDown");
+  await expect(button("Database")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(library).toHaveCount(0);
+  const nodes = page.locator(".react-flow__node");
+  await expect(nodes.locator('[data-shape="database"]')).toBeVisible();
+  await button("Add component").click();
+  await search.fill("workflow decision");
+  await search.press("Enter");
+  await expect(nodes.locator('[data-shape="decision"]')).toBeVisible();
+  const [a, b] = await nodes.evaluateAll((items) =>
+    items.map((item) => item.getBoundingClientRect().toJSON()),
+  );
+  expect(a.bottom <= b.top || b.bottom <= a.top).toBe(true);
+  await button("Undo").click();
+  await expect(nodes).toHaveCount(1);
+  const viewport = page.viewportSize();
+  if (!viewport) throw Error("Missing viewport");
+  await page.mouse.click(viewport.width - 18, 150, { button: "right" });
+  await expect(button("Browse all nodes")).toBeVisible();
+  await expect(library).toBeInViewport({ ratio: 1 });
+  await button("Browse all nodes").click();
+  await page.setViewportSize({ width: 360, height: 650 });
+  await expect(library).toBeInViewport({ ratio: 1 });
+  await library.getByLabel("Component group").selectOption("Data pipeline");
+  await expect(library.locator("[data-component]")).toHaveCount(6);
+  expect(await library.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await search.fill("unknown-xyz");
+  await expect(library.getByText(/No matching components/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(library).toHaveCount(0);
+  await expect(nodes).toHaveCount(1);
 });

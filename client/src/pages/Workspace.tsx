@@ -69,12 +69,10 @@ import {
 import {
   ArrowsRightLeftIcon as AlignHorizontalJustifyCenter,
   ArrowsUpDownIcon as AlignVerticalJustifyCenter,
-  MinusIcon as Circle,
   DocumentDuplicateIcon as Copy,
   PencilSquareIcon as Edit2,
   Squares2X2Icon as Grid,
   TrashIcon as Trash2,
-  HashtagIcon as Type,
 } from "@heroicons/react/24/outline";
 import {
   canDelete as canDeleteWorkspace,
@@ -110,18 +108,16 @@ import {
   calculateGlobalPosition,
 } from "@/features/canvas/nodes/containment";
 import {
-  DIAGRAM_CONTEXTS,
-  STARTER_RECOMMENDATIONS,
   canApplyDiagramStarter,
   createDiagramStarter,
-  type DiagramContext,
   type DiagramStarter,
 } from "@/features/workspace/utils/diagram-starters";
-import { normalizeNodeDimensions } from "@/features/canvas/nodes/node-geometry";
 import {
-  nodeTypesList,
-  searchNodeCatalog,
-} from "@/features/canvas/nodes/node-types";
+  normalizeNodeDimensions,
+  initialNodeDimensions,
+} from "@/features/canvas/nodes/node-geometry";
+import { ComponentCatalog } from "@/features/workspace/components/ComponentCatalog";
+import { catalogPosition } from "@/features/canvas/nodes/catalog-position";
 import { generateTemplate } from "@/features/workspace/utils/templates";
 import { useCanvasEdgeEdits } from "@/features/canvas/editing/use-canvas-edge-edits";
 import { useCanvasExport } from "@/features/canvas/editing/use-canvas-export";
@@ -814,8 +810,6 @@ function WorkspaceView() {
     setNodes(next);
     broadcastSnapshotChange({ nodes, edges }, { nodes: next, edges });
   };
-  const [catalogSearch, setCatalogSearch] = useState("");
-  const [catalogBrowse, setCatalogBrowse] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -859,11 +853,17 @@ function WorkspaceView() {
   });
 
   useEffect(() => {
-    const handleClickOutside = () => {
-      setMenu(null);
+    const handleClickOutside = (event: PointerEvent) => {
+      if (
+        event.target instanceof window.Node &&
+        menuRef.current?.contains(event.target)
+      )
+        return;
+      setMenu((current) => (current?.type === "node" ? null : current));
     };
-    document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
+    return () =>
+      document.removeEventListener("pointerdown", handleClickOutside);
   }, []);
 
   const { updateEdgeData, deleteEdge, updateSelectedConnections, onConnect } =
@@ -935,8 +935,6 @@ function WorkspaceView() {
   const onPaneContextMenu = useCallback(
     (event: MouseEvent | React.MouseEvent) => {
       event.preventDefault();
-      setCatalogSearch("");
-      setCatalogBrowse(false);
       setMenu({
         id: "pane",
         top: event.clientY,
@@ -1346,13 +1344,6 @@ function WorkspaceView() {
   const selectedEdge = !picked.length
     ? (edges.find((e) => e.id === selectedEdgeId && e.selected) ?? null)
     : null;
-  const suggestedNodes = STARTER_RECOMMENDATIONS[activeDiagramContext].flatMap(
-    (type) => {
-      const entry = nodeTypesList.find((node) => node.type === type);
-      return entry ? [entry] : [];
-    },
-  );
-
   if (isLoading) {
     return <DefaultLoading />;
   }
@@ -1721,7 +1712,40 @@ function WorkspaceView() {
               {/* Collaborator cursors */}
               <CollaboratorCursors collaborators={collaborators} />
 
-              {editable && menu && (
+              {editable && menu?.type === "pane" && (
+                <ComponentCatalog
+                  anchor={menu.id === "pane" ? menu : undefined}
+                  context={activeDiagramContext}
+                  onContext={(value) =>
+                    saveStarterPreference(starterPreference.dismissed, value)
+                  }
+                  onClose={() => setMenu(null)}
+                  onStarter={
+                    !isNested && !nodes.length && !edges.length
+                      ? () => {
+                          saveStarterPreference(false, activeDiagramContext);
+                          setMenu(null);
+                        }
+                      : undefined
+                  }
+                  onChoose={(type, label) => {
+                    const point = screenToFlowPosition({
+                      x: menu.left,
+                      y: menu.top,
+                    });
+                    const position = catalogPosition(
+                      point,
+                      initialNodeDimensions(type, label),
+                      scene.nodes,
+                      gridSize,
+                      menu.id === "toolbar",
+                    );
+                    addNode(type, label, position);
+                    setMenu(null);
+                  }}
+                />
+              )}
+              {editable && menu?.type === "node" && (
                 <motion.div
                   ref={menuRef}
                   initial={{ opacity: 0, scale: 0.95 }}
@@ -1745,308 +1769,131 @@ function WorkspaceView() {
                   className="paper sketch-menu fixed z-[100] min-w-[200px] max-h-[min(28rem,75vh)] overflow-y-auto"
                   onClick={() => setMenu(null)}
                 >
-                  {menu.type === "node" ? (
-                    (() => {
-                      const selectedNodes =
-                        menu.id === "selection" ||
-                        picked.some((n) => n.id === menu.id)
-                          ? picked
-                          : nodes.filter((n) => n.id === menu.id);
-                      if (!selectedNodes.length) return null;
-                      const itemId = selectedNodes[0].id;
-                      const sameParent = selectedNodes.every(
-                        (n) => n.parentId === selectedNodes[0].parentId,
-                      );
-                      const isMultiSelect = selectedNodes.length > 1;
+                  {(() => {
+                    const selectedNodes =
+                      menu.id === "selection" ||
+                      picked.some((n) => n.id === menu.id)
+                        ? picked
+                        : nodes.filter((n) => n.id === menu.id);
+                    if (!selectedNodes.length) return null;
+                    const itemId = selectedNodes[0].id;
+                    const sameParent = selectedNodes.every(
+                      (n) => n.parentId === selectedNodes[0].parentId,
+                    );
+                    const isMultiSelect = selectedNodes.length > 1;
 
-                      return (
-                        <>
-                          {isMultiSelect && folds.create && (
+                    return (
+                      <>
+                        {isMultiSelect && folds.create && (
+                          <button className="sketch-mi" onClick={folds.create}>
+                            <Layers size={15} />
+                            Fold selection
+                            <span className="sketch-mi__hint">Ctrl/⌘ G</span>
+                          </button>
+                        )}
+                        {!isMultiSelect && (
+                          <>
                             <button
+                              onClick={() => {
+                                setNodes((items) =>
+                                  items.map((n) => ({
+                                    ...n,
+                                    selected: n.id === itemId,
+                                  })),
+                                );
+                                setEdges((items) =>
+                                  items.map((e) =>
+                                    e.selected ? { ...e, selected: false } : e,
+                                  ),
+                                );
+                                setSelectedNodeId(itemId);
+                                setSelectedEdgeId(null);
+                              }}
                               className="sketch-mi"
-                              onClick={folds.create}
                             >
-                              <Layers size={15} />
-                              Fold selection
-                              <span className="sketch-mi__hint">Ctrl/⌘ G</span>
+                              <Edit2 className="w-3.5 h-3.5" />
+                              <span className="flex-1 text-left">
+                                Edit Properties
+                              </span>
+                              <span className="sketch-mi__hint">Dbl-click</span>
                             </button>
-                          )}
-                          {!isMultiSelect && (
-                            <>
-                              <button
-                                onClick={() => {
-                                  setNodes((items) =>
-                                    items.map((n) => ({
-                                      ...n,
-                                      selected: n.id === itemId,
-                                    })),
-                                  );
-                                  setEdges((items) =>
-                                    items.map((e) =>
-                                      e.selected
-                                        ? { ...e, selected: false }
-                                        : e,
-                                    ),
-                                  );
-                                  setSelectedNodeId(itemId);
-                                  setSelectedEdgeId(null);
-                                }}
-                                className="sketch-mi"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                                <span className="flex-1 text-left">
-                                  Edit Properties
-                                </span>
-                                <span className="sketch-mi__hint">
-                                  Dbl-click
-                                </span>
-                              </button>
+                            <button
+                              type="button"
+                              className="sketch-mi"
+                              onClick={() => setExtendId(itemId)}
+                            >
+                              <span aria-hidden="true">+</span>Add connected
+                              step
+                            </button>
+                          </>
+                        )}
+                        <button
+                          onClick={() =>
+                            duplicateSelection(selectedNodes.map((n) => n.id))
+                          }
+                          className="sketch-mi"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                          <span className="flex-1 text-left">
+                            Duplicate{isMultiSelect ? " All" : ""}
+                          </span>
+                          <span className="sketch-mi__hint">⌘D</span>
+                        </button>
+                        <div className="sketch-msep" />
+                        {sameParent &&
+                          (
+                            Object.keys(selectionActions) as SelectionAction[]
+                          ).map((action) => {
+                            const min =
+                              action === "snap"
+                                ? 1
+                                : action === "row" || action === "column"
+                                  ? 2
+                                  : 3;
+                            if (selectedNodes.length < min) return null;
+                            const Icon =
+                              action === "snap"
+                                ? Grid
+                                : action === "column" || action === "vertical"
+                                  ? AlignVerticalJustifyCenter
+                                  : AlignHorizontalJustifyCenter;
+                            return (
                               <button
                                 type="button"
+                                key={action}
                                 className="sketch-mi"
-                                onClick={() => setExtendId(itemId)}
-                              >
-                                <span aria-hidden="true">+</span>Add connected
-                                step
-                              </button>
-                            </>
-                          )}
-                          <button
-                            onClick={() =>
-                              duplicateSelection(selectedNodes.map((n) => n.id))
-                            }
-                            className="sketch-mi"
-                          >
-                            <Copy className="w-3.5 h-3.5" />
-                            <span className="flex-1 text-left">
-                              Duplicate{isMultiSelect ? " All" : ""}
-                            </span>
-                            <span className="sketch-mi__hint">⌘D</span>
-                          </button>
-                          <div className="sketch-msep" />
-                          {sameParent &&
-                            (
-                              Object.keys(selectionActions) as SelectionAction[]
-                            ).map((action) => {
-                              const min =
-                                action === "snap"
-                                  ? 1
-                                  : action === "row" || action === "column"
-                                    ? 2
-                                    : 3;
-                              if (selectedNodes.length < min) return null;
-                              const Icon =
-                                action === "snap"
-                                  ? Grid
-                                  : action === "column" || action === "vertical"
-                                    ? AlignVerticalJustifyCenter
-                                    : AlignHorizontalJustifyCenter;
-                              return (
-                                <button
-                                  type="button"
-                                  key={action}
-                                  className="sketch-mi"
-                                  onClick={() =>
-                                    arrangePicked(selectedNodes, action)
-                                  }
-                                >
-                                  <Icon
-                                    aria-hidden="true"
-                                    className="w-3.5 h-3.5"
-                                  />
-                                  {selectionActions[action]}
-                                </button>
-                              );
-                            })}
-                          <div className="sketch-msep" />
-                          <button
-                            onClick={() => {
-                              const selectedIds = selectedNodes.map(
-                                (n) => n.id,
-                              );
-                              deleteNodes(selectedIds);
-                            }}
-                            className="sketch-mi sketch-mi--danger"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span className="flex-1 text-left">
-                              Delete
-                              {selectedNodes.length > 1
-                                ? ` (${selectedNodes.length})`
-                                : ""}
-                            </span>
-                            <span className="sketch-mi__hint">⌫</span>
-                          </button>
-                        </>
-                      );
-                    })()
-                  ) : (
-                    /* ── Pane context menu: quick-add favorites ── */
-                    <>
-                      <div className="sketch-mlabel">Quick Add</div>
-                      {canEdit &&
-                        !isNested &&
-                        nodes.length === 0 &&
-                        edges.length === 0 &&
-                        starterReadyWorkspaceId === workspaceId &&
-                        !draftConflict && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              saveStarterPreference(false, activeDiagramContext)
-                            }
-                            className="sketch-mi"
-                          >
-                            Choose a starter
-                          </button>
-                        )}
-                      <div
-                        className="px-1 py-1"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <div className="field">
-                          <input
-                            aria-label="Search node catalog"
-                            autoFocus
-                            value={catalogSearch}
-                            onChange={(event) =>
-                              setCatalogSearch(event.target.value)
-                            }
-                            onKeyDown={(event) => {
-                              if (event.key === "Escape") setMenu(null);
-                              if (event.key === "Enter") {
-                                event.preventDefault();
-                                const match = catalogSearch.trim()
-                                  ? searchNodeCatalog(catalogSearch)[0]
-                                  : suggestedNodes[0];
-                                if (match) {
-                                  const pos = screenToFlowPosition({
-                                    x: menu.left,
-                                    y: menu.top,
-                                  });
-                                  addNode(match.type, match.label, {
-                                    x: Math.round(pos.x / gridSize) * gridSize,
-                                    y: Math.round(pos.y / gridSize) * gridSize,
-                                  });
-                                  setMenu(null);
+                                onClick={() =>
+                                  arrangePicked(selectedNodes, action)
                                 }
-                              }
-                              event.stopPropagation();
-                            }}
-                            placeholder="Search all nodes"
-                          />
-                        </div>
-                      </div>
-                      <div
-                        className="px-2 pb-1"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <label
-                          htmlFor="node-suggestion-context"
-                          className="sketch-mlabel block"
-                        >
-                          Suggested nodes
-                        </label>
-                        <select
-                          id="node-suggestion-context"
-                          value={activeDiagramContext}
-                          onChange={(event) =>
-                            saveStarterPreference(
-                              starterPreference.dismissed,
-                              event.target.value as DiagramContext,
-                            )
-                          }
-                          onKeyDown={(event) => {
-                            if (event.key === "Escape") setMenu(null);
-                            event.stopPropagation();
-                          }}
-                          className="sketch-select mt-1 w-full"
-                        >
-                          {DIAGRAM_CONTEXTS.map((context) => (
-                            <option key={context.id} value={context.id}>
-                              {context.label}
-                            </option>
-                          ))}
-                        </select>
-                        <p className="px-2 pt-1 pb-1 text-[11px] ws-muted">
-                          Search includes all node types.
-                        </p>
-                      </div>
-                      {!catalogBrowse && !catalogSearch.trim() && (
+                              >
+                                <Icon
+                                  aria-hidden="true"
+                                  className="w-3.5 h-3.5"
+                                />
+                                {selectionActions[action]}
+                              </button>
+                            );
+                          })}
+                        <div className="sketch-msep" />
                         <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setCatalogBrowse(true);
-                          }}
-                          className="sketch-mi"
-                        >
-                          Browse all nodes
-                        </button>
-                      )}
-                      {(catalogSearch.trim() || catalogBrowse
-                        ? searchNodeCatalog(catalogSearch)
-                        : suggestedNodes
-                      ).map((node) => (
-                        <button
-                          key={node.type}
                           onClick={() => {
-                            const pos = screenToFlowPosition({
-                              x: menu.left,
-                              y: menu.top,
-                            });
-                            addNode(node.type, node.label, {
-                              x: Math.round(pos.x / gridSize) * gridSize,
-                              y: Math.round(pos.y / gridSize) * gridSize,
-                            });
+                            const selectedIds = selectedNodes.map((n) => n.id);
+                            deleteNodes(selectedIds);
                           }}
-                          className="sketch-mi"
+                          className="sketch-mi sketch-mi--danger"
                         >
-                          <node.icon className="w-3.5 h-3.5 ws-muted" />
-                          {node.label}
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span className="flex-1 text-left">
+                            Delete
+                            {selectedNodes.length > 1
+                              ? ` (${selectedNodes.length})`
+                              : ""}
+                          </span>
+                          <span className="sketch-mi__hint">⌫</span>
                         </button>
-                      ))}
-                      {catalogSearch.trim() &&
-                        searchNodeCatalog(catalogSearch).length === 0 && (
-                          <p className="px-3.5 py-2 text-xs ws-muted">
-                            No matching nodes.
-                          </p>
-                        )}
-                      <div className="sketch-msep" />
-                      <button
-                        onClick={() => {
-                          const pos = screenToFlowPosition({
-                            x: menu.left,
-                            y: menu.top,
-                          });
-                          addNode("note", "Note...", {
-                            x: Math.round(pos.x / gridSize) * gridSize,
-                            y: Math.round(pos.y / gridSize) * gridSize,
-                          });
-                        }}
-                        className="sketch-mi"
-                      >
-                        <Type className="w-3.5 h-3.5 ws-muted" />
-                        Sticky Note
-                      </button>
-                      <button
-                        onClick={() => {
-                          const pos = screenToFlowPosition({
-                            x: menu.left,
-                            y: menu.top,
-                          });
-                          addNode("junction", "Junction", {
-                            x: Math.round(pos.x / gridSize) * gridSize,
-                            y: Math.round(pos.y / gridSize) * gridSize,
-                          });
-                        }}
-                        className="sketch-mi"
-                      >
-                        <Circle className="w-3.5 h-3.5 ws-muted" />
-                        Junction
-                      </button>
-                    </>
-                  )}
+                      </>
+                    );
+                  })()}
                 </motion.div>
               )}
 
@@ -2088,12 +1935,16 @@ function WorkspaceView() {
                   addNode("note", "Sticky Note", { x, y });
                 }}
                 onAddComponent={() => {
-                  setCatalogSearch("");
-                  setCatalogBrowse(true);
+                  const rect =
+                    canvasWrapperRef.current?.getBoundingClientRect();
                   setMenu({
-                    id: "pane",
-                    top: Math.round(window.innerHeight / 2),
-                    left: Math.round(window.innerWidth / 2),
+                    id: "toolbar",
+                    top: rect
+                      ? rect.top + rect.height / 2
+                      : window.innerHeight / 2,
+                    left: rect
+                      ? rect.left + rect.width / 2
+                      : window.innerWidth / 2,
                     type: "pane",
                   });
                 }}
