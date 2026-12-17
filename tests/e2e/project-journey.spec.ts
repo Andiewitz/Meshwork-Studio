@@ -156,6 +156,31 @@ test("@authenticated creates, saves, shares, and enforces viewer access", async 
       /drop-shadow/,
     );
     await theme.selectOption("default");
+    await page.getByRole("button", { name: "Project menu" }).click();
+    await page.getByRole("button", { name: /Paste or edit JSON/ }).click();
+    await page.getByRole("textbox", { name: "Diagram JSON" }).fill(
+      JSON.stringify({
+        title: "Inserted step",
+        nodes: [
+          {
+            id: "imported-step",
+            type: "workflow-task",
+            position: { x: 0, y: 0 },
+            data: { label: "Imported step" },
+          },
+        ],
+        edges: [],
+      }),
+    );
+    await page.getByRole("button", { name: "Validate and preview" }).click();
+    await expect(page.getByText("1 nodes · 0 connections")).toBeVisible();
+    await page
+      .getByRole("button", { name: "Insert into this diagram" })
+      .click();
+    await page.getByRole("button", { name: "Import diagram" }).click();
+    await expect(page.locator(".react-flow__node")).toHaveCount(2);
+    await page.keyboard.press("Control+z");
+    await expect(page.locator(".react-flow__node")).toHaveCount(1);
     await page.locator(".react-flow__node").first().click();
     await page.keyboard.press("Control+d");
     await expect(page.locator(".react-flow__node")).toHaveCount(2);
