@@ -1362,7 +1362,11 @@ function WorkspaceView() {
                 drawingMode === "annotation"
               }
               selectionMode={SelectionMode.Partial}
-              nodesDraggable={canEdit && drawingMode === "pan"}
+              nodesDraggable={
+                canEdit &&
+                starterReadyWorkspaceId === workspaceId &&
+                (drawingMode === "pan" || drawingMode === "select")
+              }
               elementsSelectable={canEdit}
               onMove={(_event, viewport) => syncBoardLod(viewport.zoom)}
             >
@@ -1620,6 +1624,23 @@ function WorkspaceView() {
                             }
                             onKeyDown={(event) => {
                               if (event.key === "Escape") setMenu(null);
+                              if (event.key === "Enter") {
+                                event.preventDefault();
+                                const match = catalogSearch.trim()
+                                  ? searchNodeCatalog(catalogSearch)[0]
+                                  : suggestedNodes[0];
+                                if (match) {
+                                  const pos = screenToFlowPosition({
+                                    x: menu.left,
+                                    y: menu.top,
+                                  });
+                                  addNode(match.type, match.label, {
+                                    x: Math.round(pos.x / gridSize) * gridSize,
+                                    y: Math.round(pos.y / gridSize) * gridSize,
+                                  });
+                                  setMenu(null);
+                                }
+                              }
                               event.stopPropagation();
                             }}
                             placeholder="Search all nodes"
@@ -1685,8 +1706,8 @@ function WorkspaceView() {
                               y: menu.top,
                             });
                             addNode(node.type, node.label, {
-                              x: Math.round(pos.x / 12) * 12,
-                              y: Math.round(pos.y / 12) * 12,
+                              x: Math.round(pos.x / gridSize) * gridSize,
+                              y: Math.round(pos.y / gridSize) * gridSize,
                             });
                           }}
                           className="sketch-mi"
@@ -1709,8 +1730,8 @@ function WorkspaceView() {
                             y: menu.top,
                           });
                           addNode("note", "Note...", {
-                            x: Math.round(pos.x / 12) * 12,
-                            y: Math.round(pos.y / 12) * 12,
+                            x: Math.round(pos.x / gridSize) * gridSize,
+                            y: Math.round(pos.y / gridSize) * gridSize,
                           });
                         }}
                         className="sketch-mi"
