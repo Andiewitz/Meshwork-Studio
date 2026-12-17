@@ -42,6 +42,7 @@ import {
   MoonIcon,
   PencilSquareIcon,
   PhotoIcon,
+  PresentationChartLineIcon,
   ShareIcon,
   Squares2X2Icon,
   SunIcon,
@@ -65,6 +66,8 @@ export interface WorkspaceHeaderProps {
   theme: "dark" | "light";
   onToggleTheme: () => void;
   onOpenSearch: () => void;
+  onPresent: () => void;
+  presentDisabled: boolean;
   onReviewConnections: () => void;
   onArrangeNodes: () => void;
   arrangeDisabled: boolean;
@@ -128,6 +131,8 @@ export function WorkspaceHeader({
   theme,
   onToggleTheme,
   onOpenSearch,
+  onPresent,
+  presentDisabled,
   onReviewConnections,
   onArrangeNodes,
   arrangeDisabled,
@@ -232,6 +237,18 @@ export function WorkspaceHeader({
                 </button>
               </Link>
 
+              <button
+                type="button"
+                className="sketch-mi"
+                disabled={presentDisabled}
+                onClick={() => {
+                  setProjectMenuOpen(false);
+                  onPresent();
+                }}
+              >
+                <PresentationChartLineIcon className="h-4 w-4" />
+                Presentation mode
+              </button>
               {source && (
                 <div className="mx-2 my-2 border-y ws-border py-2 text-xs">
                   <a
@@ -721,6 +738,16 @@ export function WorkspaceHeader({
             )}
           </button>
 
+          <button
+            type="button"
+            className="workspace-floating-icon workspace-desktop-action"
+            disabled={presentDisabled}
+            onClick={onPresent}
+            title="Present diagram"
+            aria-label="Present diagram"
+          >
+            <PresentationChartLineIcon className="w-4 h-4" />
+          </button>
           <button
             type="button"
             aria-label="Share project"

@@ -1,3 +1,4 @@
+import { Presentation } from "@/features/workspace/presentation/Presentation";
 import { localizeChanges } from "@/features/canvas/editing/local-selection";
 import { ConnectedStepDialog } from "@/features/workspace/components/ConnectedStepDialog";
 import { connectStep } from "@/features/workspace/utils/connected-step";
@@ -190,6 +191,8 @@ function WorkspaceView() {
     updateWorkspace,
   } = useWorkspaceActions({ workspaceId, title: workspace?.title });
 
+  const [presenting, setPresenting] = useState(false);
+  useEffect(() => setPresenting(false), [workspaceId]);
   const [nodes, setNodes] = useState<Node[]>([]);
   const accessibleNodeCache = useRef(new WeakMap<Node, Node>());
   const accessibleNodes = useMemo(
@@ -976,6 +979,7 @@ function WorkspaceView() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (presenting) return;
       const command = matchWorkspaceShortcut(event);
       if (!command) return;
       if (command === "help") {
@@ -1281,7 +1285,25 @@ function WorkspaceView() {
       </Helmet>
 
       {/* Top Navigation Header & Project Menu (Image 3) */}
+      {presenting && userRole !== "none" && (
+        <Presentation
+          nodes={accessibleNodes}
+          edges={edges}
+          theme={workspaceTheme}
+          title={canvasStack.at(-1)?.label ?? workspace?.title ?? "Diagram"}
+          onClose={() => setPresenting(false)}
+        />
+      )}
       <WorkspaceHeader
+        onPresent={() => {
+          setMenu(null);
+          setPresenting(true);
+        }}
+        presentDisabled={
+          userRole === "none" ||
+          canvasTransition !== "idle" ||
+          !accessibleNodes.some((n) => !n.hidden)
+        }
         theme={workspaceTheme}
         onToggleTheme={toggleTheme}
         onOpenSearch={() => setSearchOpen(true)}
