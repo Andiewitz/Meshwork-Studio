@@ -15,15 +15,13 @@ test.describe("Dashboard Feature Tests", () => {
     await page.goto("/home");
   });
 
-  test("should render the dashboard without a white screen or React crash", async ({
+  test("anonymous visits to the protected dashboard return to the landing page", async ({
     page,
   }) => {
-    // The body should be visible
-    await expect(page.locator("body")).toBeVisible();
-
-    // No minified React error boundary message
-    const bodyText = await page.locator("body").textContent();
-    expect(bodyText).not.toContain("Minified React error");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole("link", { name: /sign in|log in/i }),
+    ).toBeVisible();
   });
 
   test("should open the Create Workspace dialog and render all expected fields", async ({
@@ -84,13 +82,14 @@ test.describe("Dashboard Feature Tests", () => {
 
     // --- Step 2: Create a workspace to guarantee at least one exists ---
     const wsName = `Fav Test ${Date.now()}`;
-    await page.request.post("/api/v1/workspaces", {
+    const created = await page.request.post("/api/v1/workspaces", {
       headers: {
         "Content-Type": "application/json",
         "X-CSRF-Token": csrfToken,
       },
       data: { title: wsName, type: "system", icon: "box" },
     });
+    expect(created.status()).toBe(201);
 
     // --- Step 3: Reload and locate the first workspace card ---
     await page.reload();
