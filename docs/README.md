@@ -38,7 +38,8 @@ explain behavior and implementation in more detail.
   [Contract boundaries](architecture/CONTRACT_BOUNDARIES.md).
 - **Product and design:** [Workspace access](features/WORKSPACES.md),
   [AI](features/JENKOS_AI.md), [Settings](features/SETTINGS.md),
-  [Theming](features/THEMING.md), [Design system](../DESIGN.md).
+  [Theming](features/THEMING.md), [Design system](../DESIGN.md),
+  [Diagramming and JSON audit](development/DIAGRAMMING-AUDIT.md).
 - **Infrastructure and operations:** [Infrastructure](infrastructure/INFRASTRUCTURE.md),
   [AWS deployment](operations/AWS-DEPLOYMENT.md),
   [Workspace outbox](operations/WORKSPACE_OUTBOX.md),
