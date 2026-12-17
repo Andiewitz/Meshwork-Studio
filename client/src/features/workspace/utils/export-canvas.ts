@@ -266,10 +266,23 @@ export async function importFromJson(file: File): Promise<ImportedCanvas> {
   if (semantic.success) {
     const { components, connections } = semantic.data;
     const columns = new Map<string, number>();
+    const ranks = new Map(components.map((component) => [component.id, 0]));
+    for (let pass = 0; pass < components.length; pass += 1) {
+      let changed = false;
+      for (const connection of connections) {
+        const source = ranks.get(connection.source);
+        const target = ranks.get(connection.target);
+        if (source !== undefined && target !== undefined && target <= source) {
+          ranks.set(connection.target, source + 1);
+          changed = true;
+        }
+      }
+      if (!changed) break;
+    }
     const nodes: Node[] = components.map((component, index) => {
       const column = component.position
         ? Math.round(component.position.x / 250)
-        : index;
+        : (ranks.get(component.id) ?? index);
       const row = columns.get(String(column)) ?? 0;
       columns.set(String(column), row + 1);
       return {
