@@ -37,8 +37,8 @@ export function WorkspaceChatOverlay({
     <div
       id="workspace-ai-chat"
       aria-hidden={!visible}
-      className={`workspace-chat-overlay absolute left-0 z-50 max-w-[calc(100%-16px)] transition-[width] duration-200 ease-out motion-reduce:transition-none ${collapsed ? "top-[56px]" : "top-[56px] bottom-0"} ${visible ? "" : "hidden"}`}
-      style={{ width: collapsed ? 160 : expanded ? 720 : 395 }}
+      className={`workspace-chat-overlay ${collapsed ? "absolute left-0 top-[56px] z-50" : "assistant-dock shrink-0 min-h-0"} ${visible ? "" : "hidden"}`}
+      data-expanded={expanded}
     >
       {collapsed && (
         <button

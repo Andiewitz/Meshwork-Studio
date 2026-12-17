@@ -193,7 +193,7 @@ export const JENKOS_TOOLS = [
     },
   },
   askQuestionsTool,
-];
+] as const;
 
 /**
  * Serializes persistent memories and architectural context

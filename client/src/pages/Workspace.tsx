@@ -299,6 +299,31 @@ function WorkspaceView() {
   } = useWorkspaceRole(workspaceId);
   const userRole = roleData?.role || "none";
   const canEdit = canEditWorkspace(userRole);
+  const docked = isSidebarOpen && canEdit && !isChatCollapsed;
+  useEffect(() => {
+    if (!docked) return;
+    // React Flow measures its new flex viewport after layout.
+    let timer: ReturnType<typeof setTimeout>;
+    const refit = () => {
+      clearTimeout(timer);
+      timer = setTimeout(
+        () =>
+          void fitView({
+            padding: 0.18,
+            minZoom: 0.05,
+            maxZoom: 1.2,
+            duration: 220,
+          }),
+        100,
+      );
+    };
+    refit();
+    window.addEventListener("resize", refit);
+    return () => {
+      window.removeEventListener("resize", refit);
+      clearTimeout(timer);
+    };
+  }, [docked, isChatExpanded, fitView]);
   const canDelete = canDeleteWorkspace(userRole);
 
   const rfInstance = useReactFlow();
@@ -1307,37 +1332,38 @@ function WorkspaceView() {
       {/* Main workspace */}
       <div className="workspace-editor-body relative flex-1 min-h-0 overflow-hidden flex bg-[#111114]">
         {/* Canvas & Properties Section */}
-        <div className="workspace-editor-body flex-1 min-h-0 flex overflow-hidden relative bg-[#111114]">
+        <div className="workspace-editor-body workspace-with-dock flex-1 min-h-0 flex overflow-hidden relative bg-[#111114]">
+          <WorkspaceChatOverlay
+            key={workspaceId}
+            visible={isSidebarOpen && canEdit}
+            collapsed={isChatCollapsed}
+            expanded={isChatExpanded}
+            collapsedRef={collapsedChatRef}
+            onClose={() => setIsSidebarOpen(false)}
+            onCollapse={() => setIsChatCollapsed(true)}
+            onExpand={() => setIsChatCollapsed(false)}
+            onToggleWidth={() => setIsChatExpanded((expanded) => !expanded)}
+            workspaceId={workspaceId}
+            planDisabled={!editable}
+            onBeforePlanApply={takeSnapshot}
+            onPlanApplied={(result, oldNodes, oldEdges) =>
+              broadcastSnapshotChange(
+                { nodes: oldNodes, edges: oldEdges },
+                result,
+              )
+            }
+          />
           {/* Canvas viewport */}
           <motion.main
             ref={canvasWrapperRef}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="workspace-canvas board flex-1 h-full relative overflow-hidden"
+            className="workspace-canvas board min-w-0 min-h-0 flex-1 h-full relative overflow-hidden"
             data-cursor={drawingMode}
             data-lod={boardDetail}
             style={{ cursor: drawingMode === "pan" ? "grab" : undefined }}
           >
-            <WorkspaceChatOverlay
-              visible={isSidebarOpen && canEdit}
-              collapsed={isChatCollapsed}
-              expanded={isChatExpanded}
-              collapsedRef={collapsedChatRef}
-              onClose={() => setIsSidebarOpen(false)}
-              onCollapse={() => setIsChatCollapsed(true)}
-              onExpand={() => setIsChatCollapsed(false)}
-              onToggleWidth={() => setIsChatExpanded((expanded) => !expanded)}
-              workspaceId={workspaceId}
-              planDisabled={!canEdit || draftConflict}
-              onBeforePlanApply={takeSnapshot}
-              onPlanApplied={(result, oldNodes, oldEdges) =>
-                broadcastSnapshotChange(
-                  { nodes: oldNodes, edges: oldEdges },
-                  result,
-                )
-              }
-            />
             {roleError && (
               <div
                 role="alert"
@@ -1410,16 +1436,7 @@ function WorkspaceView() {
               key={`${workspaceId}:${canvasStack.map((level) => level.nodeId).join(":")}`}
               workspaceTitle={workspace?.title || "Untitled project"}
               path={canvasStack}
-              chatOpen={isSidebarOpen && canEdit && !isChatCollapsed}
-              chatOffset={
-                isSidebarOpen && canEdit
-                  ? isChatCollapsed
-                    ? 170
-                    : isChatExpanded
-                      ? 730
-                      : 405
-                  : 0
-              }
+              chatOffset={isSidebarOpen && canEdit && isChatCollapsed ? 170 : 0}
               nodes={nodes}
               selectedCount={picked.length}
               onDuplicate={
@@ -1484,6 +1501,7 @@ function WorkspaceView() {
               onDragOver={onDragOver}
               onDrop={onDrop}
               nodeTypes={nodeTypes}
+              minZoom={0.05}
               fitView
               edgeTypes={edgeTypes}
               className={
@@ -1515,13 +1533,7 @@ function WorkspaceView() {
             >
               <Controls
                 position="bottom-left"
-                className={`paper workspace-flow-controls overflow-hidden !m-6 !rounded-2xl ${isSidebarOpen && canEdit && !isChatCollapsed ? "workspace-controls-chat-open" : ""}`}
-                style={{
-                  left:
-                    isSidebarOpen && canEdit && !isChatCollapsed
-                      ? `min(${isChatExpanded ? 720 : 395}px, calc(100% - 72px))`
-                      : undefined,
-                }}
+                className="paper workspace-flow-controls overflow-hidden !m-6 !rounded-2xl"
               />
               <MiniMap
                 position="bottom-right"
@@ -1855,14 +1867,6 @@ function WorkspaceView() {
 
               {/* ── Bottom-center horizontal toolbar ── */}
               <WorkspaceToolbar
-                chatOffset={
-                  isSidebarOpen && canEdit && !isChatCollapsed
-                    ? isChatExpanded
-                      ? 720
-                      : 395
-                    : 0
-                }
-                chatExpanded={isChatExpanded}
                 drawingMode={drawingMode}
                 setDrawingMode={setDrawingMode}
                 edgeStyle={edgeStyle}

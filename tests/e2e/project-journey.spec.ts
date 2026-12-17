@@ -498,3 +498,86 @@ test("@authenticated maps GitHub and rotates a revocable guest link", async ({
     await guest.close();
   }
 });
+
+test("@authenticated docks Jenkos, asks a question, and searches without sending the canvas", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  expect(process.env.NODE_ENV).toBe("test");
+  expect(authLog).toBeTruthy();
+  expect(["localhost", "127.0.0.1"]).toContain(new URL(baseURL).hostname);
+  await register(page, "jenkos-" + Date.now() + "@example.test");
+  await page.goto("/home");
+  await page.getByRole("button", { name: "New project" }).first().click();
+  await page.getByRole("textbox", { name: "Project name" }).fill("Orders");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("button", { name: "Essential only" }).click();
+  await page.getByRole("button", { name: /Order processing/ }).click();
+  await expect(page.locator(".react-flow__node")).toHaveCount(6);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.route("**/api/v1/ai/chat", async (route) => {
+    const body = route.request().postDataJSON();
+    const message = body.webSearch
+      ? {
+          content: "Current documentation",
+          sources: [{ url: "https://redis.io/", title: "Redis documentation" }],
+        }
+      : body.messages.at(-1).content.includes("Asynchronous")
+        ? { content: "Queue selected." }
+        : {
+            content: "One decision first.",
+            tool_calls: [
+              {
+                id: "ask-1",
+                function: {
+                  name: "ask_questions",
+                  arguments: JSON.stringify({
+                    questions: [
+                      {
+                        question: "How should jobs run?",
+                        options: ["Asynchronous", "Synchronous"],
+                      },
+                    ],
+                  }),
+                },
+              },
+            ],
+          };
+    if (body.webSearch)
+      expect(body.messages).toEqual([{ role: "user", content: "Redis TTL" }]);
+    await route.fulfill({ json: { choices: [{ message }] } });
+  });
+  await button("Open AI chat").click();
+  const dock = page.locator("#workspace-ai-chat");
+  const canvas = page.locator(".workspace-canvas").first();
+  await expect(dock).toBeVisible();
+  const d = await dock.boundingBox(),
+    c = await canvas.boundingBox();
+  expect(d!.x + d!.width).toBeLessThanOrEqual(c!.x + 1);
+  await button("Check diagram").click();
+  await expect(page.getByText("Canvas check", { exact: false })).toBeVisible();
+  const input = page.getByLabel("Message Jenkos");
+  await input.fill("Design a worker");
+  await button("Send").click();
+  await button("Asynchronous").click();
+  await button("Continue with answers").click();
+  await expect(
+    page.getByText("Queue selected.", { exact: false }),
+  ).toBeVisible();
+  await button("Web search").click();
+  await input.fill("Redis TTL");
+  await dock.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Redis documentation" }),
+  ).toBeVisible();
+  await expect(page.locator(".react-flow__node")).toHaveCount(6);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileDock = await dock.boundingBox(),
+    mobileCanvas = await canvas.boundingBox();
+  expect(mobileCanvas!.y + mobileCanvas!.height).toBeLessThanOrEqual(
+    mobileDock!.y + 1,
+  );
+  await dock.getByRole("button", { name: "Close AI chat" }).click();
+  await expect(dock).toBeHidden();
+});

@@ -104,7 +104,19 @@ export default function StreamingText({
       ) : (
         /* Done — render full markdown */
         <div className="text-[13px] leading-relaxed text-foreground/90 select-text prose theme-prose prose-sm max-w-none prose-p:my-1.5 prose-p:leading-relaxed prose-headings:text-foreground/95 prose-headings:font-semibold prose-headings:my-2 prose-ul:my-1.5 prose-li:my-0.5 prose-li:text-foreground/80 prose-strong:text-foreground prose-code:text-foreground/90 prose-code:bg-foreground/[0.08] prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-[12px] prose-code:font-mono">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={{
+              img: ({ alt }) => <span>{alt}</span>,
+              a: ({ href, children }) => (
+                <a href={href} target="_blank" rel="noopener noreferrer">
+                  {children}
+                </a>
+              ),
+            }}
+          >
+            {content}
+          </ReactMarkdown>
         </div>
       )}
 

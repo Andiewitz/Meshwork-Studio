@@ -1,3 +1,9 @@
+import { ArchitectureQuestions } from "./ArchitectureQuestions";
+import {
+  inspectDiagram,
+  searchArchitecture,
+} from "../agent/tools/architecture-tools";
+import { Globe, ScanLine } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -37,15 +43,11 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { LuMinus, LuPlus, LuX } from "react-icons/lu";
 import { ArchitecturePlans } from "./ArchitecturePlans";
 
-const DEFAULT_SUGGESTIONS = [
-  "Add a Redis caching layer to the backend",
-  "Design a secure AWS VPC with public & private subnets",
-  "Set up a high-availability PostgreSQL cluster",
-  "Build an event-driven Kafka stream processing pipeline",
+const suggestions = [
+  "Ask me about constraints before designing this system",
+  "Trace the main request and flag single points of failure",
+  "Show where to add retries and idempotency",
 ];
-
-const CATEGORY_ORDER = ["Core", "More", "Kubernetes", "Templates"];
-
 export interface WorkspaceLeftSidebarProps {
   isOpen: boolean;
   onClose: () => void;
@@ -93,8 +95,7 @@ export function WorkspaceLeftSidebar({
   activeWorkspaceRef.current = workspaceId;
   const editDisabledRef = useRef(planDisabled);
   editDisabledRef.current = planDisabled;
-  const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_SUGGESTIONS);
-  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const [research, setResearch] = useState(false);
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(
     null,
   );
@@ -149,34 +150,6 @@ export function WorkspaceLeftSidebar({
     setTimeout(() => fitView({ duration: 700, padding: 0.2 }), 100);
   };
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setIsLoadingSuggestions(true);
-    const timer = setTimeout(async () => {
-      try {
-        const { secureFetch } = await import("@/lib/secure-fetch");
-        const response = await secureFetch("/api/v1/ai/suggestions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ canvas: { nodes, edges } }),
-        });
-        if (response.ok) {
-          const data = (await response.json()) as string[];
-          if (Array.isArray(data) && data.length > 0) {
-            setSuggestions(data);
-          }
-        }
-      } catch {
-        // suggestions fallback to defaults
-      } finally {
-        setIsLoadingSuggestions(false);
-      }
-    }, 400);
-    return () => clearTimeout(timer);
-    // Suggestions are advisory and provider-backed. Request them when the panel
-    // opens, not for every canvas edit; users can reopen the panel for a refresh.
-  }, [isOpen]);
-
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setInput(e.target.value);
     if (textareaRef.current) {
@@ -193,11 +166,12 @@ export function WorkspaceLeftSidebar({
   }, [messages, isOpen]);
 
   const executePrompt = useCallback(
-    async (userPrompt: string, modelOverride?: string) => {
+    async (userPrompt: string, modelOverride?: string, web = false) => {
       if (!userPrompt.trim()) return;
 
       const modelToUse = modelOverride || selectedModel;
       const isArchitectureTask =
+        !web &&
         /design|create|build|add|connect|attach|draw|architecture|system|app|generate|make|put|update|delete|remove/i.test(
           userPrompt,
         );
@@ -212,8 +186,11 @@ export function WorkspaceLeftSidebar({
       if (textareaRef.current) textareaRef.current.style.height = "auto";
 
       const viewport = getViewport();
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const bounds = document
+        .querySelector(".workspace-canvas")
+        ?.getBoundingClientRect();
+      const vw = bounds?.width ?? window.innerWidth;
+      const vh = bounds?.height ?? window.innerHeight;
       const centerX = Math.round((-viewport.x + vw / 2) / viewport.zoom);
       const centerY = Math.round((-viewport.y + vh / 2) / viewport.zoom);
 
@@ -230,6 +207,13 @@ export function WorkspaceLeftSidebar({
       }
 
       try {
+        if (web) {
+          setResearch(false);
+          setAgentStatus("Searching with Gemini…");
+          const { message } = await searchArchitecture(userPrompt, modelToUse);
+          setMessages((previous) => [...previous, message]);
+          return;
+        }
         const currentNodes = getNodes();
         const currentEdges = getEdges();
         const selectionScope =
@@ -319,14 +303,14 @@ export function WorkspaceLeftSidebar({
         }
 
         const newMsg = agentResult.message;
-        setStreamingMessageId(newMsg.id);
+        if (!newMsg.questions) setStreamingMessageId(newMsg.id);
         setMessages((prev) => [...prev, newMsg]);
       } catch (error: unknown) {
         const errMsg = error instanceof Error ? error.message : "";
         let errorMessage = "An unexpected error occurred.";
-        if (errMsg.includes("key") || errMsg.includes("API")) {
+        if (/no api key|not configured|no active key/i.test(errMsg)) {
           errorMessage =
-            "No API key configured. Please ensure your provider API key is set.";
+            "Add a key in Settings, then choose your personal model in Chat options. Check diagram works without a key.";
         } else if (
           errMsg.includes("429") ||
           errMsg.toLowerCase().includes("rate limit")
@@ -389,7 +373,7 @@ export function WorkspaceLeftSidebar({
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!input.trim() || isLoading) return;
-    await executePrompt(input);
+    await executePrompt(input, undefined, research);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -447,7 +431,11 @@ export function WorkspaceLeftSidebar({
         {messages.length > 0 && (
           <div className="px-3 pt-2 flex justify-end">
             <button
-              onClick={() => setMessages([])}
+              disabled={isLoading}
+              onClick={() => {
+                setMessages([]);
+                setResearch(false);
+              }}
               className="text-[11px] ws-dim hover:text-red-400 flex items-center gap-1 transition-colors"
             >
               <TrashIcon className="w-2.5 h-2.5" />
@@ -467,7 +455,11 @@ export function WorkspaceLeftSidebar({
 
             <button
               type="button"
-              onClick={() => setMessages([])}
+              disabled={isLoading}
+              onClick={() => {
+                setMessages([]);
+                setResearch(false);
+              }}
               className="assistant-icon-button"
               title="New Chat"
               aria-label="New chat"
@@ -552,10 +544,50 @@ export function WorkspaceLeftSidebar({
                           .reverse()
                           .find((m) => m.role === "user");
                         if (prevUserMsg)
-                          void executePrompt(prevUserMsg.content);
+                          void executePrompt(
+                            prevUserMsg.content,
+                            undefined,
+                            !!msg.sources,
+                          );
                       }}
                     />
 
+                    {msg.questions &&
+                      idx === messages.length - 1 &&
+                      !isLoading && (
+                        <ArchitectureQuestions
+                          items={msg.questions}
+                          onAnswer={(answer) => void executePrompt(answer)}
+                        />
+                      )}
+                    {!!msg.sources?.length && (
+                      <div className="mt-3 text-xs">
+                        <p className="font-semibold">Web sources</p>
+                        {msg.sources.map((source) => (
+                          <a
+                            key={source.url}
+                            href={source.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-1 block truncate underline"
+                          >
+                            {source.title}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                    {msg.searchEntry && (
+                      <iframe
+                        sandbox="allow-popups allow-popups-to-escape-sandbox"
+                        referrerPolicy="no-referrer"
+                        className="mt-2 h-24 w-full border-0"
+                        title="Google Search suggestions"
+                        srcDoc={
+                          '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;; img-src data:;">' +
+                          msg.searchEntry
+                        }
+                      />
+                    )}
                     {msg.toolCalls && msg.toolCalls.length > 0 && (
                       <div className="space-y-1.5 mt-2 pt-2 border-t ws-border">
                         {msg.toolCalls.map((tc) => (
@@ -613,6 +645,48 @@ export function WorkspaceLeftSidebar({
 
         {/* ── Composer Card ── */}
         <div className="assistant-composer-wrap">
+          <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              disabled={isLoading}
+              className={
+                "flex items-center gap-1 rounded-full border ws-border px-3 py-2 " +
+                (research ? "ws-primary" : "ws-surface-soft")
+              }
+              aria-pressed={research}
+              onClick={() => {
+                setResearch(!research);
+                textareaRef.current?.focus();
+              }}
+            >
+              <Globe size={14} />
+              Web search
+            </button>
+            <button
+              type="button"
+              disabled={isLoading}
+              className="flex items-center gap-1 rounded-full border ws-border ws-surface-soft px-3 py-2"
+              onClick={() => {
+                setMessages((previous) => [
+                  ...previous,
+                  {
+                    id: crypto.randomUUID(),
+                    role: "assistant",
+                    content: inspectDiagram(getNodes(), getEdges()),
+                  },
+                ]);
+              }}
+            >
+              <ScanLine size={14} />
+              Check diagram
+            </button>
+          </div>
+          {research && (
+            <p className="mb-2 text-xs ws-muted">
+              Only this question goes to Gemini with Google Search. Search
+              cannot edit your diagram.
+            </p>
+          )}
           <form
             onSubmit={handleSubmit}
             className="workspace-composer assistant-composer"
@@ -623,7 +697,9 @@ export function WorkspaceLeftSidebar({
               value={input}
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
-              placeholder="Ask Jenkos..."
+              placeholder={
+                research ? "Search current documentation…" : "Ask Jenkos..."
+              }
               className="assistant-input ws-placeholder"
               rows={1}
             />
@@ -703,22 +779,24 @@ export function WorkspaceLeftSidebar({
               </div>
 
               <div className="flex items-center gap-1">
-                <ArchitecturePlans
-                  key={workspaceId}
-                  workspaceId={workspaceId}
-                  prompt={input}
-                  model={selectedModel}
-                  disabled={isLoading || planDisabled}
-                  onBeforeApply={onBeforePlanApply}
-                  onApplied={onPlanApplied}
-                />
+                {!research && (
+                  <ArchitecturePlans
+                    key={workspaceId}
+                    workspaceId={workspaceId}
+                    prompt={input}
+                    model={selectedModel}
+                    disabled={isLoading || planDisabled}
+                    onBeforeApply={onBeforePlanApply}
+                    onApplied={onPlanApplied}
+                  />
+                )}
                 <button
                   type="submit"
                   disabled={!input.trim() || isLoading}
                   className="assistant-send ws-primary"
                 >
                   <PaperAirplaneIcon className="w-3 h-3" />
-                  <span>Send</span>
+                  <span>{research ? "Search" : "Send"}</span>
                 </button>
               </div>
             </div>
