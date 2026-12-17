@@ -77,15 +77,45 @@ export function canApplyDiagramStarter(
 
 const starterNodes: Record<
   DiagramStarter,
-  readonly { type: string; label: string }[]
+  readonly { type: string; label: string; description?: string }[]
 > = {
   orders: [
-    { type: "app", label: "Storefront" },
-    { type: "gateway", label: "Gateway" },
-    { type: "microservice", label: "Orders API" },
-    { type: "database", label: "Postgres" },
-    { type: "queue", label: "Order events" },
-    { type: "worker", label: "Fulfillment" },
+    {
+      type: "app",
+      label: "Storefront",
+      description:
+        "The shopper submits a cart and delivery address at checkout.",
+    },
+    {
+      type: "gateway",
+      label: "Gateway",
+      description:
+        "The gateway forwards the checkout request to the Orders API.",
+    },
+    {
+      type: "microservice",
+      label: "Orders API",
+      description:
+        "The API saves the order in Postgres and publishes an event so fulfillment can run separately.",
+    },
+    {
+      type: "database",
+      label: "Postgres",
+      description:
+        "The order record gives the shopper and the fulfillment team a shared order ID.",
+    },
+    {
+      type: "queue",
+      label: "Order events",
+      description:
+        "The queue holds OrderPlaced events until a worker is ready to process them.",
+    },
+    {
+      type: "worker",
+      label: "Fulfillment",
+      description:
+        "A worker reads the order ID from the event and starts preparing the shipment.",
+    },
   ],
   architecture: [
     { type: "user", label: "User" },
@@ -144,7 +174,7 @@ export function createDiagramStarter(
       data: {
         label: item.label,
         category: definition.palette?.category ?? "Core",
-        description: definition.description ?? "",
+        description: item.description ?? definition.description ?? "",
         tags: [],
       },
     };

@@ -383,7 +383,7 @@ test("@authenticated builds an order flow, edits a branch and saves the result",
   await page.keyboard.press("h");
   await expect(button("Pan canvas")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("v");
-  await nodes.filter({ hasText: "Fulfillment" }).click();
+  await nodes.getByTitle("Fulfillment", { exact: true }).click();
   await button("Add connected step").click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Search destinations").fill("redis");
@@ -405,7 +405,7 @@ test("@authenticated builds an order flow, edits a branch and saves the result",
   await button("Undo").click();
   await expect(nodes.filter({ hasText: "Job cache" })).toHaveCount(1);
   await page.keyboard.press("Escape");
-  await nodes.filter({ hasText: "Fulfillment" }).click();
+  await nodes.getByTitle("Fulfillment", { exact: true }).click();
   await nodes
     .filter({ hasText: "Job cache" })
     .click({ modifiers: ["Control"] });
@@ -593,4 +593,76 @@ test("@authenticated docks Jenkos, asks a question, and searches without sending
   );
   await dock.getByRole("button", { name: "Close AI chat" }).click();
   await expect(dock).toBeHidden();
+});
+
+test("@authenticated presentation follows both branches without disturbing the editor", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  expect(process.env.NODE_ENV).toBe("test");
+  expect(authLog).toBeTruthy();
+  expect(["localhost", "127.0.0.1"]).toContain(new URL(baseURL).hostname);
+  await register(page, `presentation-${Date.now()}@example.test`);
+  await page.goto("/home");
+  await page.getByRole("button", { name: "New project" }).first().click();
+  await page.getByRole("textbox", { name: "Project name" }).fill("Checkout");
+  await page.getByRole("button", { name: "Create project" }).click();
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Essential only").click();
+  await expect(button("Present diagram")).toBeDisabled();
+  await page.getByRole("button", { name: /Order processing/ }).click();
+  const nodes = page.locator(".react-flow__node");
+  await expect(nodes).toHaveCount(6);
+  await nodes.getByTitle("Storefront", { exact: true }).click();
+  await page.getByLabel("Display name").fill("Web shop");
+  await button("Present diagram").click();
+  const talk = page.getByRole("dialog", { name: "Checkout" });
+  const title = talk.locator(".talk-info h2");
+  await expect(title).toHaveText("Web shop");
+  const viewport = page.locator(".react-flow__viewport").first();
+  const before = await viewport.getAttribute("style");
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("Control+d");
+  await page.keyboard.press("ArrowRight");
+  await expect(title).toHaveText("Gateway");
+  await button("Next").click();
+  await expect(title).toHaveText("Orders API");
+  await expect(talk).toContainText("fulfillment can run separately");
+  await expect(
+    talk.getByRole("group", { name: "Choose a path" }),
+  ).toBeVisible();
+  await page.keyboard.press("1");
+  await expect(title).toHaveText("Postgres");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("2");
+  await expect(title).toHaveText("Order events");
+  await button("Autoplay").click();
+  await expect(title).toHaveText("Fulfillment", { timeout: 8000 });
+  await button("Replay").click();
+  await expect(title).toHaveText("Web shop");
+  await page.keyboard.press("o");
+  await expect(title).toHaveText("Choose a starting point");
+  await talk
+    .locator(".react-flow__node")
+    .getByTitle("Orders API", { exact: true })
+    .click();
+  await expect(title).toHaveText("Orders API");
+  await page.keyboard.press("Escape");
+  await expect(talk).toHaveCount(0);
+  await expect(nodes).toHaveCount(6);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(5);
+  await expect(page.locator(".react-flow__node.selected")).toContainText(
+    "Web shop",
+  );
+  expect(await viewport.getAttribute("style")).toEqual(before);
+  await button("Undo").click();
+  await expect(nodes.getByTitle("Storefront", { exact: true })).toHaveCount(1);
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await button("Project menu").click();
+  await button("Presentation mode").click();
+  await expect(talk).toBeVisible();
+  await button("Exit presentation").click();
+  await expect(talk).toHaveCount(0);
 });
