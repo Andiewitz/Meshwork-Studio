@@ -22,8 +22,11 @@ role; you need edit access to change its canvas.
 
 ## Make an edit and check the save
 
-Use **Add sticky note** in the canvas toolbar, then move the note on the canvas.
-The header shows **Saving...**, **All changes saved**, or **Unsaved changes**.
+Choose **Add component** in the canvas toolbar to search the component catalog.
+Click a component to place it, then drag it in Select mode. Double-click a
+component to edit its name. Drag from a connection handle to another component
+to connect them. The header shows **Saving...**, **All changes saved**, or
+**Unsaved changes**.
 Wait for **All changes saved**, then reopen the project to check your edit is
 still there. Automatic saving requires a working connection.
 
@@ -31,6 +34,18 @@ If you see **Saving paused**, choose **Review**. The app can export the local
 draft before loading the saved server version. Loading that version replaces
 the draft in the editor, so export first if you want to keep your work. A local
 browser draft is a recovery aid, not confirmation that the server saved it.
+
+## Import or export a diagram
+
+Open the project menu and choose **Export as JSON** for a complete canvas file,
+or **Export editable diagram JSON** for a smaller file that can be edited
+without setting coordinates. Both formats can be imported. Importing into a
+nonempty canvas asks you to choose **INSERT** or **REPLACE**. Inserted components
+receive new IDs and are placed to the right of the existing diagram. Replacing
+can be undone.
+
+The Templates page lists editable examples. The Workflow starter includes a
+decision with Yes and No outcomes.
 
 ## Share with someone
 
