@@ -24,10 +24,14 @@ import {
   nodeTextColor,
   sketchCategory,
   type SketchCategory,
+  type NodeShape,
 } from "@/features/canvas/nodes/node-presentation";
 import { Sketch } from "@/lib/sketch/sketch";
 import { getSketchiness, useSketchiness } from "@/lib/sketch/sketch-settings";
 import "./node-layer-colors.css";
+import { nodeGlyph } from "./node-glyph";
+import { nodeOutline } from "./node-outline";
+import "./node-portrait.css";
 import * as HeroIcons from "@heroicons/react/24/outline";
 import {
   UserIcon,
@@ -112,11 +116,15 @@ function useMeasuredSize() {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver((entries) => {
-      const rect = entries[0]?.contentRect;
+      const entry = entries[0];
+      const box = entry?.borderBoxSize?.[0];
+      const rect = box
+        ? { width: box.inlineSize, height: box.blockSize }
+        : entry?.contentRect;
       if (rect && rect.width > 0 && rect.height > 0)
         setSize({ w: Math.round(rect.width), h: Math.round(rect.height) });
     });
-    ro.observe(el);
+    ro.observe(el, { box: "border-box" });
     return () => ro.disconnect();
   }, []);
   return { ref, size };
@@ -126,7 +134,7 @@ interface SketchPortraitProps {
   id: string;
   category: SketchCategory;
   radius: number;
-  shape: string;
+  shape: NodeShape;
   /** Fills the sheet with this colour instead of the paper gradient (user custom colour, R-9). */
   customFill?: string;
   customBorder?: string;
@@ -165,20 +173,13 @@ function SketchPortrait({
   const layers = useMemo(() => {
     if (!w || !h) return null;
     const r = cornerRadiusFor(shape, radius, w, h);
-    const sheet = dashed ? Sketch.loop(w, h, r, id) : Sketch.box(w, h, r, id);
+    const sheet = nodeOutline(shape, w, h, id, r, k, dashed);
     // (The icon wash blob is drawn by SketchWash inside .node__icon.)
     // Selection: loop around a box enlarged by 6px each side (W+12/H+12),
     // halo blob inset on the sheet, 4 handle squares at the corners.
     const selBox = Sketch.box(w + 12, h + 12, r + 6, `${id}:sel`);
     const halo = Sketch.blob(w, h, `${id}:halo`);
-    // Database silhouette: a shallow top ellipse arc (D-SHAPE1 keeps it).
-    const databaseArc =
-      shape === "database" ? Sketch.blob(w, h * 0.34, `${id}:dbtop`) : "";
-    const queueRails =
-      shape === "queue"
-        ? Sketch.box(w - 12, h, Math.min(12, r), `${id}:queue`, { amp: 0.6 })
-        : null;
-    return { sheet, selBox, halo, databaseArc, queueRails, r };
+    return { sheet, selBox, halo };
     // k is a dep: K changes redraw the same seeds at a new amplitude (R-13).
   }, [id, w, h, radius, shape, dashed, k]);
 
@@ -196,6 +197,7 @@ function SketchPortrait({
       ref={ref}
       className={className}
       data-cat={category}
+      data-shape={shape}
       data-sketch-id={id}
       data-node-theme={theme}
       style={{ "--node-theme-glow": glowColor } as React.CSSProperties}
@@ -218,14 +220,12 @@ function SketchPortrait({
             aria-hidden="true"
             viewBox={`0 0 ${w} ${h}`}
           >
-            {layers.databaseArc && (
-              <path d={layers.databaseArc} className="pencil" />
-            )}
-            {layers.queueRails && (
-              <g transform="translate(6,0)">
-                <path d={layers.queueRails.a} className="pencil2" />
-                <path d={layers.queueRails.b} className="pencil2" />
-              </g>
+            {layers.sheet.detail && (
+              <path
+                d={layers.sheet.detail}
+                className="pencil"
+                style={{ stroke: customBorder }}
+              />
             )}
             <path
               d={layers.sheet.a}
@@ -782,7 +782,7 @@ export function SystemNode({
   const handleCls =
     "!z-10 !w-2 !h-2 !rounded-full !border-2 !border-blue-400 !bg-white !opacity-0 group-hover:!opacity-100 !transition-opacity !shadow-sm";
   const minimumDimensions = getNodeMinimumDimensions(type);
-  const { layer, shape } = nodePresentation(type);
+  const { shape } = nodePresentation(type);
   const category = sketchCategory(type);
   const customRadiusValue =
     customRadius !== undefined && Number.isFinite(customRadius)
@@ -798,7 +798,11 @@ export function SystemNode({
     category,
     radius:
       customRadiusValue ??
-      (shape === "pill" ? 999 : shape === "database" ? 30 : 16),
+      (shape === "pill"
+        ? 999
+        : shape === "queue" || shape === "rack" || shape === "window"
+          ? 10
+          : 16),
     shape,
     customFill: customBg,
     customBorder,
@@ -807,7 +811,7 @@ export function SystemNode({
     selected: selected ?? false,
     lifted: isLifted,
   };
-  void layer;
+
   const subtitle = nodeSubtitle(
     type,
     data.label,
@@ -815,84 +819,6 @@ export function SystemNode({
     data.originalType,
     data.technology,
   );
-  const iconByType: Record<string, keyof typeof HeroIcons> = {
-    user: "UserIcon",
-    app: "ComputerDesktopIcon",
-    route53: "GlobeAltIcon",
-    cdn: "CloudIcon",
-    loadBalancer: "ArrowsRightLeftIcon",
-    gateway: "GlobeAltIcon",
-    dns: "GlobeAltIcon",
-    firewall: "ShieldCheckIcon",
-    "identity-provider": "KeyIcon",
-    "secrets-manager": "LockClosedIcon",
-    monitoring: "ChartBarIcon",
-    "log-store": "CircleStackIcon",
-    "metrics-store": "ChartBarIcon",
-    "trace-store": "ChartBarIcon",
-    "container-registry": "CubeIcon",
-    scheduler: "ClockIcon",
-    "data-warehouse": "CircleStackIcon",
-    "ci-pipeline": "PlayCircleIcon",
-    "workflow-task": "Cog6ToothIcon",
-    "workflow-decision": "QuestionMarkCircleIcon",
-    "workflow-event": "ClockIcon",
-    "workflow-input": "ArrowDownOnSquareIcon",
-    "workflow-output": "ArrowUpOnSquareIcon",
-    "data-source": "ArrowDownOnSquareIcon",
-    "data-transform": "Cog6ToothIcon",
-    "data-dataset": "CircleStackIcon",
-    "data-model": "Square2StackIcon",
-    "data-destination": "ArrowUpOnSquareIcon",
-    "data-schedule": "ClockIcon",
-    server: "ServerIcon",
-    microservice: "CodeBracketSquareIcon",
-    worker: "CpuChipIcon",
-    logic: "BoltIcon",
-    database: "CircleStackIcon",
-    cache: "BoltIcon",
-    search: "MagnifyingGlassIcon",
-    storage: "ArchiveBoxIcon",
-    queue: "QueueListIcon",
-    bus: "QueueListIcon",
-    api: "ArrowTopRightOnSquareIcon",
-    auth0: "ShieldCheckIcon",
-    vault: "ShieldCheckIcon",
-    okta: "ShieldCheckIcon",
-    waf: "ShieldCheckIcon",
-    nats: "QueueListIcon",
-    socketio: "SignalIcon",
-    pusher: "SignalIcon",
-    github_actions: "PlayCircleIcon",
-    jenkins: "Cog6ToothIcon",
-    circleci: "PlayCircleIcon",
-    gitlab: "CodeBracketIcon",
-    argocd: "ArrowPathIcon",
-    prometheus: "ChartBarIcon",
-    grafana: "ChartBarIcon",
-    datadog: "ChartBarIcon",
-    influxdb: "CircleStackIcon",
-    snowflake: "CircleStackIcon",
-    clickhouse: "CircleStackIcon",
-    stripe: "CreditCardIcon",
-    paypal: "CreditCardIcon",
-    twilio: "ChatBubbleLeftRightIcon",
-    sendgrid: "EnvelopeIcon",
-    shopify: "ShoppingBagIcon",
-    "k8s-pod": "CubeIcon",
-    "k8s-deployment": "Square3Stack3DIcon",
-    "k8s-replicaset": "Square2StackIcon",
-    "k8s-statefulset": "CircleStackIcon",
-    "k8s-daemonset": "ServerStackIcon",
-    "k8s-service": "GlobeAltIcon",
-    "k8s-ingress": "ArrowDownOnSquareIcon",
-    "k8s-configmap": "DocumentTextIcon",
-    "k8s-secret": "KeyIcon",
-    "k8s-pvc": "CircleStackIcon",
-    "k8s-job": "PlayIcon",
-    "k8s-cronjob": "ClockIcon",
-    "k8s-hpa": "ArrowsUpDownIcon",
-  };
   const iconAliases: Record<string, keyof typeof HeroIcons> = {
     Database: "CircleStackIcon",
     Globe: "GlobeAltIcon",
@@ -907,14 +833,10 @@ export function SystemNode({
         ? customIconName
         : `${customIconName}Icon`)
     : undefined;
-  const iconName =
+  const NodeIcon =
     requestedIcon && HeroIcons[requestedIcon]
-      ? requestedIcon
-      : (iconByType[type] ?? "CubeIcon");
-  const NodeIcon = HeroIcons[iconName] as React.ComponentType<{
-    className?: string;
-    style?: React.CSSProperties;
-  }>;
+      ? HeroIcons[requestedIcon]
+      : nodeGlyph(type);
   const showStatus = isKubernetes && !!k8sStatus;
   const textColor =
     customFontColor ||
@@ -1138,40 +1060,42 @@ export function SystemNode({
           /* Sketch portrait: paper sheet + pencil + category wash (R-8/R-9).
              Brand glyph keeps its colour; wash/pen never recolour it. */
           <SketchPortrait {...sketchProps} dashed={shape === "external"}>
-            <div className="node__icon">
-              <SketchWash id={id} />
-              <span
-                className="glyph relative"
-                style={{ color: customFontColor || userAccent || finalColor }}
-              >
-                <NodeIcon className="h-6 w-6" />
-              </span>
-              {showStatus && (
+            <div className="portrait-content">
+              <div className="node__icon">
+                <SketchWash id={id} />
                 <span
-                  title={`Status: ${k8sStatus}`}
-                  aria-label={`Status: ${k8sStatus}`}
-                  className={`absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border border-white ${k8sStatus === "healthy" ? "bg-green-600" : k8sStatus === "error" ? "bg-red-600" : "bg-slate-500"}`}
-                />
-              )}
-            </div>
-            <div className="node__text" style={{ color: textColor }}>
-              <div
-                className="node__title"
-                title={data.label}
-                style={{ fontSize: finalFontSize }}
-              >
-                {data.label || type}
+                  className="glyph relative"
+                  style={{ color: customFontColor || userAccent || finalColor }}
+                >
+                  <NodeIcon className="h-6 w-6" />
+                </span>
+                {showStatus && (
+                  <span
+                    title={`Status: ${k8sStatus}`}
+                    aria-label={`Status: ${k8sStatus}`}
+                    className={`absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border border-white ${k8sStatus === "healthy" ? "bg-green-600" : k8sStatus === "error" ? "bg-red-600" : "bg-slate-500"}`}
+                  />
+                )}
               </div>
-              {subtitle && (
-                <div className="node__meta" title={subtitle}>
-                  {subtitle}
+              <div className="node__text" style={{ color: textColor }}>
+                <div
+                  className="node__title"
+                  title={data.label}
+                  style={{ fontSize: finalFontSize }}
+                >
+                  {data.label || type}
                 </div>
-              )}
-              {metadata && (
-                <div className="node__meta" title={metadata}>
-                  {metadata}
-                </div>
-              )}
+                {subtitle && (
+                  <div className="node__meta" title={subtitle}>
+                    {subtitle}
+                  </div>
+                )}
+                {metadata && (
+                  <div className="node__meta" title={metadata}>
+                    {metadata}
+                  </div>
+                )}
+              </div>
             </div>
             {EXPANDABLE_TYPES.has(type) && (
               <button
@@ -1179,7 +1103,7 @@ export function SystemNode({
                   e.stopPropagation();
                   fireEnterNode(id);
                 }}
-                className="nodrag absolute bottom-1 right-1.5 flex min-h-5 min-w-5 items-center justify-center rounded-md opacity-60 hover:opacity-100 focus-visible:outline focus-visible:outline-2"
+                className="portrait-open nodrag absolute bottom-1 right-1.5 flex min-h-5 min-w-5 items-center justify-center rounded-md opacity-60 hover:opacity-100 focus-visible:outline focus-visible:outline-2"
                 style={{ color: textColor, outlineColor: "var(--ring)" }}
                 title="Open internal project"
                 aria-label="Open internal project"
