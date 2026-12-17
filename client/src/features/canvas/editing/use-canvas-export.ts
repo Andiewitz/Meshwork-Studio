@@ -92,26 +92,75 @@ export function useCanvasExport({
         const { nodes: importedNodes, edges: importedEdges } =
           await importFromJson(file);
         const hasCurrentGraph = nodes.length > 0 || edges.length > 0;
-        if (hasCurrentGraph) {
-          const confirmed = window.confirm(
-            `Replace the current diagram with ${importedNodes.length} components and ${importedEdges.length} connections? This can be undone.`,
+        const mode = hasCurrentGraph
+          ? window.prompt(
+              `Import ${importedNodes.length} components and ${importedEdges.length} connections. Type INSERT to add them beside the current diagram. Type REPLACE to replace it. Cancel to leave the diagram unchanged.`,
+            )
+          : "REPLACE";
+        if (mode !== "INSERT" && mode !== "REPLACE") {
+          e.target.value = "";
+          return;
+        }
+        let nextNodes = importedNodes;
+        let nextEdges = importedEdges;
+        if (mode === "INSERT" && hasCurrentGraph) {
+          const ids = new Map(
+            importedNodes.map((node) => [node.id, crypto.randomUUID()]),
           );
-          if (!confirmed) {
-            e.target.value = "";
-            return;
-          }
+          const maxRight = nodes.length
+            ? Math.max(
+                ...nodes.map((node) => node.position.x + (node.width ?? 168)),
+              )
+            : 0;
+          const minLeft = importedNodes.length
+            ? Math.min(...importedNodes.map((node) => node.position.x))
+            : 0;
+          const offset = importedNodes.length ? maxRight + 160 - minLeft : 0;
+          nextNodes = importedNodes.map((node) => ({
+            ...node,
+            id: ids.get(node.id)!,
+            parentId: node.parentId ? ids.get(node.parentId) : undefined,
+            position: { ...node.position, x: node.position.x + offset },
+          }));
+          nextEdges = importedEdges.map((edge) => ({
+            ...edge,
+            id: crypto.randomUUID(),
+            source: ids.get(edge.source)!,
+            target: ids.get(edge.target)!,
+          }));
+          // Validate the combined graph before changing visible state.
+          const { canvasSnapshotSyncSchema } = await import("@shared/canvas");
+          const combined = canvasSnapshotSyncSchema.safeParse({
+            nodes: [...nodes, ...nextNodes],
+            edges: [...edges, ...nextEdges],
+            baseRevision: 0,
+          });
+          if (!combined.success)
+            throw new Error(
+              `Cannot insert diagram: ${combined.error.issues[0]?.message}`,
+            );
         }
         takeSnapshot({ nodes, edges });
-        setNodes(orderNodesByHierarchy(normalizeNodeDimensions(importedNodes)));
-        const normalizedEdges = importedEdges.map((edge) => ({
+        setNodes(
+          orderNodesByHierarchy(
+            normalizeNodeDimensions(
+              mode === "INSERT" ? [...nodes, ...nextNodes] : nextNodes,
+            ),
+          ),
+        );
+        const normalizedEdges = nextEdges.map((edge) => ({
           ...edge,
           label: edge.label ?? edge.data?.label,
         }));
-        setEdges(normalizedEdges);
+        setEdges(
+          mode === "INSERT" ? [...edges, ...normalizedEdges] : normalizedEdges,
+        );
         requestAnimationFrame(
           () => void rfInstance.fitView({ duration: 250, padding: 0.25 }),
         );
-        toast({ title: `Imported ${importedNodes.length} nodes` });
+        toast({
+          title: `${mode === "INSERT" ? "Added" : "Imported"} ${importedNodes.length} components`,
+        });
       } catch (err: unknown) {
         toast({
           title: "Import failed",
