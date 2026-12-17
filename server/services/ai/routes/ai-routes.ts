@@ -1,3 +1,4 @@
+import { repositoryRequest } from "../repository-prompt";
 import { once } from "node:events";
 import { SharedRateLimitUnavailableError } from "../../../middleware/redis-rate-limit-store";
 import { aiCatalog } from "@shared/ai-catalog";
@@ -120,7 +121,18 @@ export function createAIRoutes(context: AIRouteDependencies) {
           tools?: any[];
         };
 
-        if (!messages || !Array.isArray(messages)) {
+        const mapping = req.body.repositoryModules !== undefined;
+        const diagram = mapping
+          ? repositoryRequest(req.body.repositoryModules)
+          : null;
+        if (mapping && (!diagram || provider !== "gemini" || stream))
+          return fail(
+            req,
+            res,
+            "VALIDATION_FAILED",
+            "Choose Gemini and supply up to ten repository modules.",
+          );
+        if (!diagram && (!messages || !Array.isArray(messages))) {
           return fail(
             req,
             res,
@@ -205,10 +217,10 @@ export function createAIRoutes(context: AIRouteDependencies) {
         providerAbortScope = createProviderAbortScope(req, res);
         const providerRequest = {
           model: resolvedModel,
-          messages,
+          messages: diagram?.messages ?? messages,
           temperature,
           maxTokens: boundedMaxTokens,
-          tools,
+          tools: diagram?.tools ?? tools,
           signal: providerAbortScope.signal,
         };
 

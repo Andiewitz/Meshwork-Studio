@@ -1,3 +1,4 @@
+import { registerRepositoryMap } from "./repository-map";
 import type { Express } from "express";
 import { canvasStorage } from "../db/storage";
 import {
@@ -45,6 +46,7 @@ export function registerCanvasRoutes(
   context: CanvasRouteDependencies,
 ) {
   const { isAuthenticated } = context;
+  registerRepositoryMap(app, context);
   const getWorkspace = (id: string) =>
     getWorkspaceSummary(context.workspaces, id);
   const access = workspaceAccess(context.directAccess);
