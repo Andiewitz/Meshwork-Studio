@@ -92,6 +92,78 @@ describe("workspace outbox PostgreSQL ownership", () => {
     await admin.end();
   });
 
+  it("persists owner, editor, and viewer grants without crossing workspace boundaries", async () => {
+    await storage.createWorkspace({
+      id: "persist-a",
+      title: "Original",
+      userId: "owner-a",
+      type: "system",
+    });
+    await storage.createWorkspace({
+      id: "persist-b",
+      title: "Other project",
+      userId: "owner-b",
+      type: "system",
+    });
+    await storage.upsertWorkspaceCollaborator({
+      workspaceId: "persist-a",
+      userId: "editor-a",
+      permission: "edit",
+      addedBy: "owner-a",
+    });
+    await storage.upsertWorkspaceCollaborator({
+      workspaceId: "persist-a",
+      userId: "viewer-a",
+      permission: "view",
+      addedBy: "owner-a",
+    });
+
+    await expect(
+      storage.updateWorkspaceCollaboratorPermission(
+        "persist-a",
+        "owner-a",
+        "view",
+      ),
+    ).rejects.toThrow();
+    await storage.updateWorkspaceCollaboratorPermission(
+      "persist-a",
+      "editor-a",
+      "view",
+    );
+    await storage.updateWorkspace("persist-a", { title: "Updated" });
+
+    const workspaceRows = (
+      await pool.query("SELECT id, title, user_id FROM workspaces ORDER BY id")
+    ).rows;
+    expect(workspaceRows).toEqual([
+      { id: "persist-a", title: "Updated", user_id: "owner-a" },
+      { id: "persist-b", title: "Other project", user_id: "owner-b" },
+    ]);
+    const grants = (
+      await pool.query(
+        "SELECT workspace_id, user_id, permission FROM workspace_collaborators ORDER BY user_id",
+      )
+    ).rows;
+    expect(grants).toEqual([
+      { workspace_id: "persist-a", user_id: "editor-a", permission: "view" },
+      { workspace_id: "persist-a", user_id: "viewer-a", permission: "view" },
+    ]);
+    await expect(
+      storage.updateWorkspaceCollaboratorPermission(
+        "persist-b",
+        "editor-a",
+        "edit",
+      ),
+    ).rejects.toThrow();
+    expect(
+      (
+        await pool.query(
+          "SELECT permission FROM workspace_collaborators WHERE workspace_id='persist-a' AND user_id='editor-a'",
+        )
+      ).rows[0].permission,
+    ).toBe("view");
+  });
+
   it("prevents nonempty folder deletion and opposing moves", async () => {
     const a = await storage.createCollection({ title: "a", userId: "u" });
     const b = await storage.createCollection({ title: "b", userId: "u" });
