@@ -22,6 +22,8 @@ interface CanvasExportOptions {
   edges: Edge[];
   setNodes: Dispatch<SetStateAction<Node[]>>;
   setEdges: Dispatch<SetStateAction<Edge[]>>;
+  takeSnapshot: (snapshot: { nodes: Node[]; edges: Edge[] }) => void;
+  canImport: boolean;
 }
 
 /**
@@ -35,6 +37,8 @@ export function useCanvasExport({
   edges,
   setNodes,
   setEdges,
+  takeSnapshot,
+  canImport,
 }: CanvasExportOptions) {
   const { toast } = useToast();
 
@@ -74,10 +78,27 @@ export function useCanvasExport({
       const file = e.target.files?.[0];
       if (!file) return;
       try {
+        if (!canImport) {
+          throw new Error(
+            "Resolve the current save conflict before importing a diagram.",
+          );
+        }
         const { nodes: importedNodes, edges: importedEdges } =
           await importFromJson(file);
+        const hasCurrentGraph = nodes.length > 0 || edges.length > 0;
+        if (hasCurrentGraph) {
+          const confirmed = window.confirm(
+            `Replace the current diagram with ${importedNodes.length} components and ${importedEdges.length} connections? This can be undone.`,
+          );
+          if (!confirmed) {
+            e.target.value = "";
+            return;
+          }
+        }
+        takeSnapshot({ nodes, edges });
         setNodes(orderNodesByHierarchy(normalizeNodeDimensions(importedNodes)));
         setEdges(importedEdges);
+        void rfInstance.fitView({ duration: 250, padding: 0.25 });
         toast({ title: `Imported ${importedNodes.length} nodes` });
       } catch (err: unknown) {
         toast({
@@ -88,7 +109,16 @@ export function useCanvasExport({
       }
       e.target.value = ""; // Reset file input
     },
-    [setNodes, setEdges, toast],
+    [
+      setNodes,
+      setEdges,
+      takeSnapshot,
+      canImport,
+      nodes,
+      edges,
+      rfInstance,
+      toast,
+    ],
   );
 
   /** Export a snapshot that is not the live canvas, such as a local draft. */

@@ -295,22 +295,7 @@ function WorkspaceView() {
   const canEdit = canEditWorkspace(userRole);
   const canDelete = canDeleteWorkspace(userRole);
 
-  // ── Export / Import handlers ──
   const rfInstance = useReactFlow();
-  const {
-    handleExportPng,
-    handleExportSvg,
-    handleExportJson,
-    handleExportJsonDraft,
-    handleImportJson,
-  } = useCanvasExport({
-    rfInstance,
-    title: workspace?.title,
-    nodes,
-    edges,
-    setNodes,
-    setEdges,
-  });
 
   // ── Real-time collaboration (cursors & presence) ──
   const {
@@ -511,6 +496,29 @@ function WorkspaceView() {
     setViewport,
     fitView,
   });
+  // ── Export / Import handlers ──
+  const {
+    handleExportPng,
+    handleExportSvg,
+    handleExportJson,
+    handleExportJsonDraft,
+    handleImportJson,
+  } = useCanvasExport({
+    rfInstance,
+    title: workspace?.title,
+    nodes,
+    edges,
+    setNodes,
+    setEdges,
+    takeSnapshot,
+    canImport:
+      canEdit &&
+      !draftConflict &&
+      !isInitialLoad.current &&
+      lastLoadedId.current === workspaceId &&
+      canvasTransition === "idle",
+  });
+
   const canvasTransitionRef = useRef(canvasTransition);
   canvasTransitionRef.current = canvasTransition;
 
