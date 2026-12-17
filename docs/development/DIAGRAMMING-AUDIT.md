@@ -6,11 +6,13 @@ Reviewed Meshwork Studio at `ff323f0`. The test task was to draw an order review
 
 ## What to do today
 
-**Only import into an empty, disposable project.** Back up an existing diagram from the root via **Project menu → Export as JSON**. The export covers diagram data, including nested canvases stored there. Keep a separate copy before experimenting.
+The importer now validates graphs and offers Insert or Replace on nonempty canvases. Replace is recorded in Undo. Keep an export before working with a valuable project until the full save and collaborator path has been validated in staging.
 
 1. To try a working example, download [approval.json](diagramming/approval.json). Create a new project, choose **Start blank**, then **Project menu → Import JSON**. Close the menu and AI panel, choose **Fit View** and check the save indicator. Reopen to verify both branches.
-2. To build by hand, right-click empty space, search **Quick Add** and click the result. Click the node and edit **Display name**. Use **Pan canvas** to move a regular node. Switch back to **Select** and drag between connection handles.
+2. To build by hand, choose **Add component** from the canvas toolbar. Search and select a component. Double-click it to edit its name. Drag nodes in Select mode, then drag between connection handles.
 3. Click a connection to set **Connection label**. Click empty space to see the line again. Use **Arrange nodes → Preview layout** to check positioning before applying it.
+
+The changes landed through a series of commits. They add import graph checks, confirmed undoable replacement, explicit insertion with ID remapping, visible component search, Select-mode dragging, branching Workflow starters, editable semantic JSON, template browsing and a component catalog for AI plan suggestions. These changes have passed commit hooks and TypeScript checking. Browser and test-suite coverage remains to be run before production release.
 
 The example below uses the current file format. Five nodes, four edges and both branch labels survived save and reload. Chat is closed in this view.
 
