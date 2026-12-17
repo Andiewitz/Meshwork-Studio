@@ -2,7 +2,20 @@
 
 Reviewed Meshwork Studio at `ff323f0`. The test task was to draw an order review, split it into **Ship** and **Revise**, then save, export and reopen the result. This is an engineering walkthrough of the editor. Priorities reflect the consequences of each failure and how early it occurs in the task. No user completion rates were measured.
 
-**Protect existing work first. Then make the next step visible.** Import can silently replace a saved diagram. In everyday editing, the catalog is hidden, moving needs a tool change, and selecting a decision makes its connections disappear. Meshwork already has enough components to build the example.
+## Implementation status
+
+The audit describes observed behavior at the reviewed revision. Subsequent commits have fixed or changed several of those behaviors. The current branch has passed the complete unit suite and TypeScript check.
+
+| Area                 | Current implementation                                                                                                                    | Remaining handoff                                                                                                                 |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Import safety        | Graph validation, empty and existing-canvas choices, undo, ID remapping for Insert, collaborator broadcasts, and Open in new project.     | Add an in-canvas graph preview and explicit saved/failed state. Verify stale revision and collaborator races in browser coverage. |
+| Diagram creation     | Visible component picker, Select-mode dragging, name focus on double-click, connected next-step action, and a branching Workflow starter. | Fit canvas around open panels, inline label editing, one-step undo for add-and-connect, keyboard/mouse usability coverage.        |
+| JSON                 | Existing canvas JSON import/export plus coordinate-free semantic import/export and published schema/example.                              | Live split-pane editing, paste workflow, whole-level export, and nested graph round-trip coverage.                                |
+| Rendering and export | Selected connector visibility fixed. Saved line types are now passed through. PNG/SVG sizing and PNG download path updated.               | Inspect actual exports in browser across themes, offline font state, labels, large diagrams, and every routing type.              |
+| Templates and AI     | Existing templates are listed in the Templates page. AI planning uses component registry types.                                           | Add template previews and validate end-to-end generation for workflow/data diagrams with controlled AI.                           |
+| Production           | No production deployment or feature-flag rollout was performed.                                                                           | Run authenticated staging journey, add release-gated smoke, observe errors and save outcomes, then plan rollout.                  |
+
+**Protect existing work first. Then make the next step visible.** At the audited revision, import could silently replace a saved diagram. The original walkthrough also found a hidden catalog, tool-dependent dragging, and disappearing connections on selection. The current implementation has addressed these with the changes listed above.
 
 ## What to do today
 
@@ -12,7 +25,7 @@ The importer now validates graphs and offers Insert or Replace on nonempty canva
 2. To build by hand, choose **Add component** from the canvas toolbar. Search and select a component. Double-click it to edit its name. Drag nodes in Select mode, then drag between connection handles.
 3. Click a connection to set **Connection label**. Click empty space to see the line again. Use **Arrange nodes → Preview layout** to check positioning before applying it.
 
-The changes landed through a series of commits. They add import graph checks, confirmed undoable replacement, explicit insertion with ID remapping, visible component search, Select-mode dragging, branching Workflow starters, editable semantic JSON, template browsing and a component catalog for AI plan suggestions. These changes have passed commit hooks and TypeScript checking. Browser and test-suite coverage remains to be run before production release.
+The changes landed through a series of commits. They add import graph checks, confirmed undoable replacement, explicit insertion with ID remapping, visible component search, Select-mode dragging, branching Workflow starters, editable semantic JSON, template browsing and a component catalog for AI plan suggestions. These changes passed commit hooks and TypeScript checking. The complete unit suite passed with 778 tests across 129 files. Browser coverage remains to be run before production release.
 
 The example below uses the current file format. Five nodes, four edges and both branch labels survived save and reload. Chat is closed in this view.
 
