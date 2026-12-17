@@ -97,8 +97,14 @@ export function useCanvasExport({
         }
         takeSnapshot({ nodes, edges });
         setNodes(orderNodesByHierarchy(normalizeNodeDimensions(importedNodes)));
-        setEdges(importedEdges);
-        void rfInstance.fitView({ duration: 250, padding: 0.25 });
+        const normalizedEdges = importedEdges.map((edge) => ({
+          ...edge,
+          label: edge.label ?? edge.data?.label,
+        }));
+        setEdges(normalizedEdges);
+        requestAnimationFrame(
+          () => void rfInstance.fitView({ duration: 250, padding: 0.25 }),
+        );
         toast({ title: `Imported ${importedNodes.length} nodes` });
       } catch (err: unknown) {
         toast({
