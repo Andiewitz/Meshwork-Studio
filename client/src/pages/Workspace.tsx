@@ -496,30 +496,6 @@ function WorkspaceView() {
     setViewport,
     fitView,
   });
-  // ── Export / Import handlers ──
-  const {
-    handleExportPng,
-    handleExportSvg,
-    handleExportJson,
-    handleExportDiagramJson,
-    handleExportJsonDraft,
-    handleImportJson,
-  } = useCanvasExport({
-    rfInstance,
-    title: workspace?.title,
-    nodes,
-    edges,
-    setNodes,
-    setEdges,
-    takeSnapshot,
-    canImport:
-      canEdit &&
-      !draftConflict &&
-      !isInitialLoad.current &&
-      lastLoadedId.current === workspaceId &&
-      canvasTransition === "idle",
-  });
-
   const canvasTransitionRef = useRef(canvasTransition);
   canvasTransitionRef.current = canvasTransition;
 
@@ -560,6 +536,31 @@ function WorkspaceView() {
     },
     [isNested, sendEdgesChange, sendNodesChange],
   );
+
+  // ── Export / Import handlers ──
+  const {
+    handleExportPng,
+    handleExportSvg,
+    handleExportJson,
+    handleExportDiagramJson,
+    handleExportJsonDraft,
+    handleImportJson,
+  } = useCanvasExport({
+    rfInstance,
+    title: workspace?.title,
+    nodes,
+    edges,
+    setNodes,
+    setEdges,
+    takeSnapshot,
+    onApplied: broadcastSnapshotChange,
+    canImport:
+      canEdit &&
+      !draftConflict &&
+      !isInitialLoad.current &&
+      lastLoadedId.current === workspaceId &&
+      canvasTransition === "idle",
+  });
 
   const updateNodePin = (id: string, pinned: boolean) => {
     if (

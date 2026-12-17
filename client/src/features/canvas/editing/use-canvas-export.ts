@@ -25,6 +25,10 @@ interface CanvasExportOptions {
   setEdges: Dispatch<SetStateAction<Edge[]>>;
   takeSnapshot: (snapshot: { nodes: Node[]; edges: Edge[] }) => void;
   canImport: boolean;
+  onApplied?: (
+    before: { nodes: Node[]; edges: Edge[] },
+    after: { nodes: Node[]; edges: Edge[] },
+  ) => void;
 }
 
 /**
@@ -40,6 +44,7 @@ export function useCanvasExport({
   setEdges,
   takeSnapshot,
   canImport,
+  onApplied,
 }: CanvasExportOptions) {
   const { toast } = useToast();
 
@@ -156,9 +161,15 @@ export function useCanvasExport({
               ? edge.data.label
               : undefined),
         }));
-        setEdges(
-          mode === "INSERT" ? [...edges, ...normalizedEdges] : normalizedEdges,
+        const appliedNodes =
+          mode === "INSERT" ? [...nodes, ...nextNodes] : nextNodes;
+        const appliedEdges =
+          mode === "INSERT" ? [...edges, ...normalizedEdges] : normalizedEdges;
+        onApplied?.(
+          { nodes, edges },
+          { nodes: appliedNodes, edges: appliedEdges },
         );
+        setEdges(appliedEdges);
         requestAnimationFrame(
           () => void rfInstance.fitView({ duration: 250, padding: 0.25 }),
         );
@@ -179,6 +190,7 @@ export function useCanvasExport({
       setEdges,
       takeSnapshot,
       canImport,
+      onApplied,
       nodes,
       edges,
       rfInstance,
