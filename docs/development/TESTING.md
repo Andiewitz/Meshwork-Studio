@@ -72,3 +72,13 @@ This tests the backup and restore scripts locally. It does not establish that AW
 ## When a test fails
 
 Run its file on its own first. Read the failure and check whether it requires a service or environment variable. Report the test name, command, and whether it failed, passed, or skipped. Keep known failures visible rather than suppressing them. For test-writing conventions, see the examples alongside the relevant module and the [test effectiveness audit](TEST-EFFECTIVENESS-AUDIT.md).
+
+## Coverage scope
+
+`npm run test:coverage` uses the default Vitest configuration. It runs
+`tests/unit` and `tests/integration`, reports V8 coverage for loaded application
+modules, and excludes test files and dependencies. It does not include the
+separate client, system, Go, browser, recovery, or load test tiers. CI currently
+enforces a 46% aggregate line coverage floor. That aggregate is a baseline
+signal and does not prove coverage of a particular security-sensitive branch.
+Use the focused tests above to verify behavior at those boundaries.

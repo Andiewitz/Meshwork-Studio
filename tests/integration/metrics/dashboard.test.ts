@@ -3,6 +3,7 @@ import request from "supertest";
 import express from "express";
 import { requestIdMiddleware } from "@server/middleware/request-id";
 import { InternalCallError } from "@server/lib/internal";
+import { metricsMiddleware } from "@server/middleware/metrics-middleware";
 
 const { searchAudit } = vi.hoisted(() => ({ searchAudit: vi.fn() }));
 vi.mock("@server/auth/internal-client", () => ({
@@ -40,7 +41,15 @@ async function buildApp(isAdmin: boolean | undefined) {
   app.set("testAdmin", isAdmin);
   app.use(requestIdMiddleware);
   app.use(express.json());
+  app.use(metricsMiddleware);
   registerMetricsRoutes(app);
+  app.get("/__metrics-fixture/ok", (_req, res) => res.sendStatus(204));
+  app.get("/__metrics-fixture/client-error", (_req, res) =>
+    res.sendStatus(422),
+  );
+  app.get("/__metrics-fixture/server-error", (_req, res) =>
+    res.sendStatus(503),
+  );
   return app;
 }
 
@@ -52,14 +61,43 @@ describe("admin metrics surface (lockdown: admins only, JSON not text)", () => {
 
   it("live aggregates serve JSON with error split + uptime, no exposition text", async () => {
     const app = await buildApp(true);
-    const res = await request(app).get("/api/v1/metrics/live");
-    expect(res.status).toBe(200);
-    expect(res.body.totalRequests).toEqual(expect.any(Number));
-    expect(res.body.requests5xx).toEqual(expect.any(Number));
-    expect(res.body.requests4xx).toEqual(expect.any(Number));
-    expect(res.body.topEndpoints).toEqual(expect.any(Array));
-    expect(res.body.startedAt).toEqual(expect.any(String));
-    expect(JSON.stringify(res.body)).not.toContain("# HELP");
+    await request(app).get("/__metrics-fixture/ok").expect(204);
+    await request(app).get("/__metrics-fixture/client-error").expect(422);
+    await request(app).get("/__metrics-fixture/server-error").expect(503);
+    const measured = await request(app).get("/api/v1/metrics/live");
+    expect(measured.status).toBe(200);
+    const endpointCounts = Object.fromEntries(
+      measured.body.topEndpoints
+        .filter((entry: { route: string }) =>
+          entry.route.includes("/__metrics-fixture/"),
+        )
+        .map((entry: { route: string; count: number; errors: number }) => [
+          entry.route,
+          entry,
+        ]),
+    );
+    expect(endpointCounts).toEqual({
+      "GET /__metrics-fixture/ok 204": {
+        route: "GET /__metrics-fixture/ok 204",
+        count: 1,
+        errors: 0,
+      },
+      "GET /__metrics-fixture/client-error 422": {
+        route: "GET /__metrics-fixture/client-error 422",
+        count: 1,
+        errors: 0,
+      },
+      "GET /__metrics-fixture/server-error 503": {
+        route: "GET /__metrics-fixture/server-error 503",
+        count: 1,
+        errors: 1,
+      },
+    });
+    expect(measured.body.requests4xx).toBeGreaterThanOrEqual(1);
+    expect(measured.body.requests5xx).toBeGreaterThanOrEqual(1);
+    expect(measured.body.totalRequests).toEqual(expect.any(Number));
+    expect(measured.body.startedAt).toEqual(expect.any(String));
+    expect(JSON.stringify(measured.body)).not.toContain("# HELP");
   });
 
   it("non-admins get 404 (route existence hidden), anonymous 401", async () => {
