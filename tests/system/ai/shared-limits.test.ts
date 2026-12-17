@@ -36,7 +36,9 @@ it("shares an application-funded budget across independent server stores", async
           windowMs: 60000,
           limit: 10,
           store,
-          keyGenerator: () => "route-user",
+          keyGenerator: (req) => req.get("x-user-id") ?? "anonymous",
+          handler: (_req, res) =>
+            res.status(429).json({ code: "RATE_LIMITED" }),
         }),
       );
       app.get("/", (_req, res) => res.sendStatus(200));
@@ -46,11 +48,26 @@ it("shares an application-funded budget across independent server stores", async
     for (let i = 0; i < 10; i++)
       await request(servers[i % 2])
         .get("/")
+        .set("x-user-id", "route-user")
         .expect(200);
-    await request(servers[1]).get("/").expect(429);
+    const limited = await request(servers[1])
+      .get("/")
+      .set("x-user-id", "route-user");
+    expect(limited.status).toBe(429);
+    expect(limited.body).toEqual({ code: "RATE_LIMITED" });
+    await request(servers[0])
+      .get("/")
+      .set("x-user-id", "other-user")
+      .expect(200);
+    await first.resetKey("route-user");
+    await request(servers[1])
+      .get("/")
+      .set("x-user-id", "route-user")
+      .expect(200);
     await first.resetKey("same-user");
     await second.resetKey("other-user");
-    await first.resetKey("route-user");
+    await second.resetKey("route-user");
+    await first.resetKey("other-user");
   } finally {
     await first.shutdown();
     await second.shutdown();
