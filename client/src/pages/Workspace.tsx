@@ -581,6 +581,11 @@ function WorkspaceView() {
       canvasTransition === "idle",
   });
 
+  const handleExportWholeJson = useCallback(() => {
+    const root = materializeRootCanvas(canvasStack, { nodes, edges });
+    handleExportJsonDraft(root.nodes, root.edges, "whole-diagram");
+  }, [canvasStack, nodes, edges, handleExportJsonDraft]);
+
   const updateNodePin = (id: string, pinned: boolean) => {
     if (
       !canEdit ||
@@ -1185,6 +1190,7 @@ function WorkspaceView() {
         handleExportPng={handleExportPng}
         handleExportSvg={handleExportSvg}
         handleExportJson={handleExportJson}
+        handleExportWholeJson={handleExportWholeJson}
         handleExportDiagramJson={handleExportDiagramJson}
         handleImportJson={handleImportJson}
         previewImportJson={previewImportJson}
@@ -1482,6 +1488,10 @@ function WorkspaceView() {
                                               )
                                             : "";
                                         if (label === null) return;
+                                        takeSnapshot({
+                                          nodes: getNodes(),
+                                          edges: getEdges(),
+                                        });
                                         const created = addNode(
                                           source.type?.startsWith("workflow-")
                                             ? "workflow-task"
@@ -1496,31 +1506,21 @@ function WorkspaceView() {
                                               gridSize * 3,
                                             y: source.position.y,
                                           },
+                                          false,
                                         );
                                         if (created) {
-                                          onConnect({
-                                            source: source.id,
-                                            target: created.id,
-                                            sourceHandle: "right",
-                                            targetHandle: "left-target",
-                                          });
-                                          if (label) {
-                                            setEdges((current) =>
-                                              current.map((edge) =>
-                                                edge.source === source.id &&
-                                                edge.target === created.id
-                                                  ? {
-                                                      ...edge,
-                                                      label,
-                                                      data: {
-                                                        ...edge.data,
-                                                        label,
-                                                      },
-                                                    }
-                                                  : edge,
-                                              ),
-                                            );
-                                          }
+                                          onConnect(
+                                            {
+                                              source: source.id,
+                                              target: created.id,
+                                              sourceHandle: "right",
+                                              targetHandle: "left-target",
+                                            },
+                                            {
+                                              recordHistory: false,
+                                              label: label || undefined,
+                                            },
+                                          );
                                         }
                                       }}
                                     >

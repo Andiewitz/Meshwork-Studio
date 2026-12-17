@@ -94,6 +94,7 @@ export interface WorkspaceHeaderProps {
   handleExportPng: () => void;
   handleExportSvg: () => void;
   handleExportJson: () => void;
+  handleExportWholeJson?: () => void;
   handleExportDiagramJson?: () => void;
   handleImportJson: (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -139,6 +140,7 @@ export function WorkspaceHeader({
   handleExportPng,
   handleExportSvg,
   handleExportJson,
+  handleExportWholeJson,
   handleExportDiagramJson,
   handleImportJson,
   previewImportJson,
@@ -466,8 +468,20 @@ export function WorkspaceHeader({
                 className="sketch-mi"
               >
                 <DocumentTextIcon className="w-3.5 h-3.5 ws-muted" />
-                Export as JSON
+                Export this level as JSON
               </button>
+              {handleExportWholeJson && (
+                <button
+                  onClick={() => {
+                    setProjectMenuOpen(false);
+                    handleExportWholeJson();
+                  }}
+                  className="sketch-mi"
+                >
+                  <DocumentTextIcon className="w-3.5 h-3.5 ws-muted" />
+                  Export whole diagram as JSON
+                </button>
+              )}
               <button
                 onClick={() => {
                   setProjectMenuOpen(false);

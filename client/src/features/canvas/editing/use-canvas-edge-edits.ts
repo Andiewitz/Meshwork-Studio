@@ -137,7 +137,10 @@ export function useCanvasEdgeEdits({
   );
 
   const onConnect = useCallback(
-    (params: Connection) => {
+    (
+      params: Connection,
+      options: { recordHistory?: boolean; label?: string } = {},
+    ) => {
       if (!canEdit || draftConflictRef.current) return;
       const result = createConnections(
         edges,
@@ -158,10 +161,30 @@ export function useCanvasEdgeEdits({
         });
         return;
       }
-      takeSnapshot();
-      setEdges(result.edges);
+      if (options.recordHistory !== false) takeSnapshot();
+      const labeledEdges = options.label
+        ? result.edges.map((edge) =>
+            result.added.some((added) => added.id === edge.id)
+              ? {
+                  ...edge,
+                  label: options.label,
+                  data: { ...edge.data, label: options.label },
+                }
+              : edge,
+          )
+        : result.edges;
+      const labeledAdded = result.added.map((edge) =>
+        options.label
+          ? {
+              ...edge,
+              label: options.label,
+              data: { ...edge.data, label: options.label },
+            }
+          : edge,
+      );
+      setEdges(labeledEdges);
       sendEdgesChange(
-        result.added.map((item) => ({ type: "add" as const, item })),
+        labeledAdded.map((item) => ({ type: "add" as const, item })),
       );
     },
     [

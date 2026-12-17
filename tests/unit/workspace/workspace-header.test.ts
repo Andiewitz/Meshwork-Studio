@@ -46,6 +46,7 @@ it("keeps one project title and provides actions through the project menu", asyn
     handleExportPng,
     handleExportSvg: noOp,
     handleExportJson: noOp,
+    handleExportWholeJson: noOp,
     handleImportJson: noOp,
     previewImportJson: vi.fn().mockResolvedValue({ nodes: [], edges: [] }),
     handleImportText: noOp,
@@ -74,6 +75,8 @@ it("keeps one project title and provides actions through the project menu", asyn
       .click(),
   );
   expect(document.body.textContent).toContain("Export as PNG");
+  expect(document.body.textContent).toContain("Export this level as JSON");
+  expect(document.body.textContent).toContain("Export whole diagram as JSON");
   const arrange = [...document.querySelectorAll("button")].find(
     (b) => b.textContent?.trim() === "Arrange nodes",
   )!;

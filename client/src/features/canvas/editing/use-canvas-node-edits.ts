@@ -93,9 +93,14 @@ export function useCanvasNodeEdits({
   );
 
   const addNode = useCallback(
-    (type: string, label: string, position = { x: 100, y: 100 }) => {
+    (
+      type: string,
+      label: string,
+      position = { x: 100, y: 100 },
+      recordHistory = true,
+    ) => {
       if (!canEdit || draftConflictRef.current) return;
-      takeSnapshot();
+      if (recordHistory) takeSnapshot();
       const nodeTypeInfo = nodeTypesList.find((n) => n.type === type);
       const dim = NODE_SIZES[type] || { w: 168, h: 96 };
       const newNode: Node = {

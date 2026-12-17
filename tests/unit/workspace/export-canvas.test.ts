@@ -301,4 +301,49 @@ describe("exportAsJson", () => {
     expect(parsed.version).toBe(1);
     expect(parsed.exportedAt).toBeDefined();
   });
+
+  it("round trips nested canvases without dropping child connections", async () => {
+    const nodes = [
+      {
+        id: "container",
+        position: { x: 0, y: 0 },
+        data: {
+          label: "Container",
+          subCanvas: {
+            nodes: [
+              {
+                id: "child-a",
+                position: { x: 0, y: 0 },
+                data: { label: "Child A" },
+              },
+              {
+                id: "child-b",
+                position: { x: 200, y: 0 },
+                data: { label: "Child B" },
+              },
+            ],
+            edges: [{ id: "child-edge", source: "child-a", target: "child-b" }],
+          },
+        },
+      },
+    ];
+    exportAsJson(nodes, [], "Nested diagram");
+
+    const blob = (URL.createObjectURL as any).mock.calls[0][0] as Blob;
+    const imported = await importFromJson(
+      new File([await blob.text()], "nested.json", {
+        type: "application/json",
+      }),
+    );
+    const childCanvas = imported.nodes[0].data.subCanvas as {
+      nodes: { id: string }[];
+      edges: { id: string }[];
+    };
+
+    expect(childCanvas.nodes.map((node) => node.id)).toEqual([
+      "child-a",
+      "child-b",
+    ]);
+    expect(childCanvas.edges.map((edge) => edge.id)).toEqual(["child-edge"]);
+  });
 });
