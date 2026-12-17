@@ -9,6 +9,12 @@ save their work, and share access with other accounts.
 [Trace an order through the system](docs/getting-started/USING-MESHWORK.md#trace-an-order-through-a-system)
 and add a Redis cache to the fulfillment worker.
 
+## Explore the editor
+
+- [Map a GitHub repository](docs/getting-started/USING-MESHWORK.md#map-a-github-repository) and compare the scan with an optional Gemini review.
+- [Work with Jenkos](docs/getting-started/USING-MESHWORK.md#work-with-jenkos) to clarify a design, check diagram connections and research current documentation.
+- [Share a diagram](docs/getting-started/USING-MESHWORK.md#share-with-someone) using an expiring guest link or invite a collaborator by email.
+
 ## Start here
 
 - **Use Meshwork:** [Create your first project](docs/getting-started/USING-MESHWORK.md).

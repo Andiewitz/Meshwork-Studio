@@ -20,6 +20,53 @@ If creation fails, read the message shown in the app. For an account or access
 problem, contact the installation operator. A project can also have a view-only
 role; you need edit access to change its canvas.
 
+## Map a GitHub repository
+
+1. Choose **See Your Project** in the dashboard sidebar. Enter a GitHub URL
+   or `owner/repository`. To try it with Meshwork itself, select
+   **Andiewitz/Meshwork-Studio**.
+2. For a private repository, expand **Private repository**. Use a fine-grained
+   token limited to that repository with read-only **Contents** access.
+   Meshwork forwards it to GitHub for the scan and does not save it.
+3. Choose **Map repository**. The preview uses the default branch. Select a
+   single module in **Preview** to follow its connections. The saved project
+   includes the whole map.
+4. Inspect **Repository evidence**. The scan reads the tree and up to ten
+   dependency manifests. Without recognized manifests, the map shows
+   top-level entries. A library in a manifest is a clue to verify. For
+   example, a Redis client alone cannot tell you which server runs Redis.
+5. Optionally choose **Review with Gemini**. This sends the listed paths and
+   detected library names to Gemini. Compare its suggested names and roles
+   with the original using **Show original**. The underlying connections
+   come from the scan.
+6. Choose **Create editable project**. The project menu links to the source
+   repository. Choose **Check GitHub for updates** and then **Map repository**
+   to compare the latest revision with your saved project. A new scan can be
+   saved as a separate project, keeping your earlier edits intact.
+
+## Work with Jenkos
+
+Choose **Open AI chat** in the editor toolbar or project menu. The assistant
+sits alongside the canvas on a desktop and below it on a phone. Collapse it
+to keep the conversation while using the full canvas.
+
+- **Check diagram** runs locally. It flags unconnected components, repeated
+  names and unlabeled connections. It works without a model key.
+- For a design request, try “Ask me about delivery guarantees before adding
+  a worker to process orders.” If a decision affects the diagram, Jenkos can
+  pause to ask questions. Pick options or type your own answers, then choose
+  **Continue with answers**. Review proposed changes and use Undo as needed.
+- Turn on **Web search** for a single question about current documentation.
+  Only that question goes to Gemini with Google Search. Check the source
+  links before using the answer. Search cannot edit the diagram. A subsequent
+  normal chat message can use that answer and the canvas as context.
+
+Normal chat sends conversation and diagram context to the selected provider.
+Use **AI chat options** to choose a model and restrict edits to a selection.
+For a personal Gemini key, open **Settings → API keys**, add the key, and
+select the personal model in chat or **My Gemini key** in the importer.
+The application key is configured on the server with `GEMINI_API_KEY`.
+
 ## Trace an order through a system
 
 Choose **Order processing** in a new project. Follow the blue path from
@@ -68,6 +115,19 @@ The Templates page lists editable examples. The Workflow starter includes a
 decision with Yes and No outcomes.
 
 ## Share with someone
+
+For a guest review, wait for **All changes saved**. Choose **Share project**,
+select **1 hour**, **24 hours** or **7 days**, then choose **Create link**
+and **Copy**. Anyone with that URL can view the latest saved top-level
+diagram, including labels, without an account. Check labels for private
+information first. Guests can pan and zoom. Notes, nested canvases and
+collaborator details stay private.
+
+Copy the URL before closing the dialog. Meshwork keeps a fingerprint in
+Redis and cannot recover the URL. Each project has one active link.
+**Replace link** retires the previous URL. **Revoke** stops new requests
+immediately. Open guest tabs check again every 30 seconds. Copies already
+made by viewers cannot be recalled. A Redis reset can end access early.
 
 The project owner can choose **Share project** in the editor, enter the email
 address of an existing verified account, choose **Can view** or **Can edit**,
