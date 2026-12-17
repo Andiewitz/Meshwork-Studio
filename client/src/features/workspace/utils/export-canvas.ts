@@ -48,6 +48,30 @@ export const canvasJsonSchema = z.object({
   version: z.literal(1).optional(),
 });
 
+export const semanticDiagramSchema = z.object({
+  format: z.literal("meshwork-diagram"),
+  version: z.literal(1),
+  title: z.string().optional(),
+  components: z.array(
+    z.object({
+      id: z.string().min(1),
+      type: z.string().min(1),
+      label: z.string().min(1),
+      description: z.string().optional(),
+      parentId: z.string().optional(),
+      position: z.object({ x: z.number(), y: z.number() }).optional(),
+    }),
+  ),
+  connections: z.array(
+    z.object({
+      id: z.string().optional(),
+      source: z.string().min(1),
+      target: z.string().min(1),
+      label: z.string().optional(),
+    }),
+  ),
+});
+
 export type CanvasJson = z.infer<typeof canvasJsonSchema>;
 
 /** Imported items keep any passthrough fields the file carried. */
@@ -202,6 +226,56 @@ export async function importFromJson(file: File): Promise<ImportedCanvas> {
     parsed = JSON.parse(text);
   } catch {
     throw new Error("Invalid JSON file");
+  }
+
+  const semantic = semanticDiagramSchema.safeParse(parsed);
+  if (semantic.success) {
+    const { components, connections } = semantic.data;
+    const columns = new Map<string, number>();
+    const nodes: Node[] = components.map((component, index) => {
+      const column = component.position
+        ? Math.round(component.position.x / 250)
+        : index;
+      const row = columns.get(String(column)) ?? 0;
+      columns.set(String(column), row + 1);
+      return {
+        id: component.id,
+        type: component.type,
+        position: component.position ?? {
+          x: 100 + column * 250,
+          y: 100 + row * 150,
+        },
+        ...(component.parentId ? { parentId: component.parentId } : {}),
+        data: {
+          label: component.label,
+          ...(component.description
+            ? { description: component.description }
+            : {}),
+        },
+      };
+    });
+    const edges: Edge[] = connections.map((connection, index) => ({
+      id: connection.id ?? `connection-${index + 1}`,
+      source: connection.source,
+      target: connection.target,
+      type: "default",
+      ...(connection.label
+        ? { label: connection.label, data: { label: connection.label } }
+        : {}),
+      markerEnd: { type: "arrowclosed" },
+    }));
+    const graph = canvasSnapshotSyncSchema.safeParse({
+      nodes,
+      edges,
+      baseRevision: 0,
+    });
+    if (!graph.success) {
+      const issue = graph.error.issues[0];
+      throw new Error(
+        `Invalid diagram: ${issue?.path.join(".")} — ${issue?.message}`,
+      );
+    }
+    return { nodes, edges };
   }
 
   const result = canvasJsonSchema.safeParse(parsed);
