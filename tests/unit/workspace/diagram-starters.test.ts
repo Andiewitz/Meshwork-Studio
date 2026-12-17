@@ -21,6 +21,7 @@ describe("diagram starters", () => {
         "workflow-task",
         "workflow-decision",
         "workflow-output",
+        "workflow-output",
       ],
     ],
     [
@@ -38,16 +39,37 @@ describe("diagram starters", () => {
         false,
       );
       expect(graph.nodes.map((node) => node.type)).toEqual(expected);
-      expect(graph.edges).toHaveLength(expected.length - 1);
+      expect(graph.edges).toHaveLength(
+        kind === "workflow" ? 4 : expected.length - 1,
+      );
       expect(
         new Set([...graph.nodes, ...graph.edges].map((item) => item.id)).size,
       ).toBe(expected.length + graph.edges.length);
-      for (let index = 0; index < graph.edges.length; index++) {
+      for (
+        let index = 0;
+        kind !== "workflow" && index < graph.edges.length;
+        index++
+      ) {
         expect(graph.edges[index]).toMatchObject({
           source: graph.nodes[index].id,
           target: graph.nodes[index + 1].id,
         });
         expect(graph.edges[index].data?.connectionKind).toBeUndefined();
+      }
+      if (kind === "workflow") {
+        const decision = graph.nodes[2];
+        expect(graph.edges.slice(0, 2).map((edge) => edge.target)).toEqual([
+          graph.nodes[1].id,
+          decision.id,
+        ]);
+        expect(graph.edges.slice(2).map((edge) => edge.source)).toEqual([
+          decision.id,
+          decision.id,
+        ]);
+        expect(graph.edges.slice(2).map((edge) => edge.label)).toEqual([
+          "Yes",
+          "No",
+        ]);
       }
       expect(
         canvasSnapshotSyncSchema.safeParse({ ...graph, baseRevision: 0 })
