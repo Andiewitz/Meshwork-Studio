@@ -1618,6 +1618,7 @@ function WorkspaceView() {
                         <div className="field">
                           <input
                             aria-label="Search node catalog"
+                            autoFocus
                             value={catalogSearch}
                             onChange={(event) =>
                               setCatalogSearch(event.target.value)
@@ -1792,6 +1793,16 @@ function WorkspaceView() {
                   addNode("note", "Sticky Note", {
                     x: Math.round(pos.x / 12) * 12,
                     y: Math.round(pos.y / 12) * 12,
+                  });
+                }}
+                onAddComponent={() => {
+                  setCatalogSearch("");
+                  setCatalogBrowse(true);
+                  setMenu({
+                    id: "pane",
+                    top: Math.round(window.innerHeight / 2),
+                    left: Math.round(window.innerWidth / 2),
+                    type: "pane",
                   });
                 }}
               />

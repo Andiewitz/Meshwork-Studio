@@ -19,6 +19,7 @@ import {
   FiEdit3,
   FiMaximize2,
   FiFileText,
+  FiPlus,
 } from "react-icons/fi";
 import { FaHand } from "react-icons/fa6";
 import { Panel } from "@xyflow/react";
@@ -53,6 +54,7 @@ interface WorkspaceToolbarProps {
   onUpdateSelected: (update: (edge: Edge) => Edge) => void;
   fitView: (options?: { duration?: number }) => void;
   onAddNote?: () => void;
+  onAddComponent?: () => void;
   chatOffset?: number;
   chatExpanded?: boolean;
 }
@@ -73,6 +75,7 @@ export function WorkspaceToolbar({
   onUpdateSelected,
   fitView,
   onAddNote,
+  onAddComponent,
   chatOffset = 0,
   chatExpanded = false,
 }: WorkspaceToolbarProps) {
@@ -345,6 +348,23 @@ export function WorkspaceToolbar({
         </Popover>
 
         {/* Text / Sticky Note */}
+        {onAddComponent && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Add component"
+                disabled={!canEdit}
+                onClick={onAddComponent}
+                className="w-8 h-8 rounded-xl ws-muted ws-hover-ink ws-hover-surface transition-all"
+              >
+                <FiPlus className="w-3.5 h-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top">Add component</TooltipContent>
+          </Tooltip>
+        )}
         {onAddNote && (
           <Tooltip>
             <TooltipTrigger asChild>
