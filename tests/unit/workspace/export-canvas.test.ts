@@ -79,9 +79,9 @@ describe("canvasJsonSchema", () => {
     expect(canvasJsonSchema.safeParse(noEdges).success).toBe(false);
   });
 
-  it("rejects missing exportedAt", () => {
+  it("accepts payloads without export metadata", () => {
     const { exportedAt, ...noDate } = validPayload;
-    expect(canvasJsonSchema.safeParse(noDate).success).toBe(false);
+    expect(canvasJsonSchema.safeParse(noDate).success).toBe(true);
   });
 
   it("rejects nodes without id", () => {
@@ -183,6 +183,48 @@ describe("importFromJson", () => {
     });
     const result = await importFromJson(makeFile(json));
     expect(result.nodes[0].customField).toBe("hello");
+  });
+
+  it("rejects a connection to an unknown component", async () => {
+    const json = JSON.stringify({
+      nodes: [{ id: "n1", position: { x: 0, y: 0 }, data: {} }],
+      edges: [{ id: "e1", source: "n1", target: "missing" }],
+    });
+    await expect(importFromJson(makeFile(json))).rejects.toThrow(
+      "Invalid canvas graph",
+    );
+  });
+
+  it("lays out semantic diagrams and labels their connections", async () => {
+    const result = await importFromJson(
+      makeFile(
+        JSON.stringify({
+          format: "meshwork-diagram",
+          version: 1,
+          title: "Flow",
+          components: [
+            { id: "start", type: "workflow-input", label: "Start" },
+            { id: "decision", type: "workflow-decision", label: "Ready?" },
+            { id: "yes", type: "workflow-output", label: "Done" },
+            { id: "no", type: "workflow-output", label: "Retry" },
+          ],
+          connections: [
+            { source: "start", target: "decision" },
+            { source: "decision", target: "yes", label: "Yes" },
+            { source: "decision", target: "no", label: "No" },
+          ],
+        }),
+      ),
+    );
+    expect(result.title).toBe("Flow");
+    expect(result.nodes[0].position.x).toBeLessThan(result.nodes[1].position.x);
+    expect(result.nodes[2].position.x).toBe(result.nodes[3].position.x);
+    expect(result.nodes[2].position.y).not.toBe(result.nodes[3].position.y);
+    expect(result.edges.map((edge) => edge.label)).toEqual([
+      undefined,
+      "Yes",
+      "No",
+    ]);
   });
 });
 
