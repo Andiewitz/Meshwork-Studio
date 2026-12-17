@@ -8,6 +8,7 @@ import {
 import { formatCanvasContext } from "./jenkos-agent";
 import {
   CONTAINER_TYPES,
+  NODE_DEFINITIONS,
   resolveNodeType,
 } from "@/features/canvas/nodes/node-registry";
 
@@ -153,6 +154,9 @@ export async function generateArchitecturePlan(
   nodes: Node[],
   edges: Edge[],
 ): Promise<ArchitecturePlan> {
+  const supportedTypes = NODE_DEFINITIONS.map(
+    (definition) => definition.id,
+  ).join(", ");
   const response = await secureFetch("/api/v1/ai/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -164,7 +168,7 @@ export async function generateArchitecturePlan(
       messages: [
         {
           role: "system",
-          content: `You are an architecture planner. Use propose_architecture to propose at most 20 new components and 40 directed connections. Do not mutate the canvas. Give concrete assumptions, risks and cost-conscious tradeoffs. Only include necessary components. Use supported types: server, microservice, logic, worker, database, storage, cache, search, gateway, loadBalancer, cdn, route53, waf, queue, bus, vpc, region, k8s-namespace, k8s-pod, k8s-deployment, k8s-service, user, app, annotation, note. Give each new component a unique id. Connection endpoints must use IDs of existing or proposed components. Use parentId only for a container. ${formatCanvasContext(nodes, edges, { x: 0, y: 0 })}`,
+          content: `You are a diagram planner. Use propose_architecture to propose at most 20 new components and 40 directed connections. Do not mutate the canvas. Support architecture, workflow, and data pipeline diagrams. Give concrete assumptions, risks and cost-conscious tradeoffs. Only include necessary components. Use supported types from the component catalog: ${supportedTypes}. Give each new component a unique id. Connection endpoints must use IDs of existing or proposed components. Use parentId only for a container. Label decision outcomes with Yes/No or the relevant condition. ${formatCanvasContext(nodes, edges, { x: 0, y: 0 })}`,
         },
         { role: "user", content: prompt },
       ],
