@@ -4,13 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx index.ts",
-    "build": "esbuild index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/index.mjs",
+    "dev": "npm run viewer && tsx index.ts",
+    "build": "npm run viewer && esbuild index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/index.mjs",
     "start": "node dist/index.mjs",
-    "migrate": "psql \"$CONNECTOR_DATABASE_URL\" -v ON_ERROR_STOP=1 -f schema.sql"
+    "check": "tsc -p tsconfig.json",
+    "migrate": "psql \"$CONNECTOR_DATABASE_URL\" -v ON_ERROR_STOP=1 -f schema.sql",
+    "viewer": "esbuild viewer.ts --bundle --platform=browser --minify --outfile=dist/viewer.js"
   },
   "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "@resvg/resvg-js": "^2.6.2",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "pg": "^8.23.1",

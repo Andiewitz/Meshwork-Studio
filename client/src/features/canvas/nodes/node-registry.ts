@@ -1,1 +1,1 @@
-export * from "@shared/diagram/node-registry";
+export * from "../../../../../diagram/node-registry";

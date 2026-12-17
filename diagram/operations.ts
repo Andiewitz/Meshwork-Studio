@@ -7,7 +7,7 @@ import {
   CONTAINER_TYPES,
   resolveNodeType,
 } from "./node-registry";
-import { canvasSnapshotSyncSchema } from "../canvas";
+import { canvasSnapshotSyncSchema } from "../server/shared/canvas";
 export const catalog = NODE_DEFINITIONS.map(
   ({ id, aliases, palette, container, description }) => ({
     type: id,
@@ -43,7 +43,7 @@ const write = {
     .max(128)
     .describe("Unique stable key for this edit. Reuse only on retry."),
 };
-const project = { projectId: id };
+const project = { projectId: z.uuid() };
 const edit = { ...project, ...write, baseRevision: z.number().int().min(0) };
 const drawing = {
   components: z.array(component).max(100),

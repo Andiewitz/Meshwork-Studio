@@ -61,6 +61,7 @@ export async function transaction<T>(
 export async function cleanup() {
   await db.query(`DELETE FROM connector.requests WHERE expires<now();
  DELETE FROM connector.tokens WHERE expires<now();
+ UPDATE connector.changes SET status='rejected' WHERE status='pending' AND grant_id in (SELECT id FROM connector.grants WHERE revoked);
  UPDATE connector.changes SET status='expired' WHERE status='pending' AND created<now()-interval '24 hours';
  UPDATE connector.changes SET before_doc=null,after_doc=null WHERE created<now()-interval '30 days' AND before_doc IS NOT NULL;`);
 }

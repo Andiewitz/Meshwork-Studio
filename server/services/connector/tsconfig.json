@@ -1,0 +1,8 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../../../node_modules/typescript/connector.tsbuildinfo"
+  },
+  "include": ["*.ts"],
+  "exclude": ["dist", "node_modules"]
+}

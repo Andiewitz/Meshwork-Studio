@@ -368,7 +368,8 @@ export function auditRepository(root: string): BoundaryViolation[] {
       else assets.push(file);
     }
   };
-  for (const dir of ["server", "client/src", "scripts"]) collect(dir);
+  for (const dir of ["server", "client/src", "scripts", "diagram"])
+    collect(dir);
   for (const file of fs.readdirSync(root)) {
     if (/\.(?:[cm]?[jt]s|[jt]sx)$/.test(file))
       sources[file] = fs.readFileSync(path.join(root, file), "utf8");

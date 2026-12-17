@@ -26,6 +26,7 @@ for (const [name, list] of Object.entries(
   for (const url of list) {
     const u = new URL(url);
     if (
+      !["https:", "http:"].includes(u.protocol) ||
       u.hash ||
       u.username ||
       u.password ||

@@ -1,3 +1,4 @@
+import { registerConnectorBridge } from "./connector-bridge";
 import { registerAccountCleanupInternalRoutes } from "./lib/account-cleanup-internal";
 import type { Express } from "express";
 import type { Server } from "http";
@@ -206,8 +207,21 @@ export async function registerRoutes(
     },
   );
 
-  const { initializeWebSocket } =
-    await import("@services/collaboration/websocket");
+  const {
+    initializeWebSocket,
+    publishConnectorRevision,
+    notifyConnectorReview,
+  } = await import("@services/collaboration/websocket");
+  registerConnectorBridge(app, {
+    projects: WorkspaceService.connectorProjects,
+    create: WorkspaceService.createConnectorProject,
+    get: (id) => workspaceStorage.getWorkspace(id),
+    access: (id, user) => workspaceStorage.getWorkspaceAccess(id, user),
+    read: CanvasService.readConnectorDiagram,
+    save: CanvasService.saveConnectorDiagram,
+    notify: notifyConnectorReview,
+    publish: publishConnectorRevision,
+  });
   collaboration = initializeWebSocket(
     httpServer,
     workspaceAccess(directAccess),

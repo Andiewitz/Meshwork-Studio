@@ -1,3 +1,7 @@
+import {
+  connectorProjects,
+  createConnectorProject,
+} from "./connector-projects";
 import type { Express } from "express";
 import { workspaceStorage } from "./db/storage";
 import { registerWorkspaceRoutes } from "./routes/workspace-routes";
@@ -9,6 +13,8 @@ import { workspaceOutbox } from "./outbox-service";
 const log = createChildLogger("workspace-service");
 
 export class WorkspaceService {
+  static connectorProjects = connectorProjects;
+  static createConnectorProject = createConnectorProject;
   static initialize(app: Express, context: WorkspaceDependencies) {
     registerWorkspaceRoutes(app, context);
     registerWorkspaceInternalRoutes(app);
