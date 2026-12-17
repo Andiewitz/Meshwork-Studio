@@ -1,3 +1,12 @@
+import {
+  FoldCanvas,
+  FoldDialog,
+  FoldFrames,
+} from "@/features/canvas/folds/FoldControls";
+import { foldScene, memberChanges } from "@/features/canvas/folds/folds";
+import { useFoldEditor } from "@/features/canvas/folds/use-fold-editor";
+import { CanvasDocumentContext } from "@/features/canvas/editing/CanvasDocument";
+import { Layers } from "lucide-react";
 import { Presentation } from "@/features/workspace/presentation/Presentation";
 import { localizeChanges } from "@/features/canvas/editing/local-selection";
 import { ConnectedStepDialog } from "@/features/workspace/components/ConnectedStepDialog";
@@ -18,7 +27,6 @@ import {
   ConnectionMode,
   Controls,
   MiniMap,
-  ReactFlow,
   ReactFlowProvider,
   SelectionMode,
   applyEdgeChanges,
@@ -111,7 +119,6 @@ import {
 } from "@/features/workspace/utils/diagram-starters";
 import { normalizeNodeDimensions } from "@/features/canvas/nodes/node-geometry";
 import {
-  nodeTypes,
   nodeTypesList,
   searchNodeCatalog,
 } from "@/features/canvas/nodes/node-types";
@@ -176,12 +183,11 @@ function WorkspaceView() {
   const {
     screenToFlowPosition,
     fitView,
+    fitBounds,
     zoomIn,
     zoomOut,
     getViewport,
     setViewport,
-    getNodes,
-    getEdges,
   } = useReactFlow();
   const {
     handleDuplicate,
@@ -213,6 +219,33 @@ function WorkspaceView() {
     [nodes],
   );
   const [edges, setEdges] = useState<Edge[]>([]);
+  const [localFolds, setLocalFolds] = useState(new Map<string, boolean>());
+  const scene = useMemo(
+    () => foldScene(accessibleNodes, edges, localFolds),
+    [accessibleNodes, edges, localFolds],
+  );
+  const documentRef = useRef({ nodes, edges });
+  documentRef.current = { nodes, edges };
+  const documentGraph = useMemo(
+    () => ({
+      nodes,
+      edges,
+      setNodes,
+      setEdges,
+      getNodes: () => documentRef.current.nodes,
+      getEdges: () => documentRef.current.edges,
+    }),
+    [nodes, edges],
+  );
+  function previewFold(id: string, closed: boolean | undefined) {
+    setLocalFolds((previous) => {
+      if (closed === undefined && !previous.has(id)) return previous;
+      const next = new Map(previous);
+      if (closed === undefined) next.delete(id);
+      else next.set(id, closed);
+      return next;
+    });
+  }
   const {
     starterKey,
     starterPreference,
@@ -481,7 +514,9 @@ function WorkspaceView() {
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
 
   const onNodesChange = useCallback(
-    (changes: NodeChange[]) => {
+    (input: NodeChange[]) => {
+      const changes = memberChanges(input, scene);
+      if (!changes.length) return;
       setNodes((nds) => {
         const next = applyNodeChanges(changes, nds);
         return changes.some(
@@ -498,7 +533,7 @@ function WorkspaceView() {
         sendNodesChange(changes);
       }
     },
-    [setNodes, sendNodesChange],
+    [setNodes, sendNodesChange, scene],
   );
 
   const onEdgesChange = useCallback(
@@ -648,7 +683,7 @@ function WorkspaceView() {
       lastLoadedId.current !== workspaceId
     )
       return;
-    const current = { nodes: getNodes(), edges: getEdges() };
+    const current = documentRef.current;
     const node = current.nodes.find((item) => item.id === id);
     if (!node || (node.data.layoutPinned === true) === pinned) return;
     const nextNodes = current.nodes.map((item) =>
@@ -721,7 +756,56 @@ function WorkspaceView() {
     canvasTransition === "idle" &&
     starterReadyWorkspaceId === workspaceId;
   const source = nodes.find((n) => n.id === extendId);
-  const picked = nodes.filter((n) => n.selected);
+  const picked = nodes.filter((n) => n.selected && !scene.hiddenBy.has(n.id));
+  const folds = useFoldEditor({
+    nodes,
+    scene,
+    editable,
+    preview: previewFold,
+    reveal: ({ bounds }) => {
+      const canvas = canvasWrapperRef.current;
+      if (!canvas) return;
+      const { x, y, zoom } = getViewport();
+      const frame = {
+        x: bounds.x - 22,
+        y: bounds.y - 58,
+        width: bounds.width + 44,
+        height: bounds.height + 80,
+      };
+      if (
+        x + frame.x * zoom < 0 ||
+        y + frame.y * zoom < 56 ||
+        x + (frame.x + frame.width) * zoom > canvas.clientWidth ||
+        y + (frame.y + frame.height) * zoom > canvas.clientHeight - 65
+      ) {
+        void fitBounds(frame, {
+          padding: 0.24,
+          duration: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? 0
+            : 300,
+        });
+      }
+    },
+    commit: (nextNodes) => {
+      if (!editable || draftConflictRef.current) return;
+      const next = {
+        nodes: nextNodes,
+        edges: edges.map((e) => (e.selected ? { ...e, selected: false } : e)),
+      };
+      takeSnapshot({ nodes, edges });
+      setNodes(next.nodes);
+      setEdges(next.edges);
+      setSelectedNodeId(null);
+      setSelectedEdgeId(null);
+      setMenu(null);
+      broadcastSnapshotChange({ nodes, edges }, next);
+    },
+  });
+  useEffect(() => {
+    setLocalFolds(new Map());
+  }, [workspaceId, canvasStack.length, userRole]);
+
   const arrangePicked = (selection: Node[], action: SelectionAction) => {
     if (!editable || draftConflictRef.current) return;
     const next = arrangeSelection(nodes, selection, action, gridSize);
@@ -895,7 +979,7 @@ function WorkspaceView() {
   };
 
   const applyDiagramStarter = (kind: DiagramStarter) => {
-    const current = { nodes: getNodes(), edges: getEdges() };
+    const current = documentRef.current;
     if (
       !canApplyDiagramStarter(current, {
         canEdit,
@@ -980,7 +1064,7 @@ function WorkspaceView() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (presenting) return;
+      if (presenting || folds.prompt) return;
       const command = matchWorkspaceShortcut(event);
       if (!command) return;
       if (command === "help") {
@@ -1037,12 +1121,24 @@ function WorkspaceView() {
         return;
       }
       if (!editable || draftConflictRef.current) return;
+      if (command === "fold") {
+        event.preventDefault();
+        if (folds.create) folds.create();
+        else
+          toast({
+            title: "Select two or more ungrouped components on this canvas.",
+          });
+        return;
+      }
       if (command === "selectAll") {
         event.preventDefault();
         setSelectedNodeId(null);
         setSelectedEdgeId(null);
         setNodes((items) =>
-          items.map((n) => ({ ...n, selected: n.selectable !== false })),
+          items.map((n) => ({
+            ...n,
+            selected: n.selectable !== false && !scene.hiddenBy.has(n.id),
+          })),
         );
         setEdges((items) =>
           items.map((e) => (e.selected ? { ...e, selected: false } : e)),
@@ -1077,7 +1173,7 @@ function WorkspaceView() {
       if (command === "delete") {
         const current = { nodes, edges };
         const ids = current.nodes
-          .filter((node) => node.selected)
+          .filter((node) => node.selected && !scene.hiddenBy.has(node.id))
           .map((node) => node.id);
         const removed = expandNodeSubtreeIds(current.nodes, ids);
         const next = {
@@ -1107,6 +1203,15 @@ function WorkspaceView() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   });
 
+  function revealNode(id: string) {
+    const stack = scene.hiddenBy.get(id);
+    if (!stack) {
+      focusNode(id);
+      return;
+    }
+    previewFold(stack.id, false);
+    requestAnimationFrame(() => focusNode(id));
+  }
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
     setSelectedNodeId(node.id);
     setSelectedEdgeId(null);
@@ -1163,6 +1268,7 @@ function WorkspaceView() {
 
   const onNodeDrag = useCallback(
     (_: React.MouseEvent, node: Node) => {
+      if (node.type === "foldStack") return;
       const now = Date.now();
       if (now - lastNodeMoveSent.current < 50) return; // Throttle to ~20fps
       lastNodeMoveSent.current = now;
@@ -1173,6 +1279,7 @@ function WorkspaceView() {
 
   const onNodeDragStop = useCallback(
     (_: React.MouseEvent, node: Node) => {
+      if (node.type === "foldStack" || scene.membership.has(node.id)) return;
       const { parentId, localPosition } = calculateContainment(node, nodes);
 
       if (parentId && localPosition) {
@@ -1220,20 +1327,20 @@ function WorkspaceView() {
         }
       }
     },
-    [nodes, setNodes, sendNodeMove],
+    [nodes, setNodes, sendNodeMove, scene],
   );
 
   const displayedEdges = useMemo(
     () =>
-      edges.map((edge) => ({
+      scene.edges.map((edge) => ({
         ...edge,
         type: edge.type || "sketch",
         animated: false,
       })),
-    [edges],
+    [scene.edges],
   );
   const selectedNode =
-    picked.length < 2
+    picked.length === 1
       ? (nodes.find((n) => n.id === selectedNodeId && n.selected) ?? null)
       : null;
   const selectedEdge = !picked.length
@@ -1300,6 +1407,13 @@ function WorkspaceView() {
         <title>{workspace?.title || "Project"}</title>
       </Helmet>
 
+      {folds.prompt && (
+        <FoldDialog
+          prompt={folds.prompt}
+          close={folds.close}
+          confirm={folds.confirm}
+        />
+      )}
       {/* Top Navigation Header & Project Menu (Image 3) */}
       {presenting && userRole !== "none" && (
         <Presentation
@@ -1371,26 +1485,28 @@ function WorkspaceView() {
       <div className="workspace-editor-body relative flex-1 min-h-0 overflow-hidden flex bg-[#111114]">
         {/* Canvas & Properties Section */}
         <div className="workspace-editor-body workspace-with-dock flex-1 min-h-0 flex overflow-hidden relative bg-[#111114]">
-          <WorkspaceChatOverlay
-            key={workspaceId}
-            visible={isSidebarOpen && canEdit}
-            collapsed={isChatCollapsed}
-            expanded={isChatExpanded}
-            collapsedRef={collapsedChatRef}
-            onClose={() => setIsSidebarOpen(false)}
-            onCollapse={() => setIsChatCollapsed(true)}
-            onExpand={() => setIsChatCollapsed(false)}
-            onToggleWidth={() => setIsChatExpanded((expanded) => !expanded)}
-            workspaceId={workspaceId}
-            planDisabled={!editable}
-            onBeforePlanApply={takeSnapshot}
-            onPlanApplied={(result, oldNodes, oldEdges) =>
-              broadcastSnapshotChange(
-                { nodes: oldNodes, edges: oldEdges },
-                result,
-              )
-            }
-          />
+          <CanvasDocumentContext.Provider value={documentGraph}>
+            <WorkspaceChatOverlay
+              key={workspaceId}
+              visible={isSidebarOpen && canEdit}
+              collapsed={isChatCollapsed}
+              expanded={isChatExpanded}
+              collapsedRef={collapsedChatRef}
+              onClose={() => setIsSidebarOpen(false)}
+              onCollapse={() => setIsChatCollapsed(true)}
+              onExpand={() => setIsChatCollapsed(false)}
+              onToggleWidth={() => setIsChatExpanded((expanded) => !expanded)}
+              workspaceId={workspaceId}
+              planDisabled={!editable}
+              onBeforePlanApply={takeSnapshot}
+              onPlanApplied={(result, oldNodes, oldEdges) =>
+                broadcastSnapshotChange(
+                  { nodes: oldNodes, edges: oldEdges },
+                  result,
+                )
+              }
+            />
+          </CanvasDocumentContext.Provider>
           {/* Canvas viewport */}
           <motion.main
             ref={canvasWrapperRef}
@@ -1477,6 +1593,7 @@ function WorkspaceView() {
               chatOffset={isSidebarOpen && canEdit && isChatCollapsed ? 170 : 0}
               nodes={nodes}
               selectedCount={picked.length}
+              onFold={folds.create}
               onDuplicate={
                 editable && picked.length > 1
                   ? () => duplicateSelection(picked.map((n) => n.id))
@@ -1500,21 +1617,36 @@ function WorkspaceView() {
                     padding: 0.3,
                   });
               }}
-              onFocusNode={focusNode}
+              onFocusNode={revealNode}
             />
-            <ReactFlow
-              nodes={accessibleNodes}
+            <FoldCanvas
+              toggle={folds.toggle}
+              nodes={scene.nodes}
               edges={displayedEdges}
               onNodesChange={onNodesChange}
               onEdgesChange={onEdgesChange}
-              onConnect={onConnect}
-              onNodeClick={onNodeClick}
-              onNodeDoubleClick={onNodeDoubleClick}
+              onConnect={(link) => {
+                if (
+                  !scene.stacks.has(link.source) &&
+                  !scene.stacks.has(link.target)
+                )
+                  onConnect(link);
+              }}
+              onNodeClick={(event, node) => {
+                if (scene.stacks.has(node.id)) folds.toggle(node.id);
+                else onNodeClick(event, node);
+              }}
+              onNodeDoubleClick={(event, node) => {
+                if (!scene.stacks.has(node.id)) onNodeDoubleClick(event, node);
+              }}
               onEdgeClick={onEdgeClick}
               onNodeDragStart={onNodeDragStart}
               onNodeDrag={onNodeDrag}
               onNodeDragStop={onNodeDragStop}
-              onNodeContextMenu={onNodeContextMenu}
+              onNodeContextMenu={(event, node) => {
+                if (scene.stacks.has(node.id)) event.preventDefault();
+                else onNodeContextMenu(event, node);
+              }}
               onSelectionContextMenu={onSelectionContextMenu}
               onEdgeContextMenu={(event, edge) => {
                 event.preventDefault();
@@ -1538,7 +1670,6 @@ function WorkspaceView() {
               onPaneClick={onPaneClick}
               onDragOver={onDragOver}
               onDrop={onDrop}
-              nodeTypes={nodeTypes}
               minZoom={0.05}
               fitView
               edgeTypes={edgeTypes}
@@ -1569,6 +1700,11 @@ function WorkspaceView() {
               elementsSelectable={canEdit}
               onMove={(_event, viewport) => syncBoardLod(viewport.zoom)}
             >
+              <FoldFrames
+                scene={scene}
+                rename={folds.rename}
+                release={folds.release}
+              />
               <Controls
                 position="bottom-left"
                 className="paper workspace-flow-controls overflow-hidden !m-6 !rounded-2xl"
@@ -1624,6 +1760,16 @@ function WorkspaceView() {
 
                       return (
                         <>
+                          {isMultiSelect && folds.create && (
+                            <button
+                              className="sketch-mi"
+                              onClick={folds.create}
+                            >
+                              <Layers size={15} />
+                              Fold selection
+                              <span className="sketch-mi__hint">Ctrl/⌘ G</span>
+                            </button>
+                          )}
                           {!isMultiSelect && (
                             <>
                               <button
@@ -1951,7 +2097,7 @@ function WorkspaceView() {
                   });
                 }}
               />
-            </ReactFlow>
+            </FoldCanvas>
             <JenkosZoneOverlay />
           </motion.main>
 
@@ -2050,7 +2196,7 @@ function WorkspaceView() {
             lastLoadedId.current !== workspaceId
           )
             return "The canvas is not ready to edit.";
-          const current = { nodes: getNodes(), edges: getEdges() };
+          const current = documentRef.current;
           const currentSelection = selection.length
             ? current.nodes
                 .filter((node) => node.selected)
@@ -2098,7 +2244,7 @@ function WorkspaceView() {
 
       <ActionSearchBar
         nodes={nodes}
-        onSelectNode={focusNode}
+        onSelectNode={revealNode}
         isModal
         isOpen={searchOpen}
         onClose={() => setSearchOpen(false)}

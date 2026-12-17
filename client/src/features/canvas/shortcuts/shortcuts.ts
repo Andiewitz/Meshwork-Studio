@@ -14,6 +14,7 @@ export type WorkspaceCommand =
   | "zoomIn"
   | "zoomOut"
   | "delete"
+  | "fold"
   | "duplicate"
   | "escape";
 export interface ShortcutDefinition {
@@ -114,6 +115,12 @@ export const SHORTCUTS: ShortcutDefinition[] = [
     label: "Delete selection",
     key: "Delete or Backspace",
     matches: (e) => plain(e) && (keyIs(e, "delete") || keyIs(e, "backspace")),
+  },
+  {
+    command: "fold",
+    label: "Fold selection",
+    key: "Ctrl/⌘ G",
+    matches: (e) => mod(e) && !e.shiftKey && keyIs(e, "g"),
   },
   {
     command: "duplicate",

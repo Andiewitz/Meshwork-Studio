@@ -1,3 +1,4 @@
+import { useCanvasDocument } from "@/features/canvas/editing/CanvasDocument";
 import { ArchitectureQuestions } from "./ArchitectureQuestions";
 import {
   inspectDiagram,
@@ -103,10 +104,10 @@ export function WorkspaceLeftSidebar({
   const messageFeedRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const { setNodes, setEdges, fitView, getNodes, getEdges, getViewport } =
-    useReactFlow();
-  const nodes = useNodes();
-  const edges = useEdges();
+  const flow = useReactFlow();
+  const { getViewport, fitView } = flow;
+  const { nodes, edges, getNodes, getEdges, setNodes, setEdges } =
+    useCanvasDocument({ ...flow, nodes: useNodes(), edges: useEdges() });
 
   const cancelPreview = () => {
     setPendingChange(null);

@@ -1,3 +1,4 @@
+import { useCanvasDocument } from "@/features/canvas/editing/CanvasDocument";
 import { useState } from "react";
 import type { Node, Edge } from "@xyflow/react";
 import ReactMarkdown from "react-markdown";
@@ -40,10 +41,10 @@ export function ArchitecturePlans({
     oldEdges: Edge[],
   ) => void;
 }) {
-  const { getNodes, getEdges, getViewport, setNodes, setEdges, fitView } =
-    useReactFlow();
-  const nodes = useNodes();
-  const edges = useEdges();
+  const flow = useReactFlow();
+  const { getViewport, fitView } = flow;
+  const { nodes, edges, getNodes, getEdges, setNodes, setEdges } =
+    useCanvasDocument({ ...flow, nodes: useNodes(), edges: useEdges() });
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

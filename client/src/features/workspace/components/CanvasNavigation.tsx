@@ -1,3 +1,4 @@
+import { Layers } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Node } from "@xyflow/react";
 import {
@@ -19,6 +20,7 @@ interface CanvasNavigationProps {
   path: { nodeId: string; label: string }[];
   nodes: Node[];
   selectedCount: number;
+  onFold?: () => void;
   onDuplicate?: () => void;
   onArrange?: () => void;
   disabled: boolean;
@@ -34,6 +36,7 @@ export function CanvasNavigation({
   path,
   nodes,
   selectedCount,
+  onFold,
   onDuplicate,
   onArrange,
   disabled,
@@ -135,6 +138,18 @@ export function CanvasNavigation({
               <span className="self-center px-1 text-xs ws-muted">
                 {selectedCount} selected
               </span>
+              {onFold && (
+                <button
+                  type="button"
+                  title="Fold selection (Ctrl/⌘ G)"
+                  aria-label="Fold selection"
+                  className="flex items-center gap-1 rounded-lg px-2 text-xs font-semibold ws-hover-surface"
+                  onClick={onFold}
+                >
+                  <Layers size={15} />
+                  Fold
+                </button>
+              )}
               <button
                 type="button"
                 className="rounded p-1.5 ws-muted ws-hover-ink ws-hover-surface"
