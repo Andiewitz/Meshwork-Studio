@@ -29,6 +29,11 @@ interface CanvasExportOptions {
     before: { nodes: Node[]; edges: Edge[] },
     after: { nodes: Node[]; edges: Edge[] },
   ) => void;
+  onOpenNewProject?: (diagram: {
+    title?: string;
+    nodes: Node[];
+    edges: Edge[];
+  }) => void;
 }
 
 /**
@@ -45,6 +50,7 @@ export function useCanvasExport({
   takeSnapshot,
   canImport,
   onApplied,
+  onOpenNewProject,
 }: CanvasExportOptions) {
   const { toast } = useToast();
 
@@ -94,14 +100,24 @@ export function useCanvasExport({
             "Resolve the current save conflict before importing a diagram.",
           );
         }
-        const { nodes: importedNodes, edges: importedEdges } =
-          await importFromJson(file);
+        const imported = await importFromJson(file);
+        const { nodes: importedNodes, edges: importedEdges } = imported;
         const hasCurrentGraph = nodes.length > 0 || edges.length > 0;
         const mode = hasCurrentGraph
           ? window.prompt(
-              `Import ${importedNodes.length} components and ${importedEdges.length} connections. Type INSERT to add them beside the current diagram. Type REPLACE to replace it. Cancel to leave the diagram unchanged.`,
+              `Import ${importedNodes.length} components and ${importedEdges.length} connections. Type NEW to open in a new project, INSERT to add beside this diagram, or REPLACE to replace it.`,
+              "NEW",
             )
           : "REPLACE";
+        if (mode === "NEW") {
+          onOpenNewProject?.({
+            title: imported.title,
+            nodes: importedNodes,
+            edges: importedEdges,
+          });
+          e.target.value = "";
+          return;
+        }
         if (mode !== "INSERT" && mode !== "REPLACE") {
           e.target.value = "";
           return;
@@ -191,6 +207,7 @@ export function useCanvasExport({
       takeSnapshot,
       canImport,
       onApplied,
+      onOpenNewProject,
       nodes,
       edges,
       rfInstance,

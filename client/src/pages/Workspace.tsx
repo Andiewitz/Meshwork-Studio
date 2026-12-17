@@ -64,7 +64,8 @@ import {
   canEdit as canEditWorkspace,
 } from "@shared/permissions";
 import "@xyflow/react/dist/style.css";
-import { useParams } from "wouter";
+import { useLocation, useParams } from "wouter";
+import { PENDING_TEMPLATE_KEY } from "@/features/projects/templates/template-recovery";
 
 import { nodeAccessibleLabel } from "@/features/canvas/nodes/node-presentation";
 import { type ConnectionPreset } from "@/features/workspace/utils/connection-styles";
@@ -137,6 +138,7 @@ import {
 import { materializeRootCanvas } from "@/features/workspace/utils/nested-canvas";
 
 function WorkspaceView() {
+  const [, setLocation] = useLocation();
   const { id } = useParams<{ id?: string }>();
   const workspaceId = id || "";
   const [cacheOwner] = useState(() =>
@@ -554,6 +556,21 @@ function WorkspaceView() {
     setEdges,
     takeSnapshot,
     onApplied: broadcastSnapshotChange,
+    onOpenNewProject: (diagram) => {
+      localStorage.setItem(
+        PENDING_TEMPLATE_KEY,
+        JSON.stringify({
+          template: {
+            title: diagram.title || "Imported diagram",
+            description: "Imported from a diagram JSON file",
+            category: "Featured",
+            nodes: diagram.nodes,
+            edges: diagram.edges,
+          },
+        }),
+      );
+      setLocation("/home");
+    },
     canImport:
       canEdit &&
       !draftConflict &&

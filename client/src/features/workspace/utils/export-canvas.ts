@@ -78,6 +78,7 @@ export type CanvasJson = z.infer<typeof canvasJsonSchema>;
 export interface ImportedCanvas {
   nodes: (Node & Record<string, unknown>)[];
   edges: (Edge & Record<string, unknown>)[];
+  title?: string;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────
@@ -322,7 +323,7 @@ export async function importFromJson(file: File): Promise<ImportedCanvas> {
         `Invalid diagram: ${issue?.path.join(".")} — ${issue?.message}`,
       );
     }
-    return { nodes, edges };
+    return { nodes, edges, title: semantic.data.title };
   }
 
   const result = canvasJsonSchema.safeParse(parsed);
@@ -348,5 +349,6 @@ export async function importFromJson(file: File): Promise<ImportedCanvas> {
   return {
     nodes: result.data.nodes,
     edges: result.data.edges,
+    title: result.data.title,
   };
 }
