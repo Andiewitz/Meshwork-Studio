@@ -21,7 +21,8 @@ FROM node:22-bookworm-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/server/services/connector ./server/services/connector
+COPY --from=build /app/server/services/connector/node_modules ./server/services/connector/node_modules
+COPY --from=build --chown=node:node /app/server/services/connector/dist ./server/services/connector/dist
 WORKDIR /app/server/services/connector
 ENV NODE_ENV=production CONNECTOR_BIND=0.0.0.0
 USER node

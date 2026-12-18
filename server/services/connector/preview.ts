@@ -73,7 +73,19 @@ export function picture(graph: Graph, expanded = false) {
 }
 export function preview(graph: Graph) {
   const svg = picture(graph);
-  const png = new Resvg(svg).render().asPng().toString("base64");
+  // Slim Linux images install the typefaces without a fontconfig registry.
+  const png = new Resvg(svg, {
+    font: {
+      defaultFontFamily: "DejaVu Sans",
+      fontDirs:
+        process.platform === "linux"
+          ? ["/usr/share/fonts/truetype/dejavu"]
+          : [],
+    },
+  })
+    .render()
+    .asPng()
+    .toString("base64");
   const uri = (s: string) =>
     "data:image/svg+xml;base64," + Buffer.from(s).toString("base64");
   return {

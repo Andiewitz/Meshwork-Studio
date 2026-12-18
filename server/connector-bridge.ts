@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { Express } from "express";
 import { z } from "zod";
 import { csrfProtect, requireAuth } from "./auth";
+import { getCollaboratorProfiles } from "./auth/internal-client";
 import { canvasSnapshotSyncSchema } from "./shared/canvas";
 
 interface Bridge {
@@ -46,6 +47,8 @@ export function registerConnectorBridge(app: Express, bridge: Bridge) {
   const url = process.env.CONNECTOR_INTERNAL_URL;
   app.post("/api/v1/connectors", csrfProtect, requireAuth, async (req, res) => {
     res.set("Cache-Control", "no-store");
+    const owner = req.user?.id;
+    if (!owner) return void res.sendStatus(401);
     if (!url || !key || key.length < 32) return void res.sendStatus(503);
     try {
       const result = await fetch(new URL("/internal/manage", url), {
@@ -53,7 +56,7 @@ export function registerConnectorBridge(app: Express, bridge: Bridge) {
         redirect: "error",
         signal: AbortSignal.timeout(22000),
         headers: { "content-type": "application/json", "x-connector-key": key },
-        body: JSON.stringify({ owner: req.user!.id, input: req.body }),
+        body: JSON.stringify({ owner, input: req.body as unknown }),
       });
       res.status(result.status).json(await result.json());
     } catch {
@@ -71,6 +74,10 @@ export function registerConnectorBridge(app: Express, bridge: Bridge) {
     const input = command.safeParse(req.body);
     if (!input.success) return void res.sendStatus(400);
     const { op, owner, project, title, assistant, graph } = input.data;
+    // A long-lived assistant grant must stop working after account suspension or deletion.
+    const { users } = await getCollaboratorProfiles([owner]);
+    if (!users.some((user) => user.id === owner))
+      return void res.sendStatus(403);
     if (op === "list") return void res.json(await bridge.projects(owner));
     if (!project) return void res.sendStatus(400);
     const row = await bridge.get(project);

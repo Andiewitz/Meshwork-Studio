@@ -869,6 +869,7 @@ function WorkspaceView() {
         return;
       }
       if (!(msg.revision > canvasSaveState.canvasRevisionRef.current)) return;
+      const generation = canvasSaveState.saveGenerationRef.current;
       const result = await refetchCanvas();
       if (!active) return;
       const current = liveCanvas.current,
@@ -878,6 +879,7 @@ function WorkspaceView() {
         result.isError ||
         !saved ||
         saved.revision < msg.revision ||
+        generation !== state.saveGenerationRef.current ||
         state.saveStatus !== "saved" ||
         state.pendingSinceRef.current !== null ||
         current.canvasStack.length ||
@@ -901,6 +903,22 @@ function WorkspaceView() {
       )
         return;
       clearHistoryForRemoteChange();
+      const previous = new Map(current.nodes.map((n) => [n.id, n]));
+      const changed = new Set(
+        saved.nodes
+          .filter((n) => {
+            const old = previous.get(n.id);
+            return (
+              !old ||
+              n.position.x !== old.position.x ||
+              n.position.y !== old.position.y ||
+              n.type !== old.type ||
+              n.data.label !== old.data.label ||
+              n.data.accentColor !== old.data.accentColor
+            );
+          })
+          .map((n) => n.id),
+      );
       state.canvasRevisionRef.current = saved.revision;
       state.lastSyncedCanvasRef.current = saved;
       const selection = new Set(
@@ -920,6 +938,25 @@ function WorkspaceView() {
       setTimeout(() => {
         isRemoteUpdate.current = false;
       }, 50);
+      requestAnimationFrame(() => {
+        if (
+          !active ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        )
+          return;
+        document
+          .querySelectorAll<HTMLElement>(".react-flow__node[data-id]")
+          .forEach((element) => {
+            if (changed.has(element.dataset.id ?? ""))
+              element.animate(
+                [
+                  { filter: "drop-shadow(0 0 10px #6694eb)" },
+                  { filter: "none" },
+                ],
+                { duration: 1600, easing: "ease-out" },
+              );
+          });
+      });
       toast({
         title: "Updated by " + msg.assistant,
         description:
