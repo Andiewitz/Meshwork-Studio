@@ -67,6 +67,27 @@ For a personal Gemini key, open **Settings → API keys**, add the key, and
 select the personal model in chat or **My Gemini key** in the importer.
 The application key is configured on the server with `GEMINI_API_KEY`.
 
+## Draw from a connected assistant
+
+On a deployment with Connector Service enabled, open **Settings → MCP / Connectors**.
+Copy the HTTPS URL and add it as a custom MCP connection in a supported assistant.
+Sign in and approve the connection you started. Return to settings to choose
+projects and select **Save access**. Each assistant starts with no project access.
+
+Enable **Allow creating new projects** to try “Create a private diagram of a
+checkout service and its database, then show me the result.” New projects get
+conservative access for the assistant that created them. Choose **Open in
+Meshwork** to work directly in the editor.
+
+**Read only** allows inspection. **Conservative** adds components and arrows,
+renames components and changes colors. **Full control** also allows rearranging
+the canvas and proposing destructive changes. Review the before and after
+images in **Recent activity**. Only your approval in Meshwork can apply a
+removal or replacement. If the diagram changed, ask for a new proposal.
+
+Use **Restore…** to review and restore a previous version within 30 days.
+**Disconnect** ends that assistant's access and leaves your projects intact.
+
 ## Browse components
 
 Choose **Add component** (+) in the bottom toolbar. Browse by group or search

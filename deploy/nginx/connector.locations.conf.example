@@ -1,0 +1,16 @@
+# Include inside a dedicated HTTPS server block. The connector binds to
+# loopback here. Use the private upstream address for a separate host.
+# Disable query logging on this host, including for OAuth requests.
+access_log off;
+location ~ ^/(mcp|authorize|token|register|revoke|\.well-known/oauth-authorization-server|\.well-known/oauth-protected-resource(/mcp)?)$ {
+    client_max_body_size 1m;
+    proxy_pass http://127.0.0.1:5011;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_cache off;
+}
+location / { return 404; }
