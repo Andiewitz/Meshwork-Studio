@@ -6,6 +6,8 @@ are modules in that same process, not separately deployed servers. The Go
 [identity service](auth/README.md) is separate. NGINX sends `/api/v1/auth/*`
 and `/api/v1/user/*` to it; Node verifies its signed assertions.
 
+The [Connector Service](connector/README.md) runs independently. It serves MCP on its own origin and reaches the application through the private connector bridge.
+
 The UI calls a saved diagram a **project**. Backend routes and storage call its
 metadata a **workspace**. Its nodes and edges belong to **canvas**. Jenkos is
 the AI assistant. These names are also part of existing API and data contracts.

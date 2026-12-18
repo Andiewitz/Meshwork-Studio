@@ -1,0 +1,36 @@
+.mw-node-sample {
+  width: 56px;
+  aspect-ratio: 118/78;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+.mw-node-sample .mw-sample-paper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke: currentColor;
+  stroke-linecap: round;
+  fill: none;
+}
+.mw-node-sample .mw-sample-glyph {
+  position: relative;
+  width: 36%;
+  height: auto;
+}
+.mw-node-sample[data-shape="database"] .mw-sample-glyph,
+.mw-node-sample[data-shape="window"] .mw-sample-glyph {
+  top: 9%;
+}
+.mw-node-sample:is(
+    [data-shape="stack"],
+    [data-shape="stream"],
+    [data-shape="rack"]
+  )
+  .mw-sample-glyph {
+  bottom: 9%;
+}

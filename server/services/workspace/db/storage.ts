@@ -4,6 +4,7 @@ import {
   collections,
   workspaceOutboxEvents,
   workspaceCollaborators,
+  invitations,
   type InsertWorkspace,
   type Workspace,
   type WorkspaceCollaborator,
@@ -503,6 +504,7 @@ export class WorkspaceDatabaseStorage implements IWorkspaceStorage {
     const execute = async (tx: DrizzleTx) => {
       // Users live in auth_db, so remove grants to a deleted user explicitly.
       // The workspace FK only cascades grants for workspaces the user owns.
+      await tx.delete(invitations).where(eq(invitations.userId, userId));
       await tx
         .delete(workspaceCollaborators)
         .where(eq(workspaceCollaborators.userId, userId));
@@ -586,6 +588,7 @@ export class WorkspaceDatabaseStorage implements IWorkspaceStorage {
         .where(eq(workspaces.userId, userId));
       const ids = rows.map((row) => row.id);
 
+      await tx.delete(invitations).where(eq(invitations.userId, userId));
       await tx
         .delete(workspaceCollaborators)
         .where(eq(workspaceCollaborators.userId, userId));

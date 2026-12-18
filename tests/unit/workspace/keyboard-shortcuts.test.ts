@@ -12,6 +12,14 @@ describe("workspace shortcuts", () => {
     expect(SHORTCUTS.every((item) => item.key && item.label)).toBe(true);
   });
   it.each([
+    ["g", { ctrlKey: true }, "fold"],
+    ["g", { metaKey: true }, "fold"],
+    ["v", {}, "select"],
+    ["h", {}, "pan"],
+    ["i", {}, "infrastructure"],
+    ["a", {}, "annotation"],
+    ["a", { ctrlKey: true }, "selectAll"],
+    ["?", { shiftKey: true }, "help"],
     ["k", { ctrlKey: true }, "search"],
     ["z", { metaKey: true }, "undo"],
     ["Z", { metaKey: true, shiftKey: true }, "redo"],

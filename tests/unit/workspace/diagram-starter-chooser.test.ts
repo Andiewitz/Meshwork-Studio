@@ -9,7 +9,7 @@ describe("diagram starter chooser", () => {
     document.body.innerHTML = "";
     vi.unstubAllGlobals();
   });
-  it("offers three editable examples and a blank option", async () => {
+  it("offers four editable examples and a blank option", async () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     const element = document.createElement("div");
     document.body.appendChild(element);
@@ -20,13 +20,13 @@ describe("diagram starter chooser", () => {
       root.render(createElement(DiagramStarterChooser, { onChoose, onBlank })),
     );
     const buttons = Array.from(element.querySelectorAll("button"));
-    expect(buttons).toHaveLength(4);
+    expect(buttons).toHaveLength(5);
     expect(element.textContent).toContain("Architecture");
     expect(element.textContent).toContain("Workflow");
     expect(element.textContent).toContain("Data pipeline");
     await act(async () => buttons[2].click());
     expect(onChoose).toHaveBeenCalledWith("data");
-    await act(async () => buttons[3].click());
+    await act(async () => buttons[4].click());
     expect(onBlank).toHaveBeenCalledOnce();
     await act(async () => root.unmount());
   });

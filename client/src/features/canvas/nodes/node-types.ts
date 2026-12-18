@@ -2,111 +2,20 @@ import React from "react";
 import { SystemNode } from "@/features/canvas/nodes/SystemNode";
 import { NODE_DEFINITIONS } from "@/features/canvas/nodes/node-registry";
 export { EXPANDABLE_TYPES } from "@/features/canvas/nodes/node-registry";
-import {
-  K8sPodIcon,
-  K8sDeployIcon,
-  K8sReplicaSetIcon,
-  K8sStatefulIcon,
-  K8sDaemonIcon,
-  K8sServiceIcon,
-  K8sIngressIcon,
-  K8sConfigMapIcon,
-  K8sSecretIcon,
-  K8sPVCIcon,
-  K8sJobIcon,
-  K8sCronJobIcon,
-  K8sHPAIcon,
-  K8sNamespaceIcon,
-} from "@/features/canvas/nodes/icons/KubernetesIcons";
-
+import { catalogGroup } from "./catalog-groups";
+import { nodeGlyph } from "./node-glyph";
 import {
   ServerIcon as Server,
-  CircleStackIcon as Database,
-  CpuChipIcon as Cpu,
-  GlobeAltIcon as Globe,
-  ChatBubbleLeftIcon as MessageSquare,
-  CircleStackIcon as HardDrive,
-  BoltIcon as Zap,
-  CubeIcon as Box,
-  ShareIcon as Share2,
   PlayIcon as PlayCircle,
-  ShareIcon as GitBranch,
-  Cog6ToothIcon as Settings,
-  ShieldCheckIcon as Shield,
-  LockClosedIcon as Lock,
-  KeyIcon as Key,
-  ChartBarIcon as Activity,
-  ChartBarIcon as BarChart3,
-  ChartPieIcon as PieChart,
-  Square2StackIcon as Square,
   CreditCardIcon as CreditCard,
-  ChatBubbleLeftRightIcon as MessageCircle,
-  ShoppingCartIcon as ShoppingCart,
-  MagnifyingGlassIcon as Search,
-  UserIcon,
-  Square2StackIcon as Layers,
-  ShareIcon as Network,
   DevicePhoneMobileIcon as Smartphone,
-  QuestionMarkCircleIcon as Decision,
-  ClockIcon as EventIcon,
-  ArrowDownOnSquareIcon as FlowInput,
-  ArrowUpOnSquareIcon as FlowOutput,
-  RectangleGroupIcon as LaneIcon,
+  ChatBubbleLeftRightIcon as MessageCircle,
+  ShareIcon as Network,
 } from "@heroicons/react/24/outline";
 
-// ── Node types registry for ReactFlow ──
 export const nodeTypes = Object.fromEntries(
   NODE_DEFINITIONS.map(({ id }) => [id, SystemNode]),
 );
-
-// ── All nodes for lookup (used by sidebar, context menu, properties) ──
-const PALETTE_ICONS: Record<string, React.ComponentType<any>> = {
-  Activity,
-  BarChart3,
-  Box,
-  Cpu,
-  CreditCard,
-  Database,
-  Decision,
-  EventIcon,
-  FlowInput,
-  FlowOutput,
-  GitBranch,
-  Globe,
-  HardDrive,
-  K8sConfigMapIcon,
-  K8sCronJobIcon,
-  K8sDaemonIcon,
-  K8sDeployIcon,
-  K8sHPAIcon,
-  K8sIngressIcon,
-  K8sJobIcon,
-  K8sNamespaceIcon,
-  K8sPVCIcon,
-  K8sPodIcon,
-  K8sReplicaSetIcon,
-  K8sSecretIcon,
-  K8sServiceIcon,
-  K8sStatefulIcon,
-  Key,
-  Layers,
-  LaneIcon,
-  Lock,
-  MessageCircle,
-  MessageSquare,
-  Network,
-  PieChart,
-  PlayCircle,
-  Search,
-  Server,
-  Settings,
-  Share2,
-  Shield,
-  ShoppingCart,
-  Square,
-  UserIcon,
-  Zap,
-};
 
 export const nodeTypesList = [
   ...NODE_DEFINITIONS.filter((definition) => definition.palette)
@@ -114,7 +23,7 @@ export const nodeTypesList = [
     .map((definition) => ({
       type: definition.id,
       label: definition.palette!.label,
-      icon: PALETTE_ICONS[definition.palette!.icon],
+      icon: nodeGlyph(definition.id),
       category: definition.palette!.category,
     })),
   {
@@ -169,23 +78,51 @@ export const DEFAULT_FAVORITES = [
   return { type: entry.type, label: entry.label, icon: entry.icon };
 });
 
-/** Search the visible node catalog by role, category, aliases, or description. */
-export function searchNodeCatalog(query: string) {
-  const text = query.trim().toLowerCase();
-  const definitions = new Map(
-    NODE_DEFINITIONS.map((definition) => [definition.id, definition]),
+const normalize = (text: string) =>
+  text.trim().toLowerCase().replace(/[-_]+/g, " ").replace(/\s+/g, " ");
+const catalog = nodeTypesList.filter(
+  (entry) => !entry.type.startsWith("template:"),
+);
+const definitions = new Map(NODE_DEFINITIONS.map((d) => [d.id, d]));
+const index = catalog.map((entry) => {
+  const def = definitions.get(entry.type);
+  const names = [entry.type, entry.label, ...(def?.aliases ?? [])].map(
+    normalize,
   );
-  return nodeTypesList.filter((entry) => {
-    if (entry.type.startsWith("template:")) return false;
-    const definition = definitions.get(entry.type);
-    return [
-      entry.type,
-      entry.label,
-      entry.category,
-      definition?.description,
-      ...(definition?.aliases ?? []),
-    ].some((value) => value?.toLowerCase().includes(text));
-  });
+  const group = catalogGroup(entry.type);
+  const words = normalize(
+    [...names, entry.category, group, def?.description].join(" "),
+  );
+  return { entry, names, group, words };
+});
+export const catalogGroups = [...new Set(index.map((item) => item.group))].map(
+  (group) => ({
+    group,
+    entries: index
+      .filter((item) => item.group === group)
+      .map((item) => item.entry),
+  }),
+);
+
+/** Rank exact names and aliases above incidental matches in descriptions. */
+export function searchNodeCatalog(query: string) {
+  const text = normalize(query);
+  if (!text) return [...catalog];
+  const terms = text.split(" ");
+  return index
+    .filter(({ words }) => terms.every((term) => words.includes(term)))
+    .map(({ entry, names }) => ({
+      entry,
+      rank: names.includes(text)
+        ? 0
+        : names.some((name) => name.startsWith(text))
+          ? 1
+          : names.some((name) => name.includes(text))
+            ? 2
+            : 3,
+    }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ entry }) => entry);
 }
 
 // ── Usage tracking for dynamic favorites ──

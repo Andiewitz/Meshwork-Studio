@@ -1,6 +1,6 @@
 {
-  "include": ["client/src/**/*", "server/**/*", "tests/**/*"],
-  "exclude": ["node_modules", "build", "dist"],
+  "include": ["diagram/**/*", "client/src/**/*", "server/**/*", "tests/**/*"],
+  "exclude": ["node_modules", "build", "dist", "server/services/connector"],
   "compilerOptions": {
     "incremental": true,
     "tsBuildInfoFile": "./node_modules/typescript/tsbuildinfo",

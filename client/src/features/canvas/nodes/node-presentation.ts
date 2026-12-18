@@ -1,6 +1,19 @@
 export type NodeLayer =
   "client" | "edge" | "compute" | "data" | "async" | "external" | "other";
-export type NodeShape = "pill" | "card" | "database" | "queue" | "external";
+export type NodeShape =
+  | "pill"
+  | "card"
+  | "database"
+  | "queue"
+  | "external"
+  | "gate"
+  | "decision"
+  | "io"
+  | "window"
+  | "rack"
+  | "stack"
+  | "ticket"
+  | "stream";
 
 /** Sketch design-system categories (R-9, plan D5). Fill/wash/pen come from
  * these; the glyph keeps its brand colour. */
@@ -138,21 +151,46 @@ export const darkNodeLayerColors: typeof nodeLayerColors = {
   other: { background: "#222831", border: "#668291", icon: "#a6c9d8" },
 };
 
+const shapes: Record<string, NodeShape> = {
+  user: "pill",
+  app: "window",
+  "workflow-event": "pill",
+  gateway: "gate",
+  loadBalancer: "gate",
+  "k8s-ingress": "gate",
+  "k8s-pod": "gate",
+  server: "rack",
+  "k8s-daemonset": "rack",
+  "k8s-statefulset": "rack",
+  worker: "ticket",
+  "k8s-job": "ticket",
+  "workflow-task": "ticket",
+  database: "database",
+  influxdb: "database",
+  clickhouse: "database",
+  "data-warehouse": "database",
+  cache: "stack",
+  storage: "stack",
+  "data-dataset": "stack",
+  "log-store": "stack",
+  "k8s-pvc": "stack",
+  queue: "queue",
+  bus: "stream",
+  nats: "stream",
+  "workflow-decision": "decision",
+  "workflow-input": "io",
+  "workflow-output": "io",
+  "data-source": "io",
+  "data-destination": "io",
+  "data-transform": "gate",
+};
+
 export function nodePresentation(type: string): {
   layer: NodeLayer;
   shape: NodeShape;
 } {
   const layer = layers[type] ?? "other";
-  const shape: NodeShape =
-    type === "database"
-      ? "database"
-      : type === "queue" || type === "bus"
-        ? "queue"
-        : layer === "external"
-          ? "external"
-          : layer === "client" || type === "workflow-event"
-            ? "pill"
-            : "card";
+  const shape = shapes[type] ?? (layer === "external" ? "external" : "card");
   return { layer, shape };
 }
 
@@ -172,6 +210,10 @@ const typeLabels: Record<string, string> = {
   search: "Search index",
   storage: "Object storage",
   queue: "Message queue",
+  "ci-pipeline": "CI/CD pipeline",
+  socketio: "Socket.io",
+  gitlab: "GitLab CI",
+  argocd: "Argo CD",
   bus: "Event stream",
   api: "External API",
   "k8s-cronjob": "Scheduled job",
@@ -206,13 +248,17 @@ export function nodeSubtitle(
           index,
     )
     .join(" · ");
+  // The type name is already the title for a newly added Kubernetes role.
+  const resource = type.startsWith("k8s-") ? type.slice(4) : "";
+  if (!product && resource && resource === label?.trim().toLowerCase())
+    return "Kubernetes";
   const value =
     product ||
     (type === "generic" ? originalType?.trim() : undefined) ||
     typeLabels[type] ||
     (type === "generic"
       ? undefined
-      : type.replace(/^k8s-/, "Kubernetes ").replace(/[_-]/g, " "));
+      : type.replace(/^k8s-/, "K8s ").replace(/[_-]/g, " "));
   return value && value.toLowerCase() !== label?.trim().toLowerCase()
     ? value
     : undefined;

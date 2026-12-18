@@ -41,7 +41,7 @@
     "deploy": "./scripts/deploy.sh",
     "dashboard": "./scripts/dashboard.sh",
     "start": "node dist/index.cjs",
-    "check": "tsc",
+    "check": "tsc && tsc -p server/services/connector",
     "canvas:migrate-docs": "tsx scripts/migrate-canvas-docs.ts",
     "db:backup": "tsx scripts/backup-db.ts",
     "db:restore:drill": "tsx scripts/restore-drill.ts",

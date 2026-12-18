@@ -7,6 +7,7 @@ COPY package.json package-lock.json .npmrc ./
 COPY client/package.json ./client/package.json
 COPY server/services/ai/package.json ./server/services/ai/package.json
 COPY server/services/canvas/package.json ./server/services/canvas/package.json
+COPY server/services/connector/package.json ./server/services/connector/package.json
 COPY server/services/metrics/package.json ./server/services/metrics/package.json
 COPY server/services/team/package.json ./server/services/team/package.json
 COPY server/services/workspace/package.json ./server/services/workspace/package.json
@@ -23,6 +24,7 @@ COPY package.json package-lock.json .npmrc ./
 COPY client/package.json ./client/package.json
 COPY server/services/ai/package.json ./server/services/ai/package.json
 COPY server/services/canvas/package.json ./server/services/canvas/package.json
+COPY server/services/connector/package.json ./server/services/connector/package.json
 COPY server/services/metrics/package.json ./server/services/metrics/package.json
 COPY server/services/team/package.json ./server/services/team/package.json
 COPY server/services/workspace/package.json ./server/services/workspace/package.json

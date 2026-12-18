@@ -100,6 +100,16 @@ describe("Sketch generator determinism", () => {
     }
   });
 
+  it("aligns straight pencil arrows and their labels on a diagonal", () => {
+    const c = Sketch.connector([10, 20], "r", [130, 140], "l", "diagonal", {
+      straight: 1,
+    });
+    expect(c.middle).toEqual([70, 80]);
+    const [x1, y1, x, y, x2, y2] = nums(c.head);
+    expect([x, y]).toEqual([130, 140]);
+    expect(Math.abs(x1 + x2 - 2 * x - (y1 + y2 - 2 * y))).toBeLessThan(2);
+  });
+
   it("connector endpoints land exactly on anchors, head is an open 2-stroke", () => {
     Sketch.setK(1);
     const c = Sketch.connector([0, 34], "r", [216, 34], "l", "a>b");

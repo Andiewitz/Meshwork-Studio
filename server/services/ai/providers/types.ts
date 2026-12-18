@@ -46,6 +46,7 @@ export interface ChatCompletionRequest {
   maxTokens?: number;
   stream?: boolean;
   tools?: ToolDeclaration[];
+  webSearch?: boolean;
   tool_choice?: string | object;
   /** Cancels the upstream request when the caller disconnects or times out. */
   signal?: AbortSignal;

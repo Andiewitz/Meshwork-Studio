@@ -1,12 +1,15 @@
+import type { z } from "zod";
+import type { canvasSnapshotSyncSchema } from "@shared/canvas";
 import type { Express } from "express";
 import { canvasStorage } from "./db/storage";
 import {
+  CanvasRevisionConflictError,
   ensureCanvasTable,
   canvasTableReady,
   closeCanvasDynamo,
 } from "./db/dynamo";
 import { closeCanvasS3 } from "./db/s3-objects";
-import { invalidateCanvas } from "./cache";
+import { cacheCanvas, invalidateCanvas } from "./cache";
 import { registerCanvasRoutes } from "./routes/canvas-routes";
 import { createChildLogger } from "@server/lib/logger";
 import type { CanvasDependencies } from "./dependencies";
@@ -21,6 +24,32 @@ const log = createChildLogger("canvas-service");
 let tableSetup: Promise<void> | undefined;
 
 export class CanvasService {
+  static readConnectorDiagram(id: string) {
+    return canvasStorage.getCanvas(id);
+  }
+  static async saveConnectorDiagram(
+    id: string,
+    graph: z.infer<typeof canvasSnapshotSyncSchema>,
+  ) {
+    try {
+      const revision = await canvasStorage.syncCanvas(
+        id,
+        graph.nodes,
+        graph.edges,
+        graph.baseRevision,
+      );
+      await cacheCanvas(
+        id,
+        { nodes: graph.nodes, edges: graph.edges, revision },
+        graph.baseRevision,
+      );
+      return revision;
+    } catch (e) {
+      if (e instanceof CanvasRevisionConflictError) return null;
+      throw e;
+    }
+  }
+
   // A new workspace has exactly one logical copy, including outbox retries.
   static reserveCopy(source: string, target: string) {
     return canvasStorage.duplicateCanvas(

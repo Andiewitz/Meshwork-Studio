@@ -7,6 +7,7 @@ import {
   UserCircleIcon,
   ShieldCheckIcon,
   SparklesIcon,
+  LinkIcon,
   SunIcon,
   MoonIcon,
   TrashIcon,
@@ -20,12 +21,14 @@ import { MeshworkLogo } from "@/components/MeshworkLogo";
 import { aiService, type ApiKey, type Provider } from "@/lib/ai";
 import { apiRequest } from "@/lib/query-client";
 import "./settings.css";
+import { ConnectorSettings } from "@/components/settings/ConnectorSettings";
 
-type Tab = "account" | "appearance" | "security" | "ai";
+type Tab = "account" | "appearance" | "security" | "ai" | "connectors";
 const navigation: { id: Tab; label: string; icon: typeof UserCircleIcon }[] = [
   { id: "account", label: "Account", icon: UserCircleIcon },
   { id: "appearance", label: "Appearance", icon: SunIcon },
   { id: "security", label: "Security & devices", icon: ShieldCheckIcon },
+  { id: "connectors", label: "MCP / Connectors", icon: LinkIcon },
   { id: "ai", label: "AI providers", icon: SparklesIcon },
 ];
 
@@ -33,7 +36,11 @@ export default function Settings() {
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { toast } = useToast();
-  const [tab, setTab] = useState<Tab>("account");
+  const [tab, setTab] = useState<Tab>(() =>
+    new URLSearchParams(window.location.search).get("tab") === "connectors"
+      ? "connectors"
+      : "account",
+  );
   const [firstName, setFirstName] = useState(user?.firstName || "");
   const [lastName, setLastName] = useState(user?.lastName || "");
   const [savingProfile, setSavingProfile] = useState(false);
@@ -157,6 +164,7 @@ export default function Settings() {
       </aside>
       <main className="settings-main">
         <div className="settings-content">
+          {tab === "connectors" && <ConnectorSettings />}
           {tab === "account" && (
             <>
               <header className="settings-heading">

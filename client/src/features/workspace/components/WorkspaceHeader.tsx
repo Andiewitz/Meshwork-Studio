@@ -1,3 +1,4 @@
+import { repositorySource } from "@shared/repository-map";
 import { SHORTCUTS } from "@/features/canvas/shortcuts/shortcuts";
 import {
   Dialog,
@@ -41,6 +42,7 @@ import {
   MoonIcon,
   PencilSquareIcon,
   PhotoIcon,
+  PresentationChartLineIcon,
   ShareIcon,
   Squares2X2Icon,
   SunIcon,
@@ -64,12 +66,19 @@ export interface WorkspaceHeaderProps {
   theme: "dark" | "light";
   onToggleTheme: () => void;
   onOpenSearch: () => void;
+  onPresent: () => void;
+  presentDisabled: boolean;
   onReviewConnections: () => void;
   onArrangeNodes: () => void;
   arrangeDisabled: boolean;
-  /** Only the title and owner check use workspace metadata here. */
   workspace:
-    { title?: string | null; userId?: string | null } | null | undefined;
+    | {
+        title?: string | null;
+        userId?: string | null;
+        description?: string | null;
+      }
+    | null
+    | undefined;
   workspaceId: string;
   user:
     | {
@@ -84,10 +93,10 @@ export interface WorkspaceHeaderProps {
   canEdit: boolean;
   canDelete: boolean;
   saveStatus: string;
+  canUndo: boolean;
+  canRedo: boolean;
   undo: () => void;
   redo: () => void;
-  canUndo?: boolean;
-  canRedo?: boolean;
   isSidebarOpen: boolean;
   setIsSidebarOpen: (open: boolean) => void;
   collaborators: { userId: string; name: string; color: string }[];
@@ -122,6 +131,8 @@ export function WorkspaceHeader({
   theme,
   onToggleTheme,
   onOpenSearch,
+  onPresent,
+  presentDisabled,
   onReviewConnections,
   onArrangeNodes,
   arrangeDisabled,
@@ -132,6 +143,8 @@ export function WorkspaceHeader({
   canEdit,
   canDelete,
   saveStatus,
+  canUndo,
+  canRedo,
   undo,
   redo,
   isSidebarOpen,
@@ -156,11 +169,20 @@ export function WorkspaceHeader({
   bgVariant,
   setBgVariant,
 }: WorkspaceHeaderProps) {
+  const isOwner = Boolean(
+    user?.id && workspace?.userId === user.id && userRole === "workspace-owner",
+  );
+  const source = repositorySource(workspace?.description);
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [sharingOpen, setSharingOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(workspace?.title || "");
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  React.useEffect(() => {
+    const open = () => setShortcutsOpen(true);
+    window.addEventListener("meshwork:show-shortcuts", open);
+    return () => window.removeEventListener("meshwork:show-shortcuts", open);
+  }, []);
   const [jsonEditorOpen, setJsonEditorOpen] = useState(false);
   const [jsonText, setJsonText] = useState("");
   const [jsonError, setJsonError] = useState<string | null>(null);
@@ -218,6 +240,44 @@ export function WorkspaceHeader({
                 </button>
               </Link>
 
+              <button
+                type="button"
+                className="sketch-mi"
+                disabled={presentDisabled}
+                onClick={() => {
+                  setProjectMenuOpen(false);
+                  onPresent();
+                }}
+              >
+                <PresentationChartLineIcon className="h-4 w-4" />
+                Presentation mode
+              </button>
+              {source && (
+                <div className="mx-2 my-2 border-y ws-border py-2 text-xs">
+                  <a
+                    className="block break-all underline"
+                    href={"https://github.com/" + source.repo}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {source.repo}
+                  </a>
+                  <span className="ws-muted">
+                    Tree {source.tree.slice(0, 8)}
+                  </span>
+                  {canEdit && (
+                    <Link
+                      className="mt-1 block font-semibold"
+                      href={
+                        "/see-your-project?repo=" +
+                        encodeURIComponent(source.repo)
+                      }
+                    >
+                      Check GitHub for updates
+                    </Link>
+                  )}
+                </div>
+              )}
               {canEdit && (
                 <>
                   <button
@@ -259,6 +319,7 @@ export function WorkspaceHeader({
                   </button>
                   <button
                     type="button"
+                    disabled={!canUndo}
                     onClick={() => {
                       setProjectMenuOpen(false);
                       undo();
@@ -273,6 +334,7 @@ export function WorkspaceHeader({
                   </button>
                   <button
                     type="button"
+                    disabled={!canRedo}
                     onClick={() => {
                       setProjectMenuOpen(false);
                       redo();
@@ -310,10 +372,16 @@ export function WorkspaceHeader({
                   </div>
                   <div className="min-w-0">
                     <div className="text-[12px] font-semibold ws-ink truncate">
-                      {userName}&apos;s Project
+                      {userName}
                     </div>
                     <div className="text-[10px] ws-muted capitalize">
-                      {userRole} Role
+                      {isOwner
+                        ? "Owner"
+                        : userRole === "editor"
+                          ? "Can edit"
+                          : userRole === "viewer"
+                            ? "View only"
+                            : "Checking access"}
                     </div>
                   </div>
                 </div>
@@ -584,6 +652,7 @@ export function WorkspaceHeader({
           {canEdit && (
             <>
               <button
+                disabled={!canUndo}
                 onClick={undo}
                 type="button"
                 aria-label="Undo"
@@ -595,6 +664,7 @@ export function WorkspaceHeader({
 
               {/* Redo (Always fixed on the left) */}
               <button
+                disabled={!canRedo}
                 onClick={redo}
                 type="button"
                 aria-label="Redo"
@@ -652,7 +722,7 @@ export function WorkspaceHeader({
           <span className="workspace-desktop-action">
             <WorkspaceMembers
               workspaceId={workspaceId}
-              isOwner={Boolean(user?.id && workspace?.userId === user.id)}
+              isOwner={isOwner}
               user={user}
               online={collaborators}
               onShare={() => setSharingOpen(true)}
@@ -679,21 +749,41 @@ export function WorkspaceHeader({
 
           <button
             type="button"
-            aria-label="Share project"
-            title="Share project"
-            onClick={() => setSharingOpen(true)}
-            className="workspace-floating-icon"
+            className="workspace-floating-icon workspace-desktop-action"
+            disabled={presentDisabled}
+            onClick={onPresent}
+            title="Present diagram"
+            aria-label="Present diagram"
           >
-            <ShareIcon aria-hidden="true" className="h-4 w-4" />
+            <PresentationChartLineIcon className="w-4 h-4" />
           </button>
+          {isOwner ? (
+            <button
+              type="button"
+              aria-label="Share project"
+              title="Share project"
+              onClick={() => setSharingOpen(true)}
+              className="workspace-floating-icon"
+            >
+              <ShareIcon aria-hidden="true" className="h-4 w-4" />
+            </button>
+          ) : userRole === "viewer" ? (
+            <span
+              className="px-2 text-xs font-medium whitespace-nowrap"
+              title="Only the project owner can change access"
+            >
+              View only
+            </span>
+          ) : null}
         </div>
       </header>
 
       <CollaboratorsDialog
+        key={workspaceId}
         workspaceId={workspaceId}
         open={sharingOpen}
         onOpenChange={setSharingOpen}
-        isOwner={Boolean(user?.id && workspace?.userId === user.id)}
+        isOwner={isOwner}
         ownerName={userName}
       />
 
@@ -837,7 +927,7 @@ export function WorkspaceHeader({
       </Dialog>
 
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
-        <DialogContent className="max-w-sm p-5">
+        <DialogContent className="max-w-sm p-5 max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Keyboard shortcuts</DialogTitle>
             <DialogDescription className="ws-muted">

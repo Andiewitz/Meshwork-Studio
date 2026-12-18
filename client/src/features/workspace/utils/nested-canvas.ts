@@ -1,3 +1,4 @@
+import { documentGraph } from "@/features/canvas/editing/local-selection";
 import type { Edge, Node } from "@xyflow/react";
 
 export interface CanvasSnapshot {
@@ -18,11 +19,11 @@ export function materializeRootCanvas(
   canvasStack: NestedCanvasLevel[],
   activeCanvas: CanvasSnapshot,
 ): CanvasSnapshot {
-  let child = activeCanvas;
+  let child = documentGraph(activeCanvas);
 
   for (let index = canvasStack.length - 1; index >= 0; index -= 1) {
     const level = canvasStack[index];
-    child = {
+    child = documentGraph({
       nodes: level.nodes.map((node) =>
         node.id === level.nodeId
           ? {
@@ -35,7 +36,7 @@ export function materializeRootCanvas(
           : node,
       ),
       edges: level.edges,
-    };
+    });
   }
 
   return child;

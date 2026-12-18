@@ -1,0 +1,104 @@
+.mcp-settings {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.mcp-settings .mcp-card {
+  padding: 22px;
+}
+.mcp-settings .mcp-line,
+.mcp-settings .mcp-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.mcp-settings .mcp-line {
+  justify-content: space-between;
+}
+.mcp-settings .mcp-line:first-child {
+  margin-top: 0;
+}
+.mcp-settings .mcp-check {
+  font-weight: 600;
+}
+.mcp-settings input,
+.mcp-settings select {
+  accent-color: var(--settings-action);
+}
+.mcp-settings input[type="search"],
+.mcp-settings select,
+.mcp-settings code {
+  border: 1px solid var(--settings-border);
+  border-radius: 8px;
+  background: var(--settings-subtle);
+  padding: 8px;
+  color: var(--settings-ink);
+  max-width: 100%;
+}
+.mcp-settings input[type="search"] {
+  width: 100%;
+  margin-top: 12px;
+}
+.mcp-settings .mcp-list {
+  max-height: 300px;
+  overflow: auto;
+  margin: 12px 0;
+}
+.mcp-settings .mcp-list > * {
+  border-top: 1px solid var(--settings-border);
+  margin: 0;
+  padding: 10px 2px;
+}
+.mcp-settings [role="alert"],
+.mcp-settings [role="status"] {
+  padding: 12px;
+  background: var(--settings-subtle);
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
+.mcp-settings figure {
+  margin: 12px 0;
+}
+.mcp-settings img {
+  border: 1px solid var(--settings-border);
+  border-radius: 10px;
+  margin-top: 6px;
+  width: 100%;
+}
+.mcp-settings summary {
+  cursor: pointer;
+}
+.mcp-settings pre {
+  white-space: pre-wrap;
+  font-size: 11px;
+}
+.mcp-settings .mcp-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 14px;
+}
+.mcp-settings .mcp-compare img {
+  aspect-ratio: 1.75;
+  object-fit: contain;
+  background: #faf9f6;
+}
+.mcp-settings figcaption {
+  font-size: 12px;
+  font-weight: 600;
+}
+.mcp-settings summary::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  background: #e3ad49;
+  border-radius: 50%;
+}
+.mcp-settings details[data-change="Removed"] summary::before {
+  background: #d46254;
+}
+.mcp-settings details[data-change="Added"] summary::before {
+  background: #369d78;
+}

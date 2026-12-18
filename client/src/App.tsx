@@ -22,6 +22,7 @@ import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { SketchDefs } from "@/lib/sketch/SketchDefs";
 
 // Route-level code splitting via React.lazy
+const SharedDiagram = React.lazy(() => import("@/pages/SharedDiagram"));
 const lazyMap = {
   NotFound: React.lazy(() => import("@/pages/not-found")),
   Home: React.lazy(() => import("@/pages/Home")),
@@ -30,6 +31,7 @@ const lazyMap = {
   Workspace: React.lazy(() => import("@/pages/Workspace")),
   Dev: React.lazy(() => import("@/pages/Dev")),
   Connectors: React.lazy(() => import("@/pages/Connectors")),
+  SeeYourProject: React.lazy(() => import("@/pages/SeeYourProject")),
   Templates: React.lazy(() => import("@/pages/Templates")),
   TermsOfService: React.lazy(() => import("@/pages/TermsOfService")),
   PrivacyPolicy: React.lazy(() => import("@/pages/PrivacyPolicy")),
@@ -59,6 +61,7 @@ const {
   Workspace,
   Dev,
   Connectors,
+  SeeYourProject,
   Templates,
   TermsOfService,
   PrivacyPolicy,
@@ -110,7 +113,22 @@ function ProtectedRoute({
   const [, navigate] = useLocation();
   // Redirect to landing when auth resolves to unauthenticated
   React.useEffect(() => {
-    if (isLoading || user) return;
+    if (isLoading) return;
+    const key = "meshwork:connector-request";
+    if (user) {
+      const request = sessionStorage.getItem(key);
+      if (request && /^[a-zA-Z0-9_-]{43}$/.test(request)) {
+        sessionStorage.removeItem(key);
+        navigate("/settings?tab=connectors&request=" + request);
+      }
+      return;
+    }
+    if (window.location.pathname === "/settings") {
+      const request = new URLSearchParams(window.location.search).get(
+        "request",
+      );
+      if (request) sessionStorage.setItem(key, request);
+    }
     navigate("/");
   }, [user, isLoading, navigate]);
 
@@ -152,6 +170,7 @@ function DashboardRoutes() {
             <Route path="/settings" component={Settings} />
             <Route path="/connectors" component={Connectors} />
             <Route path="/dev" component={Dev} />
+            <Route path="/see-your-project" component={SeeYourProject} />
             <Route path="/templates" component={Templates} />
             <Route component={NotFound} />
           </Switch>
@@ -185,6 +204,7 @@ function Router() {
   return (
     <Switch>
       {/* Public Pages */}
+      <Route path="/s" component={SharedDiagram} />
       <Route path="/">{renderGuestRoute(<Landing />)}</Route>
       <Route path="/login">{renderGuestRoute(<AuthPage />)}</Route>
       <Route path="/register">{renderGuestRoute(<AuthPage />)}</Route>
@@ -221,6 +241,9 @@ function Router() {
         <ProtectedRoute component={DashboardRoutes} />
       </Route>
       <Route path="/dev">
+        <ProtectedRoute component={DashboardRoutes} />
+      </Route>
+      <Route path="/see-your-project">
         <ProtectedRoute component={DashboardRoutes} />
       </Route>
       <Route path="/templates">

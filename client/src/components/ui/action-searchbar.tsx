@@ -3,6 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import {
   Box,
   FolderKanban,
+  GitFork as Github,
   LayoutDashboard,
   Layers,
   Search,
@@ -72,6 +73,14 @@ export function getDefaultMeshworkActions(
       description: "Explore architecture templates",
       category: "Navigation",
       onSelect: () => navigate("/templates"),
+    },
+    {
+      id: "nav:github",
+      label: "See Your Project",
+      icon: <Github />,
+      description: "Map a GitHub repository",
+      category: "Navigation",
+      onSelect: () => navigate("/see-your-project"),
     },
     {
       id: "nav:connectors",

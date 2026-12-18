@@ -1,3 +1,4 @@
+import { documentGraph } from "@/features/canvas/editing/local-selection";
 import type { Edge, EdgeChange, Node, NodeChange } from "@xyflow/react";
 
 /** Ordered incremental messages for moving between two canvas snapshots. */
@@ -9,6 +10,8 @@ export function canvasChangeMessages(
   nodes: NodeChange[];
   edges: EdgeChange[];
 } {
+  before = documentGraph(before);
+  after = documentGraph(after);
   const oldNodes = new Map(before.nodes.map((node) => [node.id, node]));
   const oldEdges = new Map(before.edges.map((edge) => [edge.id, edge]));
   const newNodes = new Set(after.nodes.map((node) => node.id));

@@ -76,6 +76,39 @@ afterEach(() => {
   localStorage.clear();
 });
 describe("canvas persistence", () => {
+  it("never writes a selection or measurement and keeps a pending edit on schedule", async () => {
+    await act(async () =>
+      changeNodes((items) =>
+        items.map((n) => ({
+          ...n,
+          selected: true,
+          measured: { width: 120, height: 60 },
+        })),
+      ),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3100);
+    });
+    expect(sync).not.toHaveBeenCalled();
+    expect(getCanvasFromLocalCache("project")).toBeNull();
+    await act(async () =>
+      changeNodes((items) =>
+        items.map((n) => ({ ...n, data: { label: "Orders" } })),
+      ),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    await act(async () =>
+      changeNodes((items) => items.map((n) => ({ ...n, selected: false }))),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(sync).toHaveBeenCalledOnce();
+    expect(sync.mock.calls[0][0].nodes[0].data.label).toBe("Orders");
+    expect(sync.mock.calls[0][0].nodes[0]).not.toHaveProperty("selected");
+  });
   it("keeps a draft when the saved canvas cannot be fetched", async () => {
     saveCanvasToLocalCache("project", [first], [], 4, 2, true, "editor");
     const reload = vi.fn();

@@ -3,6 +3,7 @@ import { ReactNode, useState, useRef, useEffect, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  GitFork as Github,
   LayoutDashboard,
   Box as Package,
   Cable as Users,
@@ -15,10 +16,17 @@ import {
   Plus,
   ChevronDown,
   ChevronRight,
-  Gift,
+  UserPlus,
   Menu as MenuIcon,
   X as XIcon,
 } from "lucide-react";
+import { CollaboratorsDialog } from "@/features/projects/sharing/CollaboratorsDialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { useWorkspaces } from "@/features/projects/api/use-workspaces";
 import {
@@ -69,6 +77,16 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   const isTemplates = location === "/templates";
   const isConnectors = location === "/connectors";
 
+  const [choosing, setChoosing] = useState(false);
+  const [sharing, setSharing] = useState<string>();
+  const owned = (workspaces ?? []).filter(
+    (project) =>
+      user?.id &&
+      project.userId === user.id &&
+      project.canvasCopyStatus !== "failed" &&
+      project.canvasCopyStatus !== "copying",
+  );
+  const project = owned.find((item) => item.id === sharing);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -317,6 +335,13 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             "nav:templates",
           )}
           {navRow(
+            "See Your Project",
+            <Github aria-hidden="true" />,
+            "/see-your-project",
+            location === "/see-your-project",
+            "nav:github",
+          )}
+          {navRow(
             "Connectors",
             <Users aria-hidden="true" />,
             "/connectors",
@@ -388,18 +413,27 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         <div className="grow-1" />
 
         <div className="side__foot dash-side__foot">
-          <Hand seed="share-box" r={12}>
-            <div className="share dash-share">
-              <div>
-                <b>Share Meshwork</b>
-                <span>Invite teammates to collaborate</span>
-              </div>
-              <span className="btn sq dash-gift" aria-hidden="true">
-                <Gift aria-hidden="true" />
-              </span>
-            </div>
-          </Hand>
-
+          {owned.length > 0 && (
+            <Hand seed="share-box" r={12}>
+              <button
+                type="button"
+                className="share dash-share w-full text-left"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  if (owned.length === 1) setSharing(owned[0].id);
+                  else setChoosing(true);
+                }}
+              >
+                <span>
+                  <b>Share a project</b>
+                  <span>Invite a collaborator</span>
+                </span>
+                <span className="btn sq dash-gift" aria-hidden="true">
+                  <UserPlus />
+                </span>
+              </button>
+            </Hand>
+          )}
           <div className="relative dash-me-wrap" ref={profileRef}>
             <button
               type="button"
@@ -499,6 +533,41 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         <PageErrorBoundary resetKey={location}>{children}</PageErrorBoundary>
       </main>
 
+      <Dialog open={choosing} onOpenChange={setChoosing}>
+        <DialogContent className="share-picker max-w-sm w-[calc(100%-2rem)]">
+          <DialogTitle>Share a project</DialogTitle>
+          <DialogDescription>Choose a project you own.</DialogDescription>
+          <div className="max-h-[50dvh] overflow-auto">
+            {owned.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="sketch-mi flex w-full justify-between"
+                onClick={() => {
+                  setChoosing(false);
+                  setSharing(item.id);
+                }}
+              >
+                <span>{item.title}</span>
+                <ChevronRight size={16} />
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+      {project && (
+        <CollaboratorsDialog
+          key={project.id}
+          isOwner
+          workspaceId={project.id}
+          projectName={project.title}
+          ownerName={userName}
+          open
+          onOpenChange={(value) => {
+            if (!value) setSharing(undefined);
+          }}
+        />
+      )}
       {!onboardingComplete && <OnboardingFlow />}
       <ActionSearchBar
         isModal

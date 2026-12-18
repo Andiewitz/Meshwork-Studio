@@ -5,7 +5,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   TrashIcon as Trash2,
-  CubeIcon as Box,
   XMarkIcon as X,
   ArrowPathIcon as RotateCcw,
   ChevronDownIcon as ChevronDown,
@@ -26,7 +25,8 @@ import {
   hasLegacyDefaultAppearance,
   legacyFallbackBrand,
 } from "@/features/canvas/nodes/legacy-node-appearance";
-import { nodeTypesList } from "@/features/canvas/nodes/node-types";
+import { NodeSample } from "@/features/canvas/nodes/NodeSample";
+import { catalogGroups } from "@/features/canvas/nodes/node-types";
 import {
   NODE_DEFINITIONS,
   resolveNodeType,
@@ -72,6 +72,7 @@ interface PropertiesSidebarProps {
   updateEdgeData?: (id: string, data: Partial<EdgeData>) => void;
   deleteNode: (id: string) => void;
   deleteEdge?: (id: string) => void;
+  onExtend?: (id: string) => void;
   onClose?: () => void;
 }
 
@@ -101,6 +102,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
   deleteNode,
   deleteEdge,
   onClose,
+  onExtend,
 }) => {
   const [styleExpanded, setStyleExpanded] = React.useState(false);
   const [aiExpanded, setAiExpanded] = React.useState(false);
@@ -115,8 +117,6 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
   if (selectedNode) {
     const dimensions = getNodeDimensions(selectedNode);
     const minimumDimensions = getNodeMinimumDimensions(selectedNode.type);
-    const nodeInfo = nodeTypesList.find((n) => n.type === selectedNode.type);
-    const NodeIcon = nodeInfo?.icon || Box;
     const currentAccent = selectedNode.data?.accentColor;
     const identity = getNodeIdentity(selectedNode.type, selectedNode.data);
     const roleLabel =
@@ -195,19 +195,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
       <div className="p-4 space-y-5">
         {/* ── Node Type Header ── */}
         <div className="flex items-center gap-3">
-          <div
-            className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-            style={{
-              backgroundColor: currentAccent
-                ? `${currentAccent}20`
-                : "rgba(255,255,255,0.06)",
-            }}
-          >
-            <NodeIcon
-              className="w-4 h-4"
-              style={{ color: currentAccent || "rgba(255,255,255,0.6)" }}
-            />
-          </div>
+          <NodeSample type={selectedNode.type ?? "generic"} />
           <div className="flex-1 min-w-0">
             <div className="text-[13px] font-semibold ws-ink truncate">
               {selectedNode.data?.label ?? "Untitled"}
@@ -218,6 +206,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
           </div>
           {onClose && (
             <button
+              aria-label="Close properties"
               onClick={onClose}
               className="w-7 h-7 flex items-center justify-center rounded-lg ws-dim ws-hover-ink ws-hover-surface transition-all flex-shrink-0"
             >
@@ -228,6 +217,16 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
 
         <div className="h-px ws-surface-soft" />
 
+        {onExtend && (
+          <button
+            type="button"
+            className="btn w-full justify-center"
+            onClick={() => onExtend(selectedNode.id)}
+          >
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            Add connected step
+          </button>
+        )}
         <label className="flex items-start gap-2 text-xs ws-ink">
           <input
             type="checkbox"
@@ -272,13 +271,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
               className="w-full rounded border ws-border ws-surface-soft ws-ink px-2 py-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
             >
               <option value="">Choose a type…</option>
-              {nodeTypesList
-                .filter((entry) => !entry.type.startsWith("template:"))
-                .map((entry) => (
-                  <option key={entry.type} value={entry.type}>
-                    {entry.label}
-                  </option>
-                ))}
+              <RoleOptions />
             </select>
           </div>
         )}
@@ -319,35 +312,10 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                     }}
                     className="w-full rounded border ws-border ws-surface-soft ws-ink px-2 py-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
                   >
-                    {!NODE_DEFINITIONS.some(
-                      (entry) =>
-                        entry.id === identity.role &&
-                        [
-                          "Core",
-                          "Infrastructure",
-                          "Workflow",
-                          "Data pipeline",
-                          "Kubernetes",
-                        ].includes(entry.palette?.category ?? ""),
+                    {!catalogGroups.some(({ entries }) =>
+                      entries.some((entry) => entry.type === identity.role),
                     ) && <option value={identity.role}>{roleLabel}</option>}
-                    {NODE_DEFINITIONS.filter((entry) =>
-                      [
-                        "Core",
-                        "Infrastructure",
-                        "Workflow",
-                        "Data pipeline",
-                        "Kubernetes",
-                      ].includes(entry.palette?.category ?? ""),
-                    )
-                      .sort(
-                        (a, b) =>
-                          (a.palette?.order ?? 0) - (b.palette?.order ?? 0),
-                      )
-                      .map((entry) => (
-                        <option key={entry.id} value={entry.id}>
-                          {entry.palette?.label}
-                        </option>
-                      ))}
+                    <RoleOptions />
                   </select>
                 </div>
               )}
@@ -357,6 +325,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                 </Label>
                 <Textarea
                   data-property-input="true"
+                  aria-label="Display name"
                   data-node-label-input={selectedNode.id}
                   value={selectedNode.data?.label ?? ""}
                   onChange={(e) =>
@@ -375,6 +344,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                   Technology or product
                 </Label>
                 <Input
+                  data-skin="boxed"
                   id="node-technology"
                   value={identity.technology ?? ""}
                   onChange={(event) =>
@@ -394,6 +364,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                   Provider
                 </Label>
                 <Input
+                  data-skin="boxed"
                   id="node-provider"
                   value={selectedNode.data?.provider ?? ""}
                   onChange={(event) =>
@@ -455,6 +426,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
           )}
           <div className="flex gap-1.5">
             <Input
+              data-skin="boxed"
               type="text"
               placeholder="Add tag... (Press Enter)"
               value={newTag}
@@ -482,6 +454,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
             <div className="space-y-1.5">
               <div className="text-[11px] ws-dim uppercase font-bold">W</div>
               <Input
+                data-skin="boxed"
                 type="number"
                 min={minimumDimensions.width}
                 aria-label="Node width"
@@ -500,6 +473,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
             <div className="space-y-1.5">
               <div className="text-[11px] ws-dim uppercase font-bold">H</div>
               <Input
+                data-skin="boxed"
                 type="number"
                 min={minimumDimensions.height}
                 aria-label="Node height"
@@ -595,6 +569,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                 </Label>
                 <div className="flex gap-2">
                   <Input
+                    data-skin="boxed"
                     type="text"
                     placeholder="e.g. #1E1E2F"
                     value={backgroundColor}
@@ -626,6 +601,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                 </Label>
                 <div className="flex gap-2">
                   <Input
+                    data-skin="boxed"
                     type="text"
                     placeholder="e.g. #3A3A4F"
                     value={borderColor}
@@ -704,6 +680,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                 </Label>
                 <div className="flex gap-2">
                   <Input
+                    data-skin="boxed"
                     type="text"
                     placeholder="e.g. #FFFFFF"
                     value={fontColor}
@@ -740,6 +717,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                   Font Size
                 </Label>
                 <Input
+                  data-skin="boxed"
                   type="number"
                   min={8}
                   max={36}
@@ -760,6 +738,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                   Custom Icon
                 </Label>
                 <Input
+                  data-skin="boxed"
                   type="text"
                   placeholder="e.g. Server, Database, Globe"
                   value={customIcon}
@@ -985,6 +964,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
           </div>
           {onClose && (
             <button
+              aria-label="Close properties"
               onClick={onClose}
               className="w-7 h-7 flex items-center justify-center rounded-lg ws-dim ws-hover-ink ws-hover-surface transition-all flex-shrink-0"
             >
@@ -1002,6 +982,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
               Connection Label
             </Label>
             <Input
+              data-skin="boxed"
               type="text"
               data-property-input="true"
               value={edgeLabel as string}
@@ -1043,6 +1024,7 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
                 {label}
               </Label>
               <Input
+                data-skin="boxed"
                 id={`edge-${key}`}
                 value={selectedEdge.data?.[key] ?? ""}
                 onChange={(event) =>
@@ -1093,3 +1075,19 @@ export const PropertiesSidebar: React.FC<PropertiesSidebarProps> = ({
 
   return null;
 };
+
+function RoleOptions() {
+  return (
+    <>
+      {catalogGroups.map(({ group, entries }) => (
+        <optgroup key={group} label={group}>
+          {entries.map((entry) => (
+            <option key={entry.type} value={entry.type}>
+              {entry.label}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </>
+  );
+}

@@ -4,6 +4,17 @@ Meshwork Studio is a visual tool for designing system architecture diagrams.
 Projects contain a canvas where people can arrange components and connections,
 save their work, and share access with other accounts.
 
+![An order travels from the storefront through the gateway and Orders API to Postgres and a fulfillment queue in the Meshwork editor](docs/getting-started/order-processing.png)
+
+[Trace an order through the system](docs/getting-started/USING-MESHWORK.md#trace-an-order-through-a-system)
+and add a Redis cache to the fulfillment worker.
+
+## Explore the editor
+
+- [Map a GitHub repository](docs/getting-started/USING-MESHWORK.md#map-a-github-repository) and compare the scan with an optional Gemini review.
+- [Work with Jenkos](docs/getting-started/USING-MESHWORK.md#work-with-jenkos) to clarify a design, check diagram connections and research current documentation.
+- [Share a diagram](docs/getting-started/USING-MESHWORK.md#share-with-someone) using an expiring guest link or invite a collaborator by email.
+
 ## Start here
 
 - **Use Meshwork:** [Create your first project](docs/getting-started/USING-MESHWORK.md).

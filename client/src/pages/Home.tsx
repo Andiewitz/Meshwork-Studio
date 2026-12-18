@@ -1,3 +1,4 @@
+import { ProjectInvitations } from "@/features/projects/sharing/ProjectInvitations";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useLocation } from "wouter";
@@ -251,6 +252,7 @@ export default function Home() {
           </Hand>
         </div>
       </header>
+      {user?.id && <ProjectInvitations key={user.id} userId={user.id} />}
 
       {isGeneratingBlueprint && (
         <div className="dash-blueprint" role="status">

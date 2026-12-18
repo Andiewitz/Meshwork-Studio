@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import type { Node, Edge } from "@xyflow/react";
+import React, { useEffect, useRef, useState } from "react";
 import { useCanvas } from "@/features/canvas/persistence/use-canvas";
 import { getAbsoluteNodePosition } from "@/features/canvas/nodes/containment";
 import { getNodeDimensions } from "@/features/canvas/nodes/node-geometry";
@@ -17,6 +18,16 @@ function Diagram({ workspaceId }: { workspaceId: string }) {
         className="dash-skel h-1/2 w-2/3 motion-safe:animate-pulse"
       />
     );
+  return <DiagramPreview data={data} />;
+}
+
+export function DiagramPreview({
+  data,
+  compact = false,
+}: {
+  data: { nodes: Node[]; edges: Edge[] };
+  compact?: boolean;
+}) {
   const nodes = data.nodes
     .filter(
       (node) =>
@@ -34,12 +45,15 @@ function Diagram({ workspaceId }: { workspaceId: string }) {
   const top = Math.min(...frames.map((f) => f.y));
   const right = Math.max(...frames.map((f) => f.x + f.width));
   const bottom = Math.max(...frames.map((f) => f.y + f.height));
-  const padding = Math.max(right - left, bottom - top) * 0.12 + 24;
+  const padding = compact
+    ? 16
+    : Math.max(right - left, bottom - top) * 0.12 + 24;
+  const lineWidth = compact ? 6 : Math.max(2, padding / 20);
   const byId = new Map(frames.map((f) => [f.node.id, f]));
   return (
     <svg
       aria-hidden="true"
-      className="dash-diagram h-full w-full p-4"
+      className={compact ? "h-full w-full" : "dash-diagram h-full w-full p-4"}
       viewBox={`${left - padding} ${top - padding} ${right - left + padding * 2} ${bottom - top + padding * 2}`}
       preserveAspectRatio="xMidYMid meet"
     >
@@ -54,7 +68,7 @@ function Diagram({ workspaceId }: { workspaceId: string }) {
             height={height}
             rx={Math.min(width, height) * 0.08}
             className="dashboard-preview-group"
-            strokeWidth={Math.max(2, padding / 20)}
+            strokeWidth={lineWidth}
           />
         ))}
       {data.edges.slice(0, 400).map((edge) => {
@@ -69,7 +83,7 @@ function Diagram({ workspaceId }: { workspaceId: string }) {
             x2={target.x + target.width / 2}
             y2={target.y + target.height / 2}
             className="dashboard-preview-link"
-            strokeWidth={Math.max(2, padding / 20)}
+            strokeWidth={lineWidth}
             strokeDasharray={edge.style?.strokeDasharray}
           />
         );
@@ -78,7 +92,7 @@ function Diagram({ workspaceId }: { workspaceId: string }) {
         .filter(({ node }) => !CONTAINER_TYPES.has(node.type || ""))
         .map(({ node, x, y, width, height }) => {
           const { shape, layer } = nodePresentation(node.type || "");
-          const strokeWidth = Math.max(2, padding / 20);
+          const strokeWidth = lineWidth;
           return (
             <g key={node.id}>
               <rect

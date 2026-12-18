@@ -1,3 +1,21 @@
+import {
+  FoldCanvas,
+  FoldDialog,
+  FoldFrames,
+} from "@/features/canvas/folds/FoldControls";
+import { foldScene, memberChanges } from "@/features/canvas/folds/folds";
+import { useFoldEditor } from "@/features/canvas/folds/use-fold-editor";
+import { CanvasDocumentContext } from "@/features/canvas/editing/CanvasDocument";
+import { Layers } from "lucide-react";
+import { Presentation } from "@/features/workspace/presentation/Presentation";
+import { localizeChanges } from "@/features/canvas/editing/local-selection";
+import { ConnectedStepDialog } from "@/features/workspace/components/ConnectedStepDialog";
+import { connectStep } from "@/features/workspace/utils/connected-step";
+import {
+  arrangeSelection,
+  selectionActions,
+  type SelectionAction,
+} from "@/features/canvas/editing/arrange-selection";
 import { matchWorkspaceShortcut } from "@/features/canvas/shortcuts/shortcuts";
 import { expandNodeSubtreeIds } from "@/features/canvas/nodes/containment";
 import { useTheme } from "@/components/ThemeProvider";
@@ -9,7 +27,6 @@ import {
   ConnectionMode,
   Controls,
   MiniMap,
-  ReactFlow,
   ReactFlowProvider,
   SelectionMode,
   applyEdgeChanges,
@@ -43,7 +60,7 @@ import {
   useWorkspace,
   useWorkspaceRole,
 } from "@/features/projects/api/use-workspaces";
-import { formatUserErrorMessage } from "@/lib/error-utils";
+import { ApiError, formatUserErrorMessage } from "@/lib/error-utils";
 import { boardLod } from "@/lib/sketch/lod";
 import {
   handleSketchinessStorage,
@@ -52,12 +69,10 @@ import {
 import {
   ArrowsRightLeftIcon as AlignHorizontalJustifyCenter,
   ArrowsUpDownIcon as AlignVerticalJustifyCenter,
-  MinusIcon as Circle,
   DocumentDuplicateIcon as Copy,
   PencilSquareIcon as Edit2,
   Squares2X2Icon as Grid,
   TrashIcon as Trash2,
-  HashtagIcon as Type,
 } from "@heroicons/react/24/outline";
 import {
   canDelete as canDeleteWorkspace,
@@ -89,27 +104,21 @@ import {
   unregisterEnterNodeHandler,
 } from "@/features/workspace/utils/canvas-events";
 import {
+  orderNodesByHierarchy,
   calculateContainment,
   calculateGlobalPosition,
 } from "@/features/canvas/nodes/containment";
 import {
-  DIAGRAM_CONTEXTS,
-  STARTER_RECOMMENDATIONS,
   canApplyDiagramStarter,
   createDiagramStarter,
-  type DiagramContext,
   type DiagramStarter,
 } from "@/features/workspace/utils/diagram-starters";
 import {
-  getNodeDimensions,
   normalizeNodeDimensions,
-  withNodeDimensions,
+  initialNodeDimensions,
 } from "@/features/canvas/nodes/node-geometry";
-import {
-  nodeTypes,
-  nodeTypesList,
-  searchNodeCatalog,
-} from "@/features/canvas/nodes/node-types";
+import { ComponentCatalog } from "@/features/workspace/components/ComponentCatalog";
+import { catalogPosition } from "@/features/canvas/nodes/catalog-position";
 import { generateTemplate } from "@/features/workspace/utils/templates";
 import { useCanvasEdgeEdits } from "@/features/canvas/editing/use-canvas-edge-edits";
 import { useCanvasExport } from "@/features/canvas/editing/use-canvas-export";
@@ -171,12 +180,11 @@ function WorkspaceView() {
   const {
     screenToFlowPosition,
     fitView,
+    fitBounds,
     zoomIn,
     zoomOut,
     getViewport,
     setViewport,
-    getNodes,
-    getEdges,
   } = useReactFlow();
   const {
     handleDuplicate,
@@ -186,6 +194,8 @@ function WorkspaceView() {
     updateWorkspace,
   } = useWorkspaceActions({ workspaceId, title: workspace?.title });
 
+  const [presenting, setPresenting] = useState(false);
+  useEffect(() => setPresenting(false), [workspaceId]);
   const [nodes, setNodes] = useState<Node[]>([]);
   const accessibleNodeCache = useRef(new WeakMap<Node, Node>());
   const accessibleNodes = useMemo(
@@ -206,6 +216,33 @@ function WorkspaceView() {
     [nodes],
   );
   const [edges, setEdges] = useState<Edge[]>([]);
+  const [localFolds, setLocalFolds] = useState(new Map<string, boolean>());
+  const scene = useMemo(
+    () => foldScene(accessibleNodes, edges, localFolds),
+    [accessibleNodes, edges, localFolds],
+  );
+  const documentRef = useRef({ nodes, edges });
+  documentRef.current = { nodes, edges };
+  const documentGraph = useMemo(
+    () => ({
+      nodes,
+      edges,
+      setNodes,
+      setEdges,
+      getNodes: () => documentRef.current.nodes,
+      getEdges: () => documentRef.current.edges,
+    }),
+    [nodes, edges],
+  );
+  function previewFold(id: string, closed: boolean | undefined) {
+    setLocalFolds((previous) => {
+      if (closed === undefined && !previous.has(id)) return previous;
+      const next = new Map(previous);
+      if (closed === undefined) next.delete(id);
+      else next.set(id, closed);
+      return next;
+    });
+  }
   const {
     starterKey,
     starterPreference,
@@ -291,16 +328,44 @@ function WorkspaceView() {
   const {
     data: roleData,
     isError: roleError,
+    error: accessError,
     refetch: refetchRole,
   } = useWorkspaceRole(workspaceId);
-  const userRole = roleData?.role || "none";
+  const userRole = roleError ? "none" : (roleData?.role ?? "none");
   const canEdit = canEditWorkspace(userRole);
+  const docked = isSidebarOpen && canEdit && !isChatCollapsed;
+  useEffect(() => {
+    if (!docked) return;
+    // React Flow measures its new flex viewport after layout.
+    let timer: ReturnType<typeof setTimeout>;
+    const refit = () => {
+      clearTimeout(timer);
+      timer = setTimeout(
+        () =>
+          void fitView({
+            padding: 0.18,
+            minZoom: 0.05,
+            maxZoom: 1.2,
+            duration: 220,
+          }),
+        100,
+      );
+    };
+    refit();
+    window.addEventListener("resize", refit);
+    return () => {
+      window.removeEventListener("resize", refit);
+      clearTimeout(timer);
+    };
+  }, [docked, isChatExpanded, fitView]);
   const canDelete = canDeleteWorkspace(userRole);
 
   const rfInstance = useReactFlow();
 
   // ── Real-time collaboration (cursors & presence) ──
   const {
+    canUndo,
+    canRedo,
     clearHistoryForRemoteChange,
     resetHistory,
     takeSnapshot: pushHistorySnapshot,
@@ -359,11 +424,13 @@ function WorkspaceView() {
   const handleRemoteNodesChange = useCallback(
     (changes: NodeChange[]) => {
       if (draftConflictRef.current) return;
-      if (changes.some((change) => change.type !== "select"))
-        clearHistoryForRemoteChange();
+      if (changes.every((change) => change.type === "select")) return;
+      clearHistoryForRemoteChange();
       isRemoteUpdate.current = true;
       setNodes((nds) =>
-        normalizeNodeDimensions(applyNodeChanges(changes, nds)),
+        normalizeNodeDimensions(
+          applyNodeChanges(localizeChanges(changes, nds), nds),
+        ),
       );
       requestAnimationFrame(() => {
         isRemoteUpdate.current = false;
@@ -375,10 +442,10 @@ function WorkspaceView() {
   const handleRemoteEdgesChange = useCallback(
     (changes: EdgeChange[]) => {
       if (draftConflictRef.current) return;
-      if (changes.some((change) => change.type !== "select"))
-        clearHistoryForRemoteChange();
+      if (changes.every((change) => change.type === "select")) return;
+      clearHistoryForRemoteChange();
       isRemoteUpdate.current = true;
-      setEdges((eds) => applyEdgeChanges(changes, eds));
+      setEdges((eds) => applyEdgeChanges(localizeChanges(changes, eds), eds));
       requestAnimationFrame(() => {
         isRemoteUpdate.current = false;
       });
@@ -421,13 +488,21 @@ function WorkspaceView() {
   );
   const sendNodesChange = useCallback(
     (changes: NodeChange[]) => {
-      if (!draftConflictRef.current) sendLiveNodesChange(changes);
+      const edits = changes.filter(
+        (c) =>
+          c.type !== "select" &&
+          (c.type !== "dimensions" ||
+            c.resizing !== undefined ||
+            c.setAttributes),
+      );
+      if (edits.length && !draftConflictRef.current) sendLiveNodesChange(edits);
     },
     [sendLiveNodesChange],
   );
   const sendEdgesChange = useCallback(
     (changes: EdgeChange[]) => {
-      if (!draftConflictRef.current) sendLiveEdgesChange(changes);
+      const edits = changes.filter((c) => c.type !== "select");
+      if (edits.length && !draftConflictRef.current) sendLiveEdgesChange(edits);
     },
     [sendLiveEdgesChange],
   );
@@ -436,16 +511,26 @@ function WorkspaceView() {
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
 
   const onNodesChange = useCallback(
-    (changes: NodeChange[]) => {
-      setNodes((nds) =>
-        normalizeNodeDimensions(applyNodeChanges(changes, nds)),
-      );
+    (input: NodeChange[]) => {
+      const changes = memberChanges(input, scene);
+      if (!changes.length) return;
+      setNodes((nds) => {
+        const next = applyNodeChanges(changes, nds);
+        return changes.some(
+          (c) =>
+            c.type === "replace" ||
+            c.type === "add" ||
+            (c.type === "dimensions" && c.setAttributes),
+        )
+          ? normalizeNodeDimensions(next)
+          : next;
+      });
       // Prevent broadcasting updates caused by remote changes
       if (!isRemoteUpdate.current) {
         sendNodesChange(changes);
       }
     },
-    [setNodes, sendNodesChange],
+    [setNodes, sendNodesChange, scene],
   );
 
   const onEdgesChange = useCallback(
@@ -595,7 +680,7 @@ function WorkspaceView() {
       lastLoadedId.current !== workspaceId
     )
       return;
-    const current = { nodes: getNodes(), edges: getEdges() };
+    const current = documentRef.current;
     const node = current.nodes.find((item) => item.id === id);
     if (!node || (node.data.layoutPinned === true) === pinned) return;
     const nextNodes = current.nodes.map((item) =>
@@ -616,6 +701,8 @@ function WorkspaceView() {
       return;
     const prevState = undoFrom({ nodes, edges });
     if (prevState) {
+      setSelectedNodeId(null);
+      setSelectedEdgeId(null);
       setNodes(prevState.nodes);
       setEdges(prevState.edges);
       broadcastSnapshotChange({ nodes, edges }, prevState);
@@ -636,6 +723,8 @@ function WorkspaceView() {
       return;
     const nextState = redoFrom({ nodes, edges });
     if (nextState) {
+      setSelectedNodeId(null);
+      setSelectedEdgeId(null);
       setNodes(nextState.nodes);
       setEdges(nextState.edges);
       broadcastSnapshotChange({ nodes, edges }, nextState);
@@ -657,8 +746,71 @@ function WorkspaceView() {
     left: number;
     type: "node" | "pane";
   } | null>(null);
-  const [catalogSearch, setCatalogSearch] = useState("");
-  const [catalogBrowse, setCatalogBrowse] = useState(false);
+  const [extendId, setExtendId] = useState<string | null>(null);
+  const editable =
+    canEdit &&
+    !draftConflict &&
+    canvasTransition === "idle" &&
+    starterReadyWorkspaceId === workspaceId;
+  const source = nodes.find((n) => n.id === extendId);
+  const picked = nodes.filter((n) => n.selected && !scene.hiddenBy.has(n.id));
+  const folds = useFoldEditor({
+    nodes,
+    scene,
+    editable,
+    preview: previewFold,
+    reveal: ({ bounds }) => {
+      const canvas = canvasWrapperRef.current;
+      if (!canvas) return;
+      const { x, y, zoom } = getViewport();
+      const frame = {
+        x: bounds.x - 22,
+        y: bounds.y - 58,
+        width: bounds.width + 44,
+        height: bounds.height + 80,
+      };
+      if (
+        x + frame.x * zoom < 0 ||
+        y + frame.y * zoom < 56 ||
+        x + (frame.x + frame.width) * zoom > canvas.clientWidth ||
+        y + (frame.y + frame.height) * zoom > canvas.clientHeight - 65
+      ) {
+        void fitBounds(frame, {
+          padding: 0.24,
+          duration: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? 0
+            : 300,
+        });
+      }
+    },
+    commit: (nextNodes) => {
+      if (!editable || draftConflictRef.current) return;
+      const next = {
+        nodes: nextNodes,
+        edges: edges.map((e) => (e.selected ? { ...e, selected: false } : e)),
+      };
+      takeSnapshot({ nodes, edges });
+      setNodes(next.nodes);
+      setEdges(next.edges);
+      setSelectedNodeId(null);
+      setSelectedEdgeId(null);
+      setMenu(null);
+      broadcastSnapshotChange({ nodes, edges }, next);
+    },
+  });
+  useEffect(() => {
+    setLocalFolds(new Map());
+  }, [workspaceId, canvasStack.length, userRole]);
+
+  const arrangePicked = (selection: Node[], action: SelectionAction) => {
+    if (!editable || draftConflictRef.current) return;
+    const next = arrangeSelection(nodes, selection, action, gridSize);
+    if (next === nodes) return;
+    takeSnapshot();
+    setNodes(next);
+    broadcastSnapshotChange({ nodes, edges }, { nodes: next, edges });
+  };
   const menuRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -669,11 +821,10 @@ function WorkspaceView() {
     updateNodeData,
     updateNodeType,
     updateNodeStyle,
-    duplicateNode,
     duplicateSelection,
   } = useCanvasNodeEdits({
     graph: { nodes, edges, setNodes, setEdges },
-    guards: { canEdit, draftConflictRef },
+    guards: { canEdit: editable, draftConflictRef },
     selection: {
       selectedNodeId,
       setSelectedNodeId,
@@ -683,6 +834,146 @@ function WorkspaceView() {
     broadcastSnapshotChange,
   });
 
+  const liveCanvas = useRef({
+    nodes,
+    edges,
+    canvasStack,
+    canvasTransition,
+    canvasSaveState,
+  });
+  liveCanvas.current = {
+    nodes,
+    edges,
+    canvasStack,
+    canvasTransition,
+    canvasSaveState,
+  };
+  useEffect(() => {
+    let active = true;
+    const receive = async (event: Event) => {
+      const msg = (
+        event as CustomEvent<{
+          workspaceId: string;
+          review?: string;
+          revision: number;
+          assistant: string;
+        }>
+      ).detail;
+      if (msg.workspaceId !== workspaceId) return;
+      if (msg.review) {
+        toast({
+          title: msg.assistant + " proposed a change",
+          description:
+            "Review in Settings → MCP / Connectors before anything is removed.",
+        });
+        return;
+      }
+      if (!(msg.revision > canvasSaveState.canvasRevisionRef.current)) return;
+      const generation = canvasSaveState.saveGenerationRef.current;
+      const result = await refetchCanvas();
+      if (!active) return;
+      const current = liveCanvas.current,
+        state = current.canvasSaveState;
+      const saved = result.data;
+      if (
+        result.isError ||
+        !saved ||
+        saved.revision < msg.revision ||
+        generation !== state.saveGenerationRef.current ||
+        state.saveStatus !== "saved" ||
+        state.pendingSinceRef.current !== null ||
+        current.canvasStack.length ||
+        current.canvasTransition !== "idle"
+      ) {
+        state.markConnectionGap(
+          current.canvasStack,
+          current,
+          current.canvasTransition,
+        );
+        toast({
+          title: "Review your local draft",
+          description:
+            "An assistant changed this project. Export any local changes before reloading.",
+        });
+        return;
+      }
+      if (
+        state.draftConflictRef.current ||
+        saved.revision <= state.canvasRevisionRef.current
+      )
+        return;
+      clearHistoryForRemoteChange();
+      const previous = new Map(current.nodes.map((n) => [n.id, n]));
+      const changed = new Set(
+        saved.nodes
+          .filter((n) => {
+            const old = previous.get(n.id);
+            return (
+              !old ||
+              n.position.x !== old.position.x ||
+              n.position.y !== old.position.y ||
+              n.type !== old.type ||
+              n.data.label !== old.data.label ||
+              n.data.accentColor !== old.data.accentColor
+            );
+          })
+          .map((n) => n.id),
+      );
+      state.canvasRevisionRef.current = saved.revision;
+      state.lastSyncedCanvasRef.current = saved;
+      const selection = new Set(
+        [...current.nodes, ...current.edges]
+          .filter((i) => i.selected)
+          .map((i) => i.id),
+      );
+      isRemoteUpdate.current = true;
+      setNodes(
+        orderNodesByHierarchy(normalizeNodeDimensions(saved.nodes)).map(
+          (n) => ({ ...n, selected: selection.has(n.id) }),
+        ),
+      );
+      setEdges(
+        saved.edges.map((e) => ({ ...e, selected: selection.has(e.id) })),
+      );
+      setTimeout(() => {
+        isRemoteUpdate.current = false;
+      }, 50);
+      requestAnimationFrame(() => {
+        if (
+          !active ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        )
+          return;
+        document
+          .querySelectorAll<HTMLElement>(".react-flow__node[data-id]")
+          .forEach((element) => {
+            if (changed.has(element.dataset.id ?? ""))
+              element.animate(
+                [
+                  { filter: "drop-shadow(0 0 10px #6694eb)" },
+                  { filter: "none" },
+                ],
+                { duration: 1600, easing: "ease-out" },
+              );
+          });
+      });
+      toast({
+        title: "Updated by " + msg.assistant,
+        description:
+          "Revision " +
+          saved.revision +
+          " saved. Restore a previous version in Connectors.",
+      });
+    };
+    const listener = (event: Event) => {
+      void receive(event);
+    };
+    window.addEventListener("meshwork:revision", listener);
+    return () => {
+      active = false;
+      window.removeEventListener("meshwork:revision", listener);
+    };
+  }, [workspaceId, refetchCanvas, toast, clearHistoryForRemoteChange]);
   const { saveNow: handleSave } = useCanvasPersistence({
     state: canvasSaveState,
     server: { data: canvasData, syncAsync },
@@ -703,18 +994,29 @@ function WorkspaceView() {
   });
 
   useEffect(() => {
-    const handleClickOutside = () => {
-      setMenu(null);
+    const handleClickOutside = (event: PointerEvent) => {
+      if (
+        event.target instanceof window.Node &&
+        menuRef.current?.contains(event.target)
+      )
+        return;
+      setMenu((current) => (current?.type === "node" ? null : current));
     };
-    document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
+    return () =>
+      document.removeEventListener("pointerdown", handleClickOutside);
   }, []);
 
   const { updateEdgeData, deleteEdge, updateSelectedConnections, onConnect } =
     useCanvasEdgeEdits({
       graph: { nodes, edges, setEdges },
-      guards: { canEdit, draftConflictRef },
-      selection: { selectedEdgeId, setSelectedEdgeId },
+      guards: { canEdit: editable, draftConflictRef },
+      selection: {
+        selectedEdgeId: edges.some((e) => e.id === selectedEdgeId && e.selected)
+          ? selectedEdgeId
+          : null,
+        setSelectedEdgeId,
+      },
       connection: {
         preset: connectionPreset,
         edgeType,
@@ -771,24 +1073,9 @@ function WorkspaceView() {
     [setMenu],
   );
 
-  const onEdgeContextMenu = useCallback(
-    (event: React.MouseEvent, edge: Edge) => {
-      event.preventDefault();
-      setMenu({
-        id: edge.id,
-        top: event.clientY,
-        left: event.clientX,
-        type: "pane", // reuse pane menu style or handle separately
-      });
-    },
-    [setMenu],
-  );
-
   const onPaneContextMenu = useCallback(
     (event: MouseEvent | React.MouseEvent) => {
       event.preventDefault();
-      setCatalogSearch("");
-      setCatalogBrowse(false);
       setMenu({
         id: "pane",
         top: event.clientY,
@@ -831,7 +1118,7 @@ function WorkspaceView() {
   };
 
   const applyDiagramStarter = (kind: DiagramStarter) => {
-    const current = { nodes: getNodes(), edges: getEdges() };
+    const current = documentRef.current;
     if (
       !canApplyDiagramStarter(current, {
         canEdit,
@@ -853,7 +1140,7 @@ function WorkspaceView() {
       x: window.innerWidth / 2,
       y: window.innerHeight / 2,
     });
-    const count = kind === "architecture" ? 3 : kind === "workflow" ? 5 : 4;
+    const count = kind === "architecture" ? 3 : kind === "orders" ? 5 : 4;
     const graph = createDiagramStarter(
       kind,
       { x: center.x - ((count - 1) * 250 + 168) / 2, y: center.y - 45 },
@@ -864,8 +1151,11 @@ function WorkspaceView() {
     setNodes(graph.nodes);
     setEdges(graph.edges);
     broadcastSnapshotChange(current, graph);
-    saveStarterPreference(true, kind);
-    setTimeout(() => fitView({ duration: 300, padding: 0.25 }), 50);
+    saveStarterPreference(true, kind === "orders" ? "architecture" : kind);
+    setTimeout(
+      () => fitView({ duration: 300, padding: 0.25, maxZoom: 1.25 }),
+      50,
+    );
   };
 
   const onDelete = (id: string) => {
@@ -885,10 +1175,13 @@ function WorkspaceView() {
         y: event.clientY,
       });
 
-      const snappedPosition = {
-        x: Math.round(position.x / 12) * 12,
-        y: Math.round(position.y / 12) * 12,
-      };
+      if (!editable) return;
+      const snappedPosition = snapToGrid
+        ? {
+            x: Math.round(position.x / gridSize) * gridSize,
+            y: Math.round(position.y / gridSize) * gridSize,
+          }
+        : position;
 
       if (data.type.startsWith("template:")) {
         applyTemplate(data.type, snappedPosition);
@@ -896,21 +1189,51 @@ function WorkspaceView() {
         addNode(data.type, data.label, snappedPosition);
       }
     },
-    [screenToFlowPosition, addNode, takeSnapshot, setNodes, setEdges],
+    [
+      editable,
+      snapToGrid,
+      gridSize,
+      screenToFlowPosition,
+      addNode,
+      takeSnapshot,
+      setNodes,
+      setEdges,
+    ],
   );
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (presenting || folds.prompt) return;
       const command = matchWorkspaceShortcut(event);
       if (!command) return;
+      if (command === "help") {
+        event.preventDefault();
+        setMenu(null);
+        window.dispatchEvent(new Event("meshwork:show-shortcuts"));
+        return;
+      }
       if (command === "search") {
         event.preventDefault();
         setSearchOpen((value) => !value);
         return;
       }
       if (command === "escape") {
+        if (menu) {
+          setMenu(null);
+          return;
+        }
+        if (drawingMode !== "select") {
+          setDrawingMode("select");
+          return;
+        }
         if (canvasStack.length) exitToLevel(canvasStack.length - 1);
         else {
+          setNodes((old) =>
+            old.map((n) => (n.selected ? { ...n, selected: false } : n)),
+          );
+          setEdges((old) =>
+            old.map((e) => (e.selected ? { ...e, selected: false } : e)),
+          );
           setSelectedNodeId(null);
           setSelectedEdgeId(null);
         }
@@ -931,8 +1254,41 @@ function WorkspaceView() {
         void zoomOut();
         return;
       }
-      if (!canEdit || draftConflictRef.current || canvasTransition !== "idle")
+      if (command === "select" || command === "pan") {
+        event.preventDefault();
+        setDrawingMode(command);
         return;
+      }
+      if (!editable || draftConflictRef.current) return;
+      if (command === "fold") {
+        event.preventDefault();
+        if (folds.create) folds.create();
+        else
+          toast({
+            title: "Select two or more ungrouped components on this canvas.",
+          });
+        return;
+      }
+      if (command === "selectAll") {
+        event.preventDefault();
+        setSelectedNodeId(null);
+        setSelectedEdgeId(null);
+        setNodes((items) =>
+          items.map((n) => ({
+            ...n,
+            selected: n.selectable !== false && !scene.hiddenBy.has(n.id),
+          })),
+        );
+        setEdges((items) =>
+          items.map((e) => (e.selected ? { ...e, selected: false } : e)),
+        );
+        return;
+      }
+      if (command === "annotation" || command === "infrastructure") {
+        event.preventDefault();
+        setDrawingMode(command);
+        return;
+      }
       if (command === "undo") {
         event.preventDefault();
         undo();
@@ -948,15 +1304,15 @@ function WorkspaceView() {
         handleSave();
         return;
       }
-      if (command === "duplicate" && selectedNodeId) {
+      if (command === "duplicate" && picked.length) {
         event.preventDefault();
-        duplicateNode(selectedNodeId);
+        duplicateSelection(picked.map((n) => n.id));
         return;
       }
       if (command === "delete") {
-        const current = { nodes: getNodes(), edges: getEdges() };
+        const current = { nodes, edges };
         const ids = current.nodes
-          .filter((node) => node.selected || node.id === selectedNodeId)
+          .filter((node) => node.selected && !scene.hiddenBy.has(node.id))
           .map((node) => node.id);
         const removed = expandNodeSubtreeIds(current.nodes, ids);
         const next = {
@@ -964,7 +1320,6 @@ function WorkspaceView() {
           edges: current.edges.filter(
             (edge) =>
               !edge.selected &&
-              edge.id !== selectedEdgeId &&
               !removed.has(edge.source) &&
               !removed.has(edge.target),
           ),
@@ -987,6 +1342,15 @@ function WorkspaceView() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   });
 
+  function revealNode(id: string) {
+    const stack = scene.hiddenBy.get(id);
+    if (!stack) {
+      focusNode(id);
+      return;
+    }
+    previewFold(stack.id, false);
+    requestAnimationFrame(() => focusNode(id));
+  }
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
     setSelectedNodeId(node.id);
     setSelectedEdgeId(null);
@@ -1043,6 +1407,7 @@ function WorkspaceView() {
 
   const onNodeDrag = useCallback(
     (_: React.MouseEvent, node: Node) => {
+      if (node.type === "foldStack") return;
       const now = Date.now();
       if (now - lastNodeMoveSent.current < 50) return; // Throttle to ~20fps
       lastNodeMoveSent.current = now;
@@ -1053,6 +1418,7 @@ function WorkspaceView() {
 
   const onNodeDragStop = useCallback(
     (_: React.MouseEvent, node: Node) => {
+      if (node.type === "foldStack" || scene.membership.has(node.id)) return;
       const { parentId, localPosition } = calculateContainment(node, nodes);
 
       if (parentId && localPosition) {
@@ -1100,29 +1466,42 @@ function WorkspaceView() {
         }
       }
     },
-    [nodes, setNodes, sendNodeMove],
+    [nodes, setNodes, sendNodeMove, scene],
   );
 
   const displayedEdges = useMemo(
     () =>
-      edges.map((edge) => ({
+      scene.edges.map((edge) => ({
         ...edge,
         type: edge.type || "sketch",
         animated: false,
       })),
-    [edges],
+    [scene.edges],
   );
-  const selectedNode = nodes.find((n) => n.id === selectedNodeId) || null;
-  const selectedEdge = edges.find((e) => e.id === selectedEdgeId) || null;
-  const suggestedNodes = STARTER_RECOMMENDATIONS[activeDiagramContext].flatMap(
-    (type) => {
-      const entry = nodeTypesList.find((node) => node.type === type);
-      return entry ? [entry] : [];
-    },
-  );
-
+  const selectedNode =
+    picked.length === 1
+      ? (nodes.find((n) => n.id === selectedNodeId && n.selected) ?? null)
+      : null;
+  const selectedEdge = !picked.length
+    ? (edges.find((e) => e.id === selectedEdgeId && e.selected) ?? null)
+    : null;
   if (isLoading) {
     return <DefaultLoading />;
+  }
+
+  if (
+    accessError instanceof ApiError &&
+    (accessError.status === 403 || accessError.status === 404)
+  ) {
+    return (
+      <div className="ws-error-screen min-h-screen flex items-center">
+        <ErrorState
+          title="Project unavailable"
+          description="Check Home for an invitation or ask the project owner for access."
+          home
+        />
+      </div>
+    );
   }
 
   if (isError || (!isLoading && !workspace)) {
@@ -1155,13 +1534,39 @@ function WorkspaceView() {
   }
 
   return (
-    <div className="workspace-editor-shell h-screen w-screen overflow-hidden font-sans text-sm selection:bg-white/10 bg-[#09090b] ws-ink flex flex-col relative">
+    <div className="workspace-editor-shell isolate h-screen w-screen overflow-hidden font-sans text-sm selection:bg-white/10 bg-[#09090b] ws-ink flex flex-col relative">
       <Helmet>
         <title>{workspace?.title || "Project"}</title>
       </Helmet>
 
+      {folds.prompt && (
+        <FoldDialog
+          prompt={folds.prompt}
+          close={folds.close}
+          confirm={folds.confirm}
+        />
+      )}
       {/* Top Navigation Header & Project Menu (Image 3) */}
+      {presenting && userRole !== "none" && (
+        <Presentation
+          localFolds={localFolds}
+          nodes={accessibleNodes}
+          edges={edges}
+          theme={workspaceTheme}
+          title={canvasStack.at(-1)?.label ?? workspace?.title ?? "Diagram"}
+          onClose={() => setPresenting(false)}
+        />
+      )}
       <WorkspaceHeader
+        onPresent={() => {
+          setMenu(null);
+          setPresenting(true);
+        }}
+        presentDisabled={
+          userRole === "none" ||
+          canvasTransition !== "idle" ||
+          !accessibleNodes.some((n) => !n.hidden)
+        }
         theme={workspaceTheme}
         onToggleTheme={toggleTheme}
         onOpenSearch={() => setSearchOpen(true)}
@@ -1179,6 +1584,8 @@ function WorkspaceView() {
         canEdit={canEdit}
         canDelete={canDelete}
         saveStatus={saveStatus}
+        canUndo={canUndo && !draftConflict && canvasTransition === "idle"}
+        canRedo={canRedo && !draftConflict && canvasTransition === "idle"}
         undo={undo}
         redo={redo}
         isSidebarOpen={isSidebarOpen}
@@ -1210,19 +1617,10 @@ function WorkspaceView() {
       {/* Main workspace */}
       <div className="workspace-editor-body relative flex-1 min-h-0 overflow-hidden flex bg-[#111114]">
         {/* Canvas & Properties Section */}
-        <div className="workspace-editor-body flex-1 min-h-0 flex overflow-hidden relative bg-[#111114]">
-          {/* Canvas viewport */}
-          <motion.main
-            ref={canvasWrapperRef}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="workspace-canvas board flex-1 h-full relative overflow-hidden"
-            data-cursor={drawingMode}
-            data-lod={boardDetail}
-            style={{ cursor: drawingMode === "pan" ? "grab" : undefined }}
-          >
+        <div className="workspace-editor-body workspace-with-dock flex-1 min-h-0 flex overflow-hidden relative bg-[#111114]">
+          <CanvasDocumentContext.Provider value={documentGraph}>
             <WorkspaceChatOverlay
+              key={workspaceId}
               visible={isSidebarOpen && canEdit}
               collapsed={isChatCollapsed}
               expanded={isChatExpanded}
@@ -1232,7 +1630,7 @@ function WorkspaceView() {
               onExpand={() => setIsChatCollapsed(false)}
               onToggleWidth={() => setIsChatExpanded((expanded) => !expanded)}
               workspaceId={workspaceId}
-              planDisabled={!canEdit || draftConflict}
+              planDisabled={!editable}
               onBeforePlanApply={takeSnapshot}
               onPlanApplied={(result, oldNodes, oldEdges) =>
                 broadcastSnapshotChange(
@@ -1241,6 +1639,18 @@ function WorkspaceView() {
                 )
               }
             />
+          </CanvasDocumentContext.Provider>
+          {/* Canvas viewport */}
+          <motion.main
+            ref={canvasWrapperRef}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            className="workspace-canvas board min-w-0 min-h-0 flex-1 h-full relative overflow-hidden"
+            data-cursor={drawingMode}
+            data-lod={boardDetail}
+            style={{ cursor: drawingMode === "pan" ? "grab" : undefined }}
+          >
             {roleError && (
               <div
                 role="alert"
@@ -1313,27 +1723,25 @@ function WorkspaceView() {
               key={`${workspaceId}:${canvasStack.map((level) => level.nodeId).join(":")}`}
               workspaceTitle={workspace?.title || "Untitled project"}
               path={canvasStack}
-              chatOpen={isSidebarOpen && canEdit && !isChatCollapsed}
-              chatOffset={
-                isSidebarOpen && canEdit
-                  ? isChatCollapsed
-                    ? 170
-                    : isChatExpanded
-                      ? 730
-                      : 405
-                  : 0
-              }
+              chatOffset={isSidebarOpen && canEdit && isChatCollapsed ? 170 : 0}
               nodes={nodes}
-              selectedCount={
-                nodes.filter(
-                  (node) => node.selected || node.id === selectedNodeId,
-                ).length
+              selectedCount={picked.length}
+              onFold={folds.create}
+              onDuplicate={
+                editable && picked.length > 1
+                  ? () => duplicateSelection(picked.map((n) => n.id))
+                  : undefined
+              }
+              onArrange={
+                editable && picked.length > 1
+                  ? () => setIsLayoutOpen(true)
+                  : undefined
               }
               disabled={canvasTransition !== "idle"}
               onExit={exitToLevel}
               onFitSelection={() => {
                 const selected = nodes
-                  .filter((node) => node.selected || node.id === selectedNodeId)
+                  .filter((node) => node.selected)
                   .map((node) => ({ id: node.id }));
                 if (selected.length)
                   void fitView({
@@ -1342,23 +1750,51 @@ function WorkspaceView() {
                     padding: 0.3,
                   });
               }}
-              onFocusNode={focusNode}
+              onFocusNode={revealNode}
             />
-            <ReactFlow
-              nodes={accessibleNodes}
+            <FoldCanvas
+              toggle={folds.toggle}
+              nodes={scene.nodes}
               edges={displayedEdges}
               onNodesChange={onNodesChange}
               onEdgesChange={onEdgesChange}
-              onConnect={onConnect}
-              onNodeClick={onNodeClick}
-              onNodeDoubleClick={onNodeDoubleClick}
+              onConnect={(link) => {
+                if (
+                  !scene.stacks.has(link.source) &&
+                  !scene.stacks.has(link.target)
+                )
+                  onConnect(link);
+              }}
+              onNodeClick={(event, node) => {
+                if (scene.stacks.has(node.id)) folds.toggle(node.id);
+                else onNodeClick(event, node);
+              }}
+              onNodeDoubleClick={(event, node) => {
+                if (!scene.stacks.has(node.id)) onNodeDoubleClick(event, node);
+              }}
               onEdgeClick={onEdgeClick}
               onNodeDragStart={onNodeDragStart}
               onNodeDrag={onNodeDrag}
               onNodeDragStop={onNodeDragStop}
-              onNodeContextMenu={onNodeContextMenu}
+              onNodeContextMenu={(event, node) => {
+                if (scene.stacks.has(node.id)) event.preventDefault();
+                else onNodeContextMenu(event, node);
+              }}
               onSelectionContextMenu={onSelectionContextMenu}
-              onEdgeContextMenu={onEdgeContextMenu}
+              onEdgeContextMenu={(event, edge) => {
+                event.preventDefault();
+                if (!editable) return;
+                setMenu(null);
+                setNodes((items) =>
+                  items.map((n) =>
+                    n.selected ? { ...n, selected: false } : n,
+                  ),
+                );
+                setEdges((items) =>
+                  items.map((e) => ({ ...e, selected: e.id === edge.id })),
+                );
+                selectEdge(edge);
+              }}
               onPaneContextMenu={onPaneContextMenu}
               onPointerMove={handlePaneMouseMove}
               deleteKeyCode={null}
@@ -1367,7 +1803,7 @@ function WorkspaceView() {
               onPaneClick={onPaneClick}
               onDragOver={onDragOver}
               onDrop={onDrop}
-              nodeTypes={nodeTypes}
+              minZoom={0.05}
               fitView
               edgeTypes={edgeTypes}
               className={
@@ -1391,22 +1827,20 @@ function WorkspaceView() {
               }
               selectionMode={SelectionMode.Partial}
               nodesDraggable={
-                canEdit &&
-                starterReadyWorkspaceId === workspaceId &&
-                (drawingMode === "pan" || drawingMode === "select")
+                editable && (drawingMode === "pan" || drawingMode === "select")
               }
+              nodesConnectable={editable}
               elementsSelectable={canEdit}
               onMove={(_event, viewport) => syncBoardLod(viewport.zoom)}
             >
+              <FoldFrames
+                scene={scene}
+                rename={folds.rename}
+                release={folds.release}
+              />
               <Controls
                 position="bottom-left"
-                className={`paper workspace-flow-controls overflow-hidden !m-6 !rounded-2xl ${isSidebarOpen && canEdit && !isChatCollapsed ? "workspace-controls-chat-open" : ""}`}
-                style={{
-                  left:
-                    isSidebarOpen && canEdit && !isChatCollapsed
-                      ? `min(${isChatExpanded ? 720 : 395}px, calc(100% - 72px))`
-                      : undefined,
-                }}
+                className="paper workspace-flow-controls overflow-hidden !m-6 !rounded-2xl"
               />
               <MiniMap
                 position="bottom-right"
@@ -1419,7 +1853,40 @@ function WorkspaceView() {
               {/* Collaborator cursors */}
               <CollaboratorCursors collaborators={collaborators} />
 
-              {menu && (
+              {editable && menu?.type === "pane" && (
+                <ComponentCatalog
+                  anchor={menu.id === "pane" ? menu : undefined}
+                  context={activeDiagramContext}
+                  onContext={(value) =>
+                    saveStarterPreference(starterPreference.dismissed, value)
+                  }
+                  onClose={() => setMenu(null)}
+                  onStarter={
+                    !isNested && !nodes.length && !edges.length
+                      ? () => {
+                          saveStarterPreference(false, activeDiagramContext);
+                          setMenu(null);
+                        }
+                      : undefined
+                  }
+                  onChoose={(type, label) => {
+                    const point = screenToFlowPosition({
+                      x: menu.left,
+                      y: menu.top,
+                    });
+                    const position = catalogPosition(
+                      point,
+                      initialNodeDimensions(type, label),
+                      scene.nodes,
+                      gridSize,
+                      menu.id === "toolbar",
+                    );
+                    addNode(type, label, position);
+                    setMenu(null);
+                  }}
+                />
+              )}
+              {editable && menu?.type === "node" && (
                 <motion.div
                   ref={menuRef}
                   initial={{ opacity: 0, scale: 0.95 }}
@@ -1443,431 +1910,136 @@ function WorkspaceView() {
                   className="paper sketch-menu fixed z-[100] min-w-[200px] max-h-[min(28rem,75vh)] overflow-y-auto"
                   onClick={() => setMenu(null)}
                 >
-                  {menu.type === "node" ? (
-                    (() => {
-                      const selectedNodes = nodes.filter(
-                        (n) => n.selected || n.id === menu.id,
-                      );
-                      const isMultiSelect = selectedNodes.length > 1;
+                  {(() => {
+                    const selectedNodes =
+                      menu.id === "selection" ||
+                      picked.some((n) => n.id === menu.id)
+                        ? picked
+                        : nodes.filter((n) => n.id === menu.id);
+                    if (!selectedNodes.length) return null;
+                    const itemId = selectedNodes[0].id;
+                    const sameParent = selectedNodes.every(
+                      (n) => n.parentId === selectedNodes[0].parentId,
+                    );
+                    const isMultiSelect = selectedNodes.length > 1;
 
-                      return (
-                        <>
-                          {!isMultiSelect && (
-                            <>
-                              <button
-                                onClick={() => {
-                                  setSelectedNodeId(menu.id);
-                                }}
-                                className="sketch-mi"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                                <span className="flex-1 text-left">
-                                  Edit Properties
-                                </span>
-                                <span className="sketch-mi__hint">
-                                  Dbl-click
-                                </span>
-                              </button>
-                              {canEdit &&
-                                (() => {
-                                  const source = nodes.find(
-                                    (node) => node.id === menu.id,
-                                  );
-                                  if (!source) return null;
-                                  const { width } = getNodeDimensions(source);
-                                  return (
-                                    <button
-                                      type="button"
-                                      className="sketch-mi"
-                                      onClick={() => {
-                                        const label =
-                                          source.type === "workflow-decision"
-                                            ? window.prompt(
-                                                "Outcome label",
-                                                "Yes",
-                                              )
-                                            : "";
-                                        if (label === null) return;
-                                        takeSnapshot({
-                                          nodes: getNodes(),
-                                          edges: getEdges(),
-                                        });
-                                        const created = addNode(
-                                          source.type?.startsWith("workflow-")
-                                            ? "workflow-task"
-                                            : "microservice",
-                                          source.type === "workflow-decision"
-                                            ? "Approved"
-                                            : "New step",
-                                          {
-                                            x:
-                                              source.position.x +
-                                              width +
-                                              gridSize * 3,
-                                            y: source.position.y,
-                                          },
-                                          false,
-                                        );
-                                        if (created) {
-                                          onConnect(
-                                            {
-                                              source: source.id,
-                                              target: created.id,
-                                              sourceHandle: "right",
-                                              targetHandle: "left-target",
-                                            },
-                                            {
-                                              recordHistory: false,
-                                              label: label || undefined,
-                                            },
-                                          );
-                                        }
-                                      }}
-                                    >
-                                      <span className="w-3.5 text-center">
-                                        +
-                                      </span>
-                                      <span className="flex-1 text-left">
-                                        Add connected step
-                                      </span>
-                                    </button>
-                                  );
-                                })()}
-                            </>
-                          )}
-                          <button
-                            onClick={() =>
-                              isMultiSelect
-                                ? duplicateSelection(
-                                    selectedNodes.map((n) => n.id),
-                                  )
-                                : duplicateNode(menu.id)
-                            }
-                            className="sketch-mi"
-                          >
-                            <Copy className="w-3.5 h-3.5" />
-                            <span className="flex-1 text-left">
-                              Duplicate{isMultiSelect ? " All" : ""}
-                            </span>
-                            <span className="sketch-mi__hint">⌘D</span>
-                          </button>
-                          <div className="sketch-msep" />
-                          <button
-                            onClick={() => {
-                              takeSnapshot();
-                              setNodes((nds) =>
-                                nds.map((n) => {
-                                  if (n.selected || n.id === menu.id) {
-                                    const { width, height } =
-                                      getNodeDimensions(n);
-                                    return withNodeDimensions(
-                                      {
-                                        ...n,
-                                        position: {
-                                          x: Math.round(n.position.x / 12) * 12,
-                                          y: Math.round(n.position.y / 12) * 12,
-                                        },
-                                      },
-                                      {
-                                        width: Math.round(width / 24) * 24,
-                                        height: Math.round(height / 24) * 24,
-                                      },
-                                    );
-                                  }
-                                  return n;
-                                }),
-                              );
-                            }}
-                            className="sketch-mi"
-                          >
-                            <Grid className="w-3.5 h-3.5" />
-                            <span className="flex-1 text-left">
-                              Snap to Grid
-                            </span>
-                          </button>
-                          {selectedNodes.length >= 2 && (
-                            <>
-                              <button
-                                onClick={() => {
-                                  if (selectedNodes.length < 2) return;
-                                  takeSnapshot();
-                                  const anchor = selectedNodes[0];
-                                  const { width: anchorW } =
-                                    getNodeDimensions(anchor);
-                                  const targetCenterX =
-                                    anchor.position.x + anchorW / 2;
-                                  setNodes((nds) =>
-                                    nds.map((n) => {
-                                      if (n.selected || n.id === menu.id) {
-                                        const { width: w } =
-                                          getNodeDimensions(n);
-                                        return {
-                                          ...n,
-                                          position: {
-                                            ...n.position,
-                                            x:
-                                              Math.round(
-                                                (targetCenterX - w / 2) / 12,
-                                              ) * 12,
-                                          },
-                                        };
-                                      }
-                                      return n;
-                                    }),
-                                  );
-                                }}
-                                className="sketch-mi"
-                              >
-                                <AlignVerticalJustifyCenter className="w-3.5 h-3.5" />
-                                <span className="flex-1 text-left">
-                                  Align Vertical
-                                </span>
-                              </button>
-                              <button
-                                onClick={() => {
-                                  if (selectedNodes.length < 2) return;
-                                  takeSnapshot();
-                                  const anchor = selectedNodes[0];
-                                  const { height: anchorH } =
-                                    getNodeDimensions(anchor);
-                                  const targetCenterY =
-                                    anchor.position.y + anchorH / 2;
-                                  setNodes((nds) =>
-                                    nds.map((n) => {
-                                      if (n.selected || n.id === menu.id) {
-                                        const { height: h } =
-                                          getNodeDimensions(n);
-                                        return {
-                                          ...n,
-                                          position: {
-                                            ...n.position,
-                                            y:
-                                              Math.round(
-                                                (targetCenterY - h / 2) / 12,
-                                              ) * 12,
-                                          },
-                                        };
-                                      }
-                                      return n;
-                                    }),
-                                  );
-                                }}
-                                className="sketch-mi"
-                              >
-                                <AlignHorizontalJustifyCenter className="w-3.5 h-3.5" />
-                                <span className="flex-1 text-left">
-                                  Align Horizontal
-                                </span>
-                              </button>
-                            </>
-                          )}
-                          <div className="sketch-msep" />
-                          <button
-                            onClick={() => {
-                              const selectedIds = nodes
-                                .filter((n) => n.selected)
-                                .map((n) => n.id);
-                              if (
-                                menu.id !== "selection" &&
-                                !selectedIds.includes(menu.id)
-                              )
-                                selectedIds.push(menu.id);
-                              deleteNodes(selectedIds);
-                            }}
-                            className="sketch-mi sketch-mi--danger"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span className="flex-1 text-left">
-                              Delete
-                              {selectedNodes.length > 1
-                                ? ` (${selectedNodes.length})`
-                                : ""}
-                            </span>
-                            <span className="sketch-mi__hint">⌫</span>
-                          </button>
-                        </>
-                      );
-                    })()
-                  ) : (
-                    /* ── Pane context menu: quick-add favorites ── */
-                    <>
-                      <div className="sketch-mlabel">Quick Add</div>
-                      {canEdit &&
-                        !isNested &&
-                        nodes.length === 0 &&
-                        edges.length === 0 &&
-                        starterReadyWorkspaceId === workspaceId &&
-                        !draftConflict && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              saveStarterPreference(false, activeDiagramContext)
-                            }
-                            className="sketch-mi"
-                          >
-                            Choose a starter
+                    return (
+                      <>
+                        {isMultiSelect && folds.create && (
+                          <button className="sketch-mi" onClick={folds.create}>
+                            <Layers size={15} />
+                            Fold selection
+                            <span className="sketch-mi__hint">Ctrl/⌘ G</span>
                           </button>
                         )}
-                      <div
-                        className="px-1 py-1"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <div className="field">
-                          <input
-                            aria-label="Search node catalog"
-                            autoFocus
-                            value={catalogSearch}
-                            onChange={(event) =>
-                              setCatalogSearch(event.target.value)
-                            }
-                            onKeyDown={(event) => {
-                              if (event.key === "Escape") setMenu(null);
-                              if (event.key === "Enter") {
-                                event.preventDefault();
-                                const match = catalogSearch.trim()
-                                  ? searchNodeCatalog(catalogSearch)[0]
-                                  : suggestedNodes[0];
-                                if (match) {
-                                  const pos = screenToFlowPosition({
-                                    x: menu.left,
-                                    y: menu.top,
-                                  });
-                                  addNode(match.type, match.label, {
-                                    x: Math.round(pos.x / gridSize) * gridSize,
-                                    y: Math.round(pos.y / gridSize) * gridSize,
-                                  });
-                                  setMenu(null);
-                                }
-                              }
-                              event.stopPropagation();
-                            }}
-                            placeholder="Search all nodes"
-                          />
-                        </div>
-                      </div>
-                      <div
-                        className="px-2 pb-1"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <label
-                          htmlFor="node-suggestion-context"
-                          className="sketch-mlabel block"
-                        >
-                          Suggested nodes
-                        </label>
-                        <select
-                          id="node-suggestion-context"
-                          value={activeDiagramContext}
-                          onChange={(event) =>
-                            saveStarterPreference(
-                              starterPreference.dismissed,
-                              event.target.value as DiagramContext,
-                            )
+                        {!isMultiSelect && (
+                          <>
+                            <button
+                              onClick={() => {
+                                setNodes((items) =>
+                                  items.map((n) => ({
+                                    ...n,
+                                    selected: n.id === itemId,
+                                  })),
+                                );
+                                setEdges((items) =>
+                                  items.map((e) =>
+                                    e.selected ? { ...e, selected: false } : e,
+                                  ),
+                                );
+                                setSelectedNodeId(itemId);
+                                setSelectedEdgeId(null);
+                              }}
+                              className="sketch-mi"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                              <span className="flex-1 text-left">
+                                Edit Properties
+                              </span>
+                              <span className="sketch-mi__hint">Dbl-click</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="sketch-mi"
+                              onClick={() => setExtendId(itemId)}
+                            >
+                              <span aria-hidden="true">+</span>Add connected
+                              step
+                            </button>
+                          </>
+                        )}
+                        <button
+                          onClick={() =>
+                            duplicateSelection(selectedNodes.map((n) => n.id))
                           }
-                          onKeyDown={(event) => {
-                            if (event.key === "Escape") setMenu(null);
-                            event.stopPropagation();
-                          }}
-                          className="sketch-select mt-1 w-full"
-                        >
-                          {DIAGRAM_CONTEXTS.map((context) => (
-                            <option key={context.id} value={context.id}>
-                              {context.label}
-                            </option>
-                          ))}
-                        </select>
-                        <p className="px-2 pt-1 pb-1 text-[11px] ws-muted">
-                          Search includes all node types.
-                        </p>
-                      </div>
-                      {!catalogBrowse && !catalogSearch.trim() && (
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setCatalogBrowse(true);
-                          }}
                           className="sketch-mi"
                         >
-                          Browse all nodes
+                          <Copy className="w-3.5 h-3.5" />
+                          <span className="flex-1 text-left">
+                            Duplicate{isMultiSelect ? " All" : ""}
+                          </span>
+                          <span className="sketch-mi__hint">⌘D</span>
                         </button>
-                      )}
-                      {(catalogSearch.trim() || catalogBrowse
-                        ? searchNodeCatalog(catalogSearch)
-                        : suggestedNodes
-                      ).map((node) => (
+                        <div className="sketch-msep" />
+                        {sameParent &&
+                          (
+                            Object.keys(selectionActions) as SelectionAction[]
+                          ).map((action) => {
+                            const min =
+                              action === "snap"
+                                ? 1
+                                : action === "row" || action === "column"
+                                  ? 2
+                                  : 3;
+                            if (selectedNodes.length < min) return null;
+                            const Icon =
+                              action === "snap"
+                                ? Grid
+                                : action === "column" || action === "vertical"
+                                  ? AlignVerticalJustifyCenter
+                                  : AlignHorizontalJustifyCenter;
+                            return (
+                              <button
+                                type="button"
+                                key={action}
+                                className="sketch-mi"
+                                onClick={() =>
+                                  arrangePicked(selectedNodes, action)
+                                }
+                              >
+                                <Icon
+                                  aria-hidden="true"
+                                  className="w-3.5 h-3.5"
+                                />
+                                {selectionActions[action]}
+                              </button>
+                            );
+                          })}
+                        <div className="sketch-msep" />
                         <button
-                          key={node.type}
                           onClick={() => {
-                            const pos = screenToFlowPosition({
-                              x: menu.left,
-                              y: menu.top,
-                            });
-                            addNode(node.type, node.label, {
-                              x: Math.round(pos.x / gridSize) * gridSize,
-                              y: Math.round(pos.y / gridSize) * gridSize,
-                            });
+                            const selectedIds = selectedNodes.map((n) => n.id);
+                            deleteNodes(selectedIds);
                           }}
-                          className="sketch-mi"
+                          className="sketch-mi sketch-mi--danger"
                         >
-                          <node.icon className="w-3.5 h-3.5 ws-muted" />
-                          {node.label}
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span className="flex-1 text-left">
+                            Delete
+                            {selectedNodes.length > 1
+                              ? ` (${selectedNodes.length})`
+                              : ""}
+                          </span>
+                          <span className="sketch-mi__hint">⌫</span>
                         </button>
-                      ))}
-                      {catalogSearch.trim() &&
-                        searchNodeCatalog(catalogSearch).length === 0 && (
-                          <p className="px-3.5 py-2 text-xs ws-muted">
-                            No matching nodes.
-                          </p>
-                        )}
-                      <div className="sketch-msep" />
-                      <button
-                        onClick={() => {
-                          const pos = screenToFlowPosition({
-                            x: menu.left,
-                            y: menu.top,
-                          });
-                          addNode("note", "Note...", {
-                            x: Math.round(pos.x / gridSize) * gridSize,
-                            y: Math.round(pos.y / gridSize) * gridSize,
-                          });
-                        }}
-                        className="sketch-mi"
-                      >
-                        <Type className="w-3.5 h-3.5 ws-muted" />
-                        Sticky Note
-                      </button>
-                      <button
-                        onClick={() => {
-                          const pos = screenToFlowPosition({
-                            x: menu.left,
-                            y: menu.top,
-                          });
-                          addNode("junction", "Junction", {
-                            x: Math.round(pos.x / 12) * 12,
-                            y: Math.round(pos.y / 12) * 12,
-                          });
-                        }}
-                        className="sketch-mi"
-                      >
-                        <Circle className="w-3.5 h-3.5 ws-muted" />
-                        Junction
-                      </button>
-                    </>
-                  )}
+                      </>
+                    );
+                  })()}
                 </motion.div>
               )}
 
               {/* ── Bottom-center horizontal toolbar ── */}
               <WorkspaceToolbar
-                chatOffset={
-                  isSidebarOpen && canEdit && !isChatCollapsed
-                    ? isChatExpanded
-                      ? 720
-                      : 395
-                    : 0
-                }
-                chatExpanded={isChatExpanded}
                 drawingMode={drawingMode}
                 setDrawingMode={setDrawingMode}
                 edgeStyle={edgeStyle}
@@ -1879,7 +2051,7 @@ function WorkspaceView() {
                 preset={connectionPreset}
                 setPreset={setConnectionPreset}
                 dark={workspaceTheme === "dark"}
-                canEdit={canEdit && starterReadyWorkspaceId === workspaceId}
+                canEdit={editable}
                 onUpdateSelected={updateSelectedConnections}
                 fitView={fitView}
                 onAddNote={() => {
@@ -1887,29 +2059,45 @@ function WorkspaceView() {
                     x: window.innerWidth / 2,
                     y: window.innerHeight / 2,
                   });
-                  addNode("note", "Sticky Note", {
-                    x: Math.round(pos.x / 12) * 12,
-                    y: Math.round(pos.y / 12) * 12,
-                  });
+                  const occupied = new Set(
+                    nodes.map(
+                      (n) =>
+                        Math.round(n.position.x) +
+                        "," +
+                        Math.round(n.position.y),
+                    ),
+                  );
+                  let x = Math.round(pos.x / gridSize) * gridSize;
+                  let y = Math.round(pos.y / gridSize) * gridSize;
+                  while (occupied.has(x + "," + y)) {
+                    x += gridSize;
+                    y += gridSize;
+                  }
+                  addNode("note", "Sticky Note", { x, y });
                 }}
                 onAddComponent={() => {
-                  setCatalogSearch("");
-                  setCatalogBrowse(true);
+                  const rect =
+                    canvasWrapperRef.current?.getBoundingClientRect();
                   setMenu({
-                    id: "pane",
-                    top: Math.round(window.innerHeight / 2),
-                    left: Math.round(window.innerWidth / 2),
+                    id: "toolbar",
+                    top: rect
+                      ? rect.top + rect.height / 2
+                      : window.innerHeight / 2,
+                    left: rect
+                      ? rect.left + rect.width / 2
+                      : window.innerWidth / 2,
                     type: "pane",
                   });
                 }}
               />
-            </ReactFlow>
+            </FoldCanvas>
             <JenkosZoneOverlay />
           </motion.main>
 
           {/* ── Right properties panel ── */}
           <WorkspacePropertiesPane
             workspaceTheme={workspaceTheme}
+            onExtend={editable ? setExtendId : undefined}
             selectedNode={selectedNode}
             selectedEdge={selectedEdge}
             updateNodeData={updateNodeData}
@@ -1933,6 +2121,49 @@ function WorkspaceView() {
         </div>
       </div>
 
+      {editable && source && (
+        <ConnectedStepDialog
+          key={source.id}
+          nodes={nodes}
+          source={source}
+          initialPreset={connectionPreset}
+          onClose={() => setExtendId(null)}
+          onApply={(step) => {
+            if (
+              draftConflictRef.current ||
+              isInitialLoad.current ||
+              lastLoadedId.current !== workspaceId
+            )
+              return false;
+            const before = { nodes, edges };
+            const next = connectStep(
+              before,
+              source.id,
+              step,
+              edgeType,
+              workspaceTheme === "dark",
+              () => crypto.randomUUID(),
+            );
+            if (!next) return false;
+            takeSnapshot(before);
+            setNodes(next.nodes);
+            setEdges(next.edges);
+            setSelectedNodeId(null);
+            setSelectedEdgeId(null);
+            broadcastSnapshotChange(before, next);
+            requestAnimationFrame(
+              () =>
+                void fitView({
+                  nodes: [{ id: source.id }, { id: next.targetId }],
+                  duration: 300,
+                  padding: 0.35,
+                  maxZoom: 1.25,
+                }),
+            );
+            return true;
+          }}
+        />
+      )}
       {/* Workspace Settings Dialog */}
       <CanvasLayoutDialog
         key={workspaceId}
@@ -1941,7 +2172,7 @@ function WorkspaceView() {
         nodes={nodes}
         edges={edges}
         selectedIds={nodes
-          .filter((node) => node.selected || node.id === selectedNodeId)
+          .filter((node) => node.selected)
           .map((node) => node.id)}
         disabled={
           !canEdit ||
@@ -1958,10 +2189,10 @@ function WorkspaceView() {
             lastLoadedId.current !== workspaceId
           )
             return "The canvas is not ready to edit.";
-          const current = { nodes: getNodes(), edges: getEdges() };
+          const current = documentRef.current;
           const currentSelection = selection.length
             ? current.nodes
-                .filter((node) => node.selected || node.id === selectedNodeId)
+                .filter((node) => node.selected)
                 .map((node) => node.id)
             : [];
           if (
@@ -1988,13 +2219,18 @@ function WorkspaceView() {
         edges={edges}
         onSelectEdge={(edge) => {
           selectEdge(edge);
-          const endpoints = nodes
-            .filter(
-              (node) => node.id === edge.source || node.id === edge.target,
-            )
-            .map((node) => ({ id: node.id }));
-          if (endpoints.length)
-            void fitView({ nodes: endpoints, duration: 300, padding: 0.4 });
+          const endpoints = [edge.source, edge.target];
+          for (const id of endpoints) {
+            const stack = scene.hiddenBy.get(id);
+            if (stack) previewFold(stack.id, false);
+          }
+          requestAnimationFrame(() => {
+            void fitView({
+              nodes: endpoints.map((id) => ({ id })),
+              duration: 300,
+              padding: 0.4,
+            });
+          });
         }}
       />
       <DeleteProjectDialog deletion={deletion} />
@@ -2006,7 +2242,7 @@ function WorkspaceView() {
 
       <ActionSearchBar
         nodes={nodes}
-        onSelectNode={focusNode}
+        onSelectNode={revealNode}
         isModal
         isOpen={searchOpen}
         onClose={() => setSearchOpen(false)}

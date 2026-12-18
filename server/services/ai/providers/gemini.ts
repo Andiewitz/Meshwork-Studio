@@ -7,8 +7,7 @@ export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash";
 export const BACKUP_GEMINI_MODELS = [
   "gemini-3.5-flash",
   "gemini-3.5-flash-lite",
-  "gemini-3.6-flash",
-  "gemini-3.7-flash",
+  "gemini-2.5-flash",
 ];
 
 const MAX_RETRIES = 2;
@@ -26,6 +25,10 @@ interface GeminiPart {
 }
 
 interface GeminiCandidate {
+  groundingMetadata?: {
+    groundingChunks?: { web?: { title?: string; uri?: string } }[];
+    searchEntryPoint?: { renderedContent?: string };
+  };
   content?: { parts?: GeminiPart[] };
   finishReason?: string;
 }
@@ -60,7 +63,7 @@ function sanitizeModelName(model?: string): string {
   return model.replace(/^models\//, "");
 }
 
-function buildGeminiPayload(request: ChatCompletionRequest) {
+function buildGeminiPayload(request: ChatCompletionRequest, model: string) {
   const systemMsg = request.messages.find((m) => m.role === "system");
   const contents = request.messages
     .filter((m) => m.role !== "system")
@@ -155,10 +158,16 @@ function buildGeminiPayload(request: ChatCompletionRequest) {
     ];
   }
 
+  if (request.tool_choice === "required" && request.tools?.length)
+    payload.toolConfig = { functionCallingConfig: { mode: "ANY" } };
+  if (request.webSearch) payload.tools = [{ google_search: {} }];
+
   // Gemini 3 models use a shared output/thinking budget. Keep reasoning low so
   // short interactive requests have room for text or a canvas tool call.
   const generationConfig: Record<string, unknown> = {
-    thinkingConfig: { thinkingLevel: "low" },
+    thinkingConfig: model.startsWith("gemini-2.5")
+      ? { thinkingBudget: 0 }
+      : { thinkingLevel: "low" },
   };
   if (typeof request.temperature === "number") {
     generationConfig.temperature = request.temperature;
@@ -189,14 +198,18 @@ export async function createGeminiChatCompletion(
   let lastError: Error | null = null;
 
   for (const model of modelsToTry) {
-    const payload = buildGeminiPayload(request);
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const payload = buildGeminiPayload(request, model);
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
       try {
         const response = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          redirect: "error",
           body: JSON.stringify(payload),
           signal: request.signal,
         });
@@ -261,7 +274,22 @@ export async function createGeminiChatCompletion(
           role: "assistant",
           content: text || (toolCalls.length > 0 ? null : ""),
         };
-        if (toolCalls.length > 0) {
+        if (request.webSearch) {
+          const grounding = candidate?.groundingMetadata;
+          const sources = new Map<string, string>();
+          for (const { web } of grounding?.groundingChunks ?? []) {
+            if (!web?.uri || !URL.canParse(web.uri)) continue;
+            const url = new URL(web.uri);
+            if (url.protocol !== "https:" || url.username || url.password)
+              continue;
+            sources.set(url.href, web.title?.slice(0, 140) ?? url.hostname);
+          }
+          message.sources = Array.from(sources, ([url, title]) => ({
+            url,
+            title,
+          }));
+          message.searchEntry = grounding?.searchEntryPoint?.renderedContent;
+        } else if (toolCalls.length > 0) {
           message.tool_calls = toolCalls;
         }
 
@@ -317,13 +345,17 @@ export async function* streamGeminiChatCompletion(
   let lastError: Error | null = null;
 
   for (const model of modelsToTry) {
-    const payload = buildGeminiPayload(request);
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?key=${apiKey}&alt=sse`;
+    const payload = buildGeminiPayload(request, model);
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
 
     try {
       const response = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        redirect: "error",
         body: JSON.stringify(payload),
         signal: request.signal,
       });
@@ -360,7 +392,12 @@ export async function* streamGeminiChatCompletion(
 export async function validateGeminiKey(apiKey: string): Promise<boolean> {
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models`,
+      {
+        headers: { "x-goog-api-key": apiKey },
+        redirect: "error",
+        signal: AbortSignal.timeout(10000),
+      },
     );
     return response.ok;
   } catch {

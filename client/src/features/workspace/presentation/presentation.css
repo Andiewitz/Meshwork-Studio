@@ -1,0 +1,230 @@
+.workspace-editor-shell.mesh-talk {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  padding: max(14px, env(safe-area-inset-top)) 16px
+    max(18px, env(safe-area-inset-bottom));
+  color: var(--ink);
+  font-size: 14px;
+  outline: none;
+}
+.talk-top,
+.talk-actions,
+.talk-brand,
+.talk-row,
+.talk-choices,
+.talk-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.talk-top,
+.talk-row {
+  justify-content: space-between;
+}
+.talk-actions,
+.talk-brand {
+  min-width: 0;
+  border-radius: 16px;
+  height: 48px;
+  padding: 5px;
+}
+.talk-brand {
+  padding-inline: 16px;
+}
+.talk-brand svg,
+.talk-row .btn,
+.talk-choices svg,
+.talk-actions {
+  flex-shrink: 0;
+}
+.talk-actions {
+  gap: 2px;
+}
+.talk-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 10px;
+  height: 36px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+.talk-actions button:hover,
+.talk-actions button[aria-pressed="true"] {
+  background: var(--well);
+}
+.mesh-talk :focus-visible {
+  outline: 2px solid var(--connector-selection);
+  outline-offset: 2px;
+}
+.mesh-talk .talk-stage {
+  min-height: 0;
+  position: relative;
+}
+.mesh-talk .react-flow,
+.mesh-talk .react-flow__pane {
+  background: transparent;
+}
+.mesh-talk .react-flow__handle {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.mesh-talk .react-flow__node:not(.react-flow__node-foldStack) button {
+  display: none !important;
+}
+.mesh-talk .talk-muted {
+  opacity: 0.16 !important;
+}
+.mesh-talk .react-flow__node,
+.mesh-talk .react-flow__edge {
+  transition: opacity 280ms ease;
+}
+.mesh-talk .talk-current {
+  filter: drop-shadow(
+    0 0 10px color-mix(in oklab, var(--connector-selection), transparent 52%)
+  );
+}
+.mesh-talk .talk-active .edge .line2 {
+  stroke: var(--connector-selection);
+  opacity: 1;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 3 42;
+  animation: talk-flow 1.35s linear infinite;
+}
+@keyframes talk-flow {
+  to {
+    stroke-dashoffset: -45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mesh-talk .talk-active .edge .line2 {
+    animation: none;
+    opacity: 0;
+  }
+  .mesh-talk .react-flow__node,
+  .mesh-talk .react-flow__edge {
+    transition: none;
+  }
+}
+.talk-console {
+  justify-self: center;
+  width: min(100%, 700px);
+  max-height: 46dvh;
+  border-radius: 22px;
+  padding: 19px 22px;
+  overflow: auto;
+}
+.talk-info {
+  overflow-wrap: anywhere;
+}
+.talk-eyebrow {
+  font-family: "Geist Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--connector-selection);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.talk-eyebrow span {
+  border-left: 1px solid var(--paper-line);
+  padding-left: 10px;
+  font:
+    500 13px "DM Sans",
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+.talk-info h2 {
+  font-size: clamp(19px, 2vw, 25px);
+  line-height: 1.25;
+  margin: 4px 0;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.talk-info p,
+.talk-progress {
+  color: var(--editor-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.talk-row,
+.talk-choices {
+  margin-top: 14px;
+}
+.talk-row select {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+}
+.talk-row .btn,
+.talk-choices .btn {
+  min-height: 40px;
+  gap: 7px;
+}
+.talk-progress {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+.talk-choices {
+  flex-wrap: wrap;
+}
+.talk-choices .btn {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  flex-grow: 1;
+}
+.talk-number {
+  font: 12px monospace;
+  border-radius: 5px;
+  background: var(--well);
+  padding: 2px 6px;
+}
+@media (max-width: 560px) {
+  .workspace-editor-shell.mesh-talk {
+    padding-inline: 8px;
+  }
+  .talk-actions span {
+    display: none;
+  }
+  .talk-console {
+    padding: 14px;
+  }
+  .talk-row,
+  .talk-choices {
+    gap: 6px;
+  }
+  .talk-row .btn {
+    padding-inline: 10px;
+  }
+  .talk-progress {
+    font-size: 11px;
+  }
+}
+@media (max-height: 520px) {
+  .workspace-editor-shell.mesh-talk {
+    padding-block: 5px;
+  }
+  .talk-console {
+    padding: 10px 14px;
+    max-height: 45dvh;
+  }
+  .talk-info h2 {
+    font-size: 18px;
+  }
+  .talk-row,
+  .talk-choices {
+    margin-top: 6px;
+  }
+}

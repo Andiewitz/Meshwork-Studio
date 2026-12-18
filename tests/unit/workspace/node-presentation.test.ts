@@ -9,15 +9,15 @@ import {
 describe("canvas node presentation", () => {
   it.each([
     ["user", "client", "pill"],
-    ["gateway", "edge", "card"],
-    ["server", "compute", "card"],
+    ["gateway", "edge", "gate"],
+    ["server", "compute", "rack"],
     ["database", "data", "database"],
-    ["cache", "data", "card"],
+    ["cache", "data", "stack"],
     ["queue", "async", "queue"],
     ["api", "external", "external"],
     ["k8s-cronjob", "async", "card"],
     ["firewall", "edge", "card"],
-    ["log-store", "data", "card"],
+    ["log-store", "data", "stack"],
     ["scheduler", "async", "card"],
     ["unrecognized", "other", "card"],
   ] as const)(

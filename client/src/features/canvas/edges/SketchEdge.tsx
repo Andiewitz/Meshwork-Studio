@@ -7,20 +7,14 @@
  * handle positions (`sourceX/Y`, `targetX/Y`) plus the handle sides — never
  * recomputed from node positions, so nesting and junction nodes keep working.
  *
- * Behaviour preserved: labels, request/response pairs, click-select, edit and
- * delete stay React Flow's (`BaseEdge` supplies the invisible interaction
- * path; only its visible stroke is hidden). Only rendering changes
- * (deviation D-EDGE1): saved curve types all draw as the Sketch curve, closed
- * markers and category colours go away, `animated` has no Sketch equivalent.
- * Blue `--ring` is reserved for the hot state (edge or either endpoint
- * selected); dashed `11 9` only where the edge data already means
- * async/dashed. An explicit user-picked stroke still wins when not hot.
+ * Preserve the saved routing and interaction path while using the same pencil
+ * strokes, open heads and paper labels for every editor connector.
  */
 import React, { useMemo } from "react";
 import {
   BaseEdge,
   EdgeLabelRenderer,
-  getBezierPath,
+  getSmoothStepPath,
   Position,
   useStore,
   type EdgeProps,
@@ -84,6 +78,7 @@ export function sketchEdgeDashed(data: unknown, style: unknown): boolean {
 
 export function SketchEdge({
   id,
+  type,
   data,
   label,
   labelStyle,
@@ -128,19 +123,21 @@ export function SketchEdge({
       [targetX, targetY],
       sb,
       `edge:${id}`,
+      { straight: type === "straight" ? 1 : 0 },
     );
-    const [, lx, ly] = getBezierPath({
-      sourceX,
-      sourceY,
-      sourcePosition: sourcePosition ?? Position.Bottom,
-      targetX,
-      targetY,
-      targetPosition: targetPosition ?? Position.Top,
-    });
-    const s = (style ?? {}) as Record<string, unknown>;
-    const customStroke =
-      typeof s.stroke === "string" && s.stroke ? s.stroke : undefined;
-    return { c, lx, ly, customStroke };
+    if (type === "step" || type === "smoothstep") {
+      const [d, lx, ly] = getSmoothStepPath({
+        sourceX,
+        sourceY,
+        sourcePosition,
+        targetX,
+        targetY,
+        targetPosition,
+        borderRadius: type === "step" ? 0 : 12,
+      });
+      return { c: { ...c, d }, lx, ly };
+    }
+    return { c, lx: c.middle[0], ly: c.middle[1] };
     // `k` is read via getSketchiness() inside Sketch.connector; listing it
     // forces a same-seed recompute at the new amplitude.
   }, [
@@ -153,10 +150,20 @@ export function SketchEdge({
     targetPosition,
     sourceHandleId,
     targetHandleId,
-    style,
+    type,
     k,
   ]);
 
+  // Old saved presets contain fixed light/dark colors. Adapt those to the
+  // current paper, while keeping strokes explicitly chosen by the author.
+  const stroke = style?.stroke;
+  const ink = hot
+    ? undefined
+    : stroke === "#1455b8" || stroke === "#75b2ff"
+      ? "var(--connector-selection)"
+      : stroke === "#46566a" || stroke === "#a8b6c8"
+        ? undefined
+        : stroke;
   const groupClass = `edge${dashed ? " is-dashed" : ""}${!hasArrow ? " no-arrow" : ""}${hot ? " is-hot" : ""}`;
 
   return (
@@ -165,20 +172,33 @@ export function SketchEdge({
           pencil strokes below carry pointerEvents:none. */}
       <BaseEdge id={id} path={geom.c.d} style={{ opacity: 0 }} />
       <g className={`${groupClass} pointer-events-none`} aria-hidden="true">
-        <path d={geom.c.d} className="line2" />
+        <path
+          d={geom.c.d}
+          className="line2"
+          style={{ stroke: ink, strokeDasharray: style?.strokeDasharray }}
+        />
         <path
           d={geom.c.d}
           className="line"
-          {...(geom.customStroke && !hot
-            ? { style: { stroke: geom.customStroke } }
-            : {})}
+          style={{
+            stroke: ink,
+            strokeDasharray: style?.strokeDasharray,
+            strokeWidth: hot ? undefined : style?.strokeWidth,
+          }}
         />
-        {hasArrow && <path d={geom.c.head} className="line head" />}
+        {hasArrow && (
+          <path
+            d={geom.c.head}
+            className="line head"
+            style={{ stroke: ink, strokeDasharray: "none" }}
+          />
+        )}
         <circle
           cx={geom.c.start.x}
           cy={geom.c.start.y}
           r={3.2}
           className="dot-start"
+          style={{ fill: ink }}
         />
       </g>
       {label ? (
@@ -188,8 +208,15 @@ export function SketchEdge({
             style={{
               position: "absolute",
               transform: `translate(-50%, -50%) translate(${geom.lx}px,${geom.ly}px)`,
-              pointerEvents: "all",
-              ...(labelShowBg
+              pointerEvents: "none",
+              background:
+                labelShowBg === false ? undefined : "var(--paper-top)",
+              padding: "2px 6px",
+              borderRadius: 5,
+              font: "600 12px/16px var(--font-hand)",
+              color: "var(--ink)",
+              whiteSpace: "nowrap",
+              ...(labelShowBg && labelBgStyle
                 ? {
                     background: labelBgStyle?.fill,
                     padding: labelBgPadding
@@ -209,4 +236,10 @@ export function SketchEdge({
   );
 }
 
-export const edgeTypes = { sketch: SketchEdge };
+export const edgeTypes = {
+  sketch: SketchEdge,
+  default: SketchEdge,
+  straight: SketchEdge,
+  step: SketchEdge,
+  smoothstep: SketchEdge,
+};

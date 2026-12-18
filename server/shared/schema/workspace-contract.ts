@@ -56,7 +56,7 @@ export type WorkspaceAccess = z.infer<typeof workspaceAccessSchema>;
 /** Public input resolves an existing verified account by email. */
 export const addWorkspaceCollaboratorSchema = z.object({
   email: z.string().trim().email().max(320),
-  permission: workspaceCollaboratorPermissionSchema,
+  permission: workspaceCollaboratorPermissionSchema.default("view"),
 });
 
 /**

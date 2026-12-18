@@ -22,3 +22,6 @@ process.stdout.write(
 );
 process.stdout.write(`AUTH_INTERNAL_KEY=${randomBytes(32).toString("hex")}\n`);
 process.stdout.write(`INTERNAL_API_KEY=${randomBytes(32).toString("hex")}\n`);
+process.stdout.write(
+  `CONNECTOR_INTERNAL_KEY=${randomBytes(32).toString("hex")}\n`,
+);

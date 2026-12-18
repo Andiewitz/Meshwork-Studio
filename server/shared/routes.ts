@@ -48,10 +48,47 @@ export const api = {
       method: "GET" as const,
       path: "/api/v1/workspaces/:id/role" as const,
     },
+    invitations: {
+      method: "GET" as const,
+      path: "/api/v1/project-invitations" as const,
+      responses: {
+        200: z.object({
+          invitations: z.array(
+            z.object({
+              id: z.uuid(),
+              workspaceId: z.string(),
+              title: z.string(),
+              owner: z.string(),
+              permission: workspaceCollaboratorPermissionSchema,
+              expiresAt: z.string(),
+            }),
+          ),
+        }),
+      },
+    },
+    replyInvitation: {
+      method: "POST" as const,
+      path: "/api/v1/project-invitations/:invitationId" as const,
+      input: z.object({ decision: z.enum(["accept", "decline"]) }).strict(),
+    },
+    cancelInvitation: {
+      method: "DELETE" as const,
+      path: "/api/v1/workspaces/:id/invitations/:invitationId" as const,
+    },
     collaborators: {
       method: "GET" as const,
       path: "/api/v1/workspaces/:id/collaborators" as const,
-      responses: { 200: z.object({ collaborators: z.array(collaborator) }) },
+      responses: {
+        200: z.object({
+          collaborators: z.array(collaborator),
+          invitations: z.array(
+            collaborator.extend({
+              id: z.uuid(),
+              expiresAt: z.string(),
+            }),
+          ),
+        }),
+      },
     },
     addCollaborator: {
       method: "POST" as const,

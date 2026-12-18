@@ -28,6 +28,8 @@ it("keeps one project title and provides actions through the project menu", asyn
     theme: "dark",
     onToggleTheme: noOp,
     onOpenSearch: noOp,
+    onPresent: noOp,
+    presentDisabled: false,
     onReviewConnections: noOp,
     onArrangeNodes,
     arrangeDisabled: false,
@@ -38,6 +40,8 @@ it("keeps one project title and provides actions through the project menu", asyn
     canEdit: true,
     canDelete: true,
     saveStatus: "saved",
+    canUndo: true,
+    canRedo: true,
     undo: noOp,
     redo: noOp,
     isSidebarOpen: false,
@@ -74,6 +78,7 @@ it("keeps one project title and provides actions through the project menu", asyn
       .querySelector<HTMLButtonElement>('[aria-label="Project menu"]')!
       .click(),
   );
+  expect(document.body.textContent).toContain("Presentation mode");
   expect(document.body.textContent).toContain("Export as PNG");
   expect(document.body.textContent).toContain("Export this level as JSON");
   expect(document.body.textContent).toContain("Export whole diagram as JSON");

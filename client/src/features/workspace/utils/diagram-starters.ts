@@ -6,7 +6,7 @@ import {
 import { createConnections } from "./connection-styles";
 
 export type DiagramContext = "all" | "architecture" | "workflow" | "data";
-export type DiagramStarter = Exclude<DiagramContext, "all">;
+export type DiagramStarter = Exclude<DiagramContext, "all"> | "orders";
 
 export const DIAGRAM_CONTEXTS: { id: DiagramContext; label: string }[] = [
   { id: "all", label: "All nodes" },
@@ -77,8 +77,46 @@ export function canApplyDiagramStarter(
 
 const starterNodes: Record<
   DiagramStarter,
-  readonly { type: string; label: string }[]
+  readonly { type: string; label: string; description?: string }[]
 > = {
+  orders: [
+    {
+      type: "app",
+      label: "Storefront",
+      description:
+        "The shopper submits a cart and delivery address at checkout.",
+    },
+    {
+      type: "gateway",
+      label: "Gateway",
+      description:
+        "The gateway forwards the checkout request to the Orders API.",
+    },
+    {
+      type: "microservice",
+      label: "Orders API",
+      description:
+        "The API saves the order in Postgres and publishes an event so fulfillment can run separately.",
+    },
+    {
+      type: "database",
+      label: "Postgres",
+      description:
+        "The order record gives the shopper and the fulfillment team a shared order ID.",
+    },
+    {
+      type: "queue",
+      label: "Order events",
+      description:
+        "The queue holds OrderPlaced events until a worker is ready to process them.",
+    },
+    {
+      type: "worker",
+      label: "Fulfillment",
+      description:
+        "A worker reads the order ID from the event and starts preparing the shipment.",
+    },
+  ],
   architecture: [
     { type: "user", label: "User" },
     { type: "microservice", label: "Service" },
@@ -114,24 +152,64 @@ export function createDiagramStarter(
     const size = getNodeSize(item.type);
     const definition = NODE_DEFINITIONS.find((entry) => entry.id === item.type);
     if (!definition) throw new Error(`Unknown starter node type: ${item.type}`);
+    const centerY =
+      kind === "orders"
+        ? [0, 0, 0, -114, 114, 114][index]
+        : kind === "workflow" && index === 3
+          ? -90
+          : 0;
     return {
       id: nextId(),
       type: item.type,
       position: {
-        x: origin.x + (kind === "workflow" ? Math.min(index, 3) : index) * 250,
-        y: origin.y + (kind === "workflow" && index === 3 ? -90 : 0),
+        x:
+          origin.x +
+          (kind === "orders"
+            ? [0, 320, 640, 960, 960, 1280][index]
+            : index * 280),
+        y: origin.y + 48 + centerY - size.h / 2,
       },
-      width: size.w,
+      width: Math.max(size.w, 96 + item.label.length * 9),
       height: size.h,
       data: {
         label: item.label,
         category: definition.palette?.category ?? "Core",
-        description: definition.description ?? "",
+        description: item.description ?? definition.description ?? "",
         tags: [],
       },
     };
   });
   let edges: Edge[] = [];
+  if (kind === "orders") {
+    const links = [
+      [0, 1, "HTTPS", "primary"],
+      [1, 2, "POST /orders", "primary"],
+      [2, 3, "INSERT", "sync"],
+      [2, 4, "OrderPlaced", "async"],
+      [4, 5, "Consume", "async"],
+    ] as const;
+    for (const [from, to, label, preset] of links) {
+      const result = createConnections(
+        edges,
+        {
+          source: nodes[from].id,
+          target: nodes[to].id,
+          sourceHandle: to === 3 ? "top" : to === 4 ? "bottom" : "right",
+          targetHandle: "left-target",
+        },
+        preset,
+        "smoothstep",
+        preset === "async" ? "dashed" : "solid",
+        true,
+        dark,
+        nodes,
+        nextId,
+      );
+      const [edge] = result.added;
+      edges.push({ ...edge, label, data: { ...edge.data, label } });
+    }
+    return { nodes, edges };
+  }
   for (let index = 0; index < nodes.length - 1; index++) {
     const result = createConnections(
       edges,

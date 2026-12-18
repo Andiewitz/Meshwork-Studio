@@ -159,7 +159,10 @@ interface ClientMessage {
 }
 
 interface ServerMessage {
+  revision?: number;
+  assistant?: string;
   type:
+    | "connector-revision"
     | "presence"
     | "cursor"
     | "joined"
@@ -217,7 +220,11 @@ function enqueueBroadcast(
   if (!room) return;
   const recipients = [...room.entries()].filter(
     ([id, user]) =>
-      id !== excludeConnectionId && user.ws.readyState === WebSocket.OPEN,
+      (message.type !== "connector-revision" ||
+        !message.review ||
+        message.recipient === user.userId) &&
+      id !== excludeConnectionId &&
+      user.ws.readyState === WebSocket.OPEN,
   );
   if (!recipients.length) return;
   let queue = roomDeliveryQueues.get(workspaceId);
@@ -941,4 +948,26 @@ export function initializeWebSocket(
   });
 
   return wss;
+}
+
+export function publishConnectorRevision(
+  workspace: string,
+  revision: number,
+  assistant: string,
+) {
+  publishToRoom(workspace, { type: "connector-revision", revision, assistant });
+}
+
+export function notifyConnectorReview(
+  workspace: string,
+  recipient: string,
+  review: string,
+  assistant: string,
+) {
+  publishToRoom(workspace, {
+    type: "connector-revision",
+    recipient,
+    review,
+    assistant,
+  });
 }

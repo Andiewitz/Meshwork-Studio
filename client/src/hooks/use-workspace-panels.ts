@@ -8,9 +8,7 @@ export function useWorkspacePanels(workspaceId: string) {
   const [isLayoutOpen, setIsLayoutOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isConnectionReviewOpen, setIsConnectionReviewOpen] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(
-    () => window.innerWidth >= 768,
-  );
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isChatExpanded, setIsChatExpanded] = useState(false);
   const [isChatCollapsed, setIsChatCollapsed] = useState(false);
   const collapsedChatRef = useRef<HTMLButtonElement>(null);

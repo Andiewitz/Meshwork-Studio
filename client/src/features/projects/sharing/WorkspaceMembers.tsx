@@ -231,7 +231,7 @@ export function WorkspaceMembers({
               }}
               className="btn"
             >
-              Add people
+              Invite a collaborator
             </button>
           </div>
         )}

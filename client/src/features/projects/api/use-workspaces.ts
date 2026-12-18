@@ -277,9 +277,13 @@ export {
 } from "@shared/permissions";
 
 export function useWorkspaceRole(workspaceId: string | null | undefined) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   return useQuery<{ role: WorkspaceRole }>({
-    queryKey: ["workspace-role", workspaceId],
+    queryKey: ["workspace-role", workspaceId, user?.id],
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: 15000,
+    retry: false,
     queryFn: async () => {
       const res = await secureFetch(
         getApiUrl(
@@ -287,9 +291,9 @@ export function useWorkspaceRole(workspaceId: string | null | undefined) {
             id: encodeURIComponent(workspaceId!),
           }),
         ),
-        { credentials: "include" },
+        { credentials: "include", cache: "no-store" },
       );
-      if (!res.ok) throw new Error("Could not load workspace access");
+      if (!res.ok) await throwApiError(res, "Could not load workspace access");
       return res.json() as Promise<{ role: WorkspaceRole }>;
     },
     enabled: isAuthenticated && !!workspaceId,

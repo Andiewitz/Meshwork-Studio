@@ -13,7 +13,6 @@ import {
 import { mapNodeType } from "@/features/canvas/nodes/unknown-node";
 import {
   CONTAINER_TYPES,
-  NODE_SIZES,
   VALID_TYPES,
 } from "@/features/canvas/nodes/node-registry";
 import {
@@ -21,7 +20,10 @@ import {
   nodeTypesList,
   trackNodeUsage,
 } from "@/features/canvas/nodes/node-types";
-import { withNodeDimensions } from "@/features/canvas/nodes/node-geometry";
+import {
+  withNodeDimensions,
+  initialNodeDimensions,
+} from "@/features/canvas/nodes/node-geometry";
 import {
   duplicateCanvasSubtrees,
   expandNodeSubtreeIds,
@@ -102,13 +104,11 @@ export function useCanvasNodeEdits({
       if (!canEdit || draftConflictRef.current) return;
       if (recordHistory) takeSnapshot();
       const nodeTypeInfo = nodeTypesList.find((n) => n.type === type);
-      const dim = NODE_SIZES[type] || { w: 168, h: 96 };
       const newNode: Node = {
-        id: `${type}-${Date.now()}`,
+        id: crypto.randomUUID(),
         type,
         position,
-        width: dim.w,
-        height: dim.h,
+        ...initialNodeDimensions(type, label),
         style: {},
         data: {
           label: label,
@@ -125,10 +125,20 @@ export function useCanvasNodeEdits({
         },
       };
       setNodes((nds) => nds.concat(newNode));
+      broadcastSnapshotChange(
+        { nodes: [], edges: [] },
+        { nodes: [newNode], edges: [] },
+      );
       trackNodeUsage(type);
       return newNode;
     },
-    [takeSnapshot, setNodes, canEdit, draftConflictRef],
+    [
+      takeSnapshot,
+      setNodes,
+      canEdit,
+      draftConflictRef,
+      broadcastSnapshotChange,
+    ],
   );
 
   /** Deletes the nodes and every nested child; edges to them go too. */
@@ -137,19 +147,24 @@ export function useCanvasNodeEdits({
       if (!canEdit || draftConflictRef.current) return;
       takeSnapshot();
       const idsToDelete = expandNodeSubtreeIds(nodes, ids);
-      setNodes((nds) => nds.filter((node) => !idsToDelete.has(node.id)));
-      setEdges((eds) =>
-        eds.filter(
+      const next = {
+        nodes: nodes.filter((node) => !idsToDelete.has(node.id)),
+        edges: edges.filter(
           (edge) =>
             !idsToDelete.has(edge.source) && !idsToDelete.has(edge.target),
         ),
-      );
+      };
+      setNodes(next.nodes);
+      setEdges(next.edges);
+      broadcastSnapshotChange({ nodes, edges }, next);
       if (selectedNodeId && idsToDelete.has(selectedNodeId))
         setSelectedNodeId(null);
     },
     [
       takeSnapshot,
       nodes,
+      edges,
+      broadcastSnapshotChange,
       setNodes,
       setEdges,
       canEdit,
@@ -255,47 +270,50 @@ export function useCanvasNodeEdits({
     [takeSnapshot, setNodes, canEdit, draftConflictRef],
   );
 
-  const duplicateNode = useCallback(
-    (id: string) => {
-      if (!canEdit || draftConflictRef.current) return;
-      takeSnapshot();
-      const timestamp = Date.now();
-      const copies = duplicateCanvasSubtrees(
-        nodes,
-        edges,
-        [id],
-        (node, index) => `${node.id}-copy-${timestamp}-${index}`,
-        (edge, index) => `${edge.id}-copy-${timestamp}-${index}`,
-      );
-      setNodes((nds) =>
-        nds.concat(copies.nodes.map((node) => ({ ...node, selected: false }))),
-      );
-      setEdges((eds) =>
-        eds.concat(copies.edges.map((edge) => ({ ...edge, selected: false }))),
-      );
-    },
-    [nodes, edges, setNodes, setEdges, takeSnapshot, canEdit, draftConflictRef],
-  );
-
   const duplicateSelection = useCallback(
     (ids: string[]) => {
-      if (!canEdit || draftConflictRef.current || ids.length === 0) return;
-      takeSnapshot();
-      const timestamp = Date.now();
+      if (!canEdit || draftConflictRef.current || !ids.length) return;
       const copies = duplicateCanvasSubtrees(
         nodes,
         edges,
         ids,
-        (node, index) => `${node.id}-copy-${timestamp}-${index}`,
-        (edge, index) => `${edge.id}-copy-${timestamp}-${index}`,
+        () => crypto.randomUUID(),
+        () => crypto.randomUUID(),
       );
-      setNodes((nds) => [
-        ...nds.map((n) => ({ ...n, selected: false })),
-        ...copies.nodes,
-      ]);
-      setEdges((eds) => [...eds, ...copies.edges]);
+      if (!copies.nodes.length) return;
+      const next = {
+        nodes: [
+          ...nodes.map((n) => (n.selected ? { ...n, selected: false } : n)),
+          ...copies.nodes,
+        ],
+        edges: [
+          ...edges.map((e) => (e.selected ? { ...e, selected: false } : e)),
+          ...copies.edges,
+        ],
+      };
+      takeSnapshot();
+      setNodes(next.nodes);
+      setEdges(next.edges);
+      setSelectedNodeId(null);
+      setSelectedEdgeId(null);
+      broadcastSnapshotChange({ nodes, edges }, next);
     },
-    [nodes, edges, setNodes, setEdges, takeSnapshot, canEdit, draftConflictRef],
+    [
+      nodes,
+      edges,
+      setNodes,
+      setEdges,
+      takeSnapshot,
+      canEdit,
+      draftConflictRef,
+      setSelectedNodeId,
+      setSelectedEdgeId,
+      broadcastSnapshotChange,
+    ],
+  );
+  const duplicateNode = useCallback(
+    (id: string) => duplicateSelection([id]),
+    [duplicateSelection],
   );
 
   return {

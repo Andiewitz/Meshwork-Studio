@@ -1,0 +1,157 @@
+/* Keep layout inside the sheet. Its ink, handles and selection halo can
+   still extend beyond the box, even at the smallest resize setting. */
+.sketch-node-portrait:has(.portrait-content) {
+  --portrait-ink-mix: 23%;
+  container: portrait / size;
+  padding: 0;
+}
+.portrait-content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 4px 10px 4px 12px;
+  overflow: hidden;
+}
+.sketch-node-portrait[data-shape="window"] .portrait-content {
+  padding-top: 16px;
+}
+.sketch-node-portrait[data-shape="database"] .portrait-content {
+  padding-top: min(25px, 23cqh);
+}
+.sketch-node-portrait:is(
+    [data-shape="stack"],
+    [data-shape="rack"],
+    [data-shape="stream"]
+  )
+  .portrait-content {
+  padding-bottom: min(20px, 24cqh);
+}
+.sketch-node-portrait:is(
+    [data-shape="queue"],
+    [data-shape="io"],
+    [data-shape="gate"]
+  )
+  .portrait-content {
+  padding-inline: 18px;
+}
+.sketch-node-portrait[data-shape="decision"] .portrait-content {
+  padding-inline: 24px;
+}
+.sketch-node-portrait:has(.portrait-open) .portrait-content {
+  padding-right: 26px;
+}
+.portrait-content .node__icon {
+  width: 36px;
+  height: 36px;
+}
+.portrait-content .node__icon .glyph,
+.portrait-content .node__icon .glyph svg {
+  width: 22px;
+  height: 22px;
+}
+.portrait-content .node__text {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  flex: 1;
+}
+.portrait-content .node__title {
+  color: inherit;
+}
+.portrait-content .node__meta {
+  color: inherit;
+  opacity: 0.76;
+}
+.sketch-node-portrait > p {
+  max-height: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.sketch-node-portrait .tray__label {
+  max-width: calc(100% - 24px);
+}
+.sketch-node-portrait .tray__label span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+@container portrait (height >= 94px) and (width <= 198px) {
+  .portrait-content {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    text-align: center;
+  }
+  .portrait-content .node__text {
+    flex: 0 1 auto;
+    width: 100%;
+  }
+  .portrait-content .node__icon {
+    width: 32px;
+    height: 32px;
+  }
+  .portrait-content .node__meta + .node__meta {
+    display: none;
+  }
+}
+@container portrait (width < 153px) or (height < 64px) {
+  .portrait-content {
+    gap: 4px;
+  }
+  .portrait-content .node__icon {
+    width: 27px;
+    height: 27px;
+  }
+  .portrait-content .node__icon .glyph,
+  .portrait-content .node__icon .glyph svg {
+    width: 17px;
+    height: 17px;
+  }
+  .portrait-content .node__title {
+    font-size: 13px;
+    line-height: 17px;
+  }
+  .portrait-content .node__meta {
+    font-size: 11px;
+    line-height: 14px;
+  }
+}
+@container portrait (height < 62px) or (width < 122px) {
+  .portrait-content .node__meta {
+    display: none;
+  }
+  .portrait-content .node__text {
+    text-align: center;
+  }
+  .portrait-content .node__icon {
+    display: none;
+  }
+}
+
+.portrait-content .glyph svg[fill="currentColor"] {
+  stroke-width: 0;
+}
+
+[data-theme="dark"] .sketch-node-portrait:has(.portrait-content) {
+  --portrait-ink-mix: 55%;
+}
+.sketch-node-portrait:has(.portrait-open span) .portrait-content {
+  padding-right: 46px;
+}
+.portrait-open span {
+  max-width: 24px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sketch-node-portrait[data-shape="rack"] .portrait-open {
+  bottom: 16px;
+}
+@container portrait (height < 82px) {
+  .portrait-content .node__meta + .node__meta {
+    display: none;
+  }
+}
