@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
   expect,
@@ -951,4 +952,339 @@ test("@authenticated browses and inserts illustrated components by keyboard and 
   await page.keyboard.press("Escape");
   await expect(library).toHaveCount(0);
   await expect(nodes).toHaveCount(1);
+});
+
+test("@authenticated connects a private MCP assistant and reviews destructive edits", async ({
+  page,
+}) => {
+  test.skip(
+    !process.env.E2E_CONNECTOR,
+    "Requires Connector Service with Test assistant callback",
+  );
+  test.setTimeout(100000);
+  expect(process.env.NODE_ENV).toBe("test");
+  expect(new URL(baseURL).hostname).toBe("localhost");
+  const origin = "http://localhost:5011",
+    redirect_uri = "http://127.0.0.1:4911/callback",
+    resource = origin + "/mcp";
+  const bad = await fetch(origin + "/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      redirect_uris: ["https://invalid.example/callback"],
+    }),
+  });
+  expect(bad.status).toBe(400);
+  const client = await fetch(origin + "/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      redirect_uris: [redirect_uri],
+      token_endpoint_auth_method: "none",
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+    }),
+  });
+  expect(client.status).toBe(201);
+  const { client_id } = await client.json();
+  const verifier = randomBytes(40).toString("base64url");
+  const params = new URLSearchParams({
+    response_type: "code",
+    redirect_uri,
+    client_id,
+    resource,
+    state: "test-state",
+    scope: "diagrams",
+    code_challenge_method: "S256",
+    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+  });
+  const auth = await fetch(origin + "/authorize?" + params.toString(), {
+    redirect: "manual",
+  });
+  expect(auth.status).toBe(302);
+  const request = auth.headers.get("location");
+  if (!request) throw Error("Missing consent redirect");
+  await register(page, "connector-" + String(Date.now()) + "@example.test");
+  await page.route(redirect_uri + "**", (route) =>
+    route.fulfill({ body: "Connected" }),
+  );
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto(request);
+  await button("Essential only").click();
+  await button("Connect Test assistant").click({ timeout: 18000 });
+  await page.waitForURL(redirect_uri + "**");
+  const callback = new URL(page.url());
+  expect(callback.searchParams.get("state")).toBe("test-state");
+  const exchange = async (data: Record<string, string>) =>
+    fetch(origin + "/token", {
+      method: "POST",
+      body: new URLSearchParams({ resource, client_id, ...data }),
+    });
+  const response = await exchange({
+    code: callback.searchParams.get("code") ?? "",
+    code_verifier: verifier,
+    grant_type: "authorization_code",
+    redirect_uri,
+  });
+  expect(response.status).toBe(200);
+  let token = (await response.json()) as {
+    access_token: string;
+    refresh_token: string;
+  };
+  let counter = 0;
+  const rpc = async (method: string, params: unknown = {}) =>
+    fetch(resource, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token.access_token,
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: ++counter, method, params }),
+    });
+  const init = await (
+    await rpc("initialize", {
+      protocolVersion: "2025-06-18",
+      capabilities: {},
+      clientInfo: { name: "Test assistant", version: "1" },
+    })
+  ).json();
+  expect(init.result.serverInfo.name).toBe("meshwork");
+  const tools = await (await rpc("tools/list")).json();
+  expect(tools.result.tools).toHaveLength(10);
+  const invoke = async (name: string, args: object, blocked = false) => {
+    const result = await (
+      await rpc("tools/call", { name, arguments: args })
+    ).json();
+    expect(
+      !!result.result?.isError,
+      result.result?.content?.[0]?.text?.slice(0, 180) ?? result.error?.message,
+    ).toBe(blocked);
+    return result.result.structuredContent;
+  };
+  const spec = {
+    requestKey: "new-test-project",
+    title: "Payment flow",
+    components: [
+      { id: "service", type: "server", label: "Checkout" },
+      { id: "db", type: "database", label: "Postgres" },
+    ],
+    connections: [
+      { id: "save", source: "service", target: "db", label: "Insert" },
+    ],
+  };
+  await invoke("create_diagram", spec, true);
+  expect((await invoke("list_projects", {})).projects).toEqual([]);
+  expect(
+    (await invoke("get_component_catalog", {})).catalog.length,
+  ).toBeGreaterThan(70);
+  await page.goto("/connectors");
+  await page.getByLabel("Allow creating new projects").check();
+  await button("Save access").click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+  const created = await invoke("create_diagram", spec);
+  const { projectId } = created;
+  expect((await invoke("create_diagram", spec)).projectId).toBe(projectId);
+  const loaded = await invoke("get_diagram", { projectId });
+  expect(loaded.components).toHaveLength(2);
+  expect((await invoke("inspect_diagram", { projectId })).overlaps).toEqual([]);
+  expect((await invoke("list_projects", {})).projects).toHaveLength(1);
+  const preview = await (
+    await rpc("tools/call", {
+      name: "preview_diagram",
+      arguments: { projectId },
+    })
+  ).json();
+  expect(preview.result?.content[1]?.mimeType).toBe("image/png");
+  expect(preview.result?._meta?.preview?.image).toContain("data:image/svg+xml");
+  const resourceResult = await (
+    await rpc("resources/read", { uri: "ui://meshwork/diagram-v1.html" })
+  ).json();
+  const host = await page.context().newPage();
+  await host.setViewportSize({ width: 700, height: 510 });
+  await host.evaluate(
+    ({ html, toolResult }) => {
+      const frame = document.createElement("iframe");
+      frame.setAttribute("sandbox", "allow-scripts");
+      frame.style.cssText = "border:none;width:100%;height:475px";
+      window.addEventListener("message", (event) => {
+        if (event.source !== frame.contentWindow) return;
+        const msg = event.data;
+        if (msg.method === "ui/initialize")
+          frame.contentWindow?.postMessage(
+            {
+              jsonrpc: "2.0",
+              id: msg.id,
+              result: {
+                protocolVersion: msg.params.protocolVersion,
+                hostInfo: { name: "Test host", version: "1" },
+                hostCapabilities: { openLinks: {} },
+                hostContext: {},
+              },
+            },
+            "*",
+          );
+        if (msg.method === "ui/notifications/initialized")
+          frame.contentWindow?.postMessage(
+            {
+              jsonrpc: "2.0",
+              method: "ui/notifications/tool-result",
+              params: toolResult,
+            },
+            "*",
+          );
+        if (msg.method === "ui/open-link") document.title = msg.params.url;
+      });
+      frame.srcdoc = html;
+      document.body.append(frame);
+    },
+    {
+      html: resourceResult.result.contents[0].text,
+      toolResult: preview.result,
+    },
+  );
+  const widget = host.frameLocator("iframe");
+  await expect(widget.getByText("Payment flow")).toBeVisible();
+  await widget.getByLabel("Inspect component").selectOption("service");
+  await expect(widget.getByText("server · Insert")).toBeVisible();
+  await widget.getByLabel("Zoom in").click();
+  await expect(widget.getByRole("img")).toHaveCSS("transform", /1.3/);
+  await widget.getByText("Fit").click();
+  if (process.env.CONNECTOR_SHOT)
+    await host.screenshot({
+      path: process.env.CONNECTOR_SHOT.replace("review.png", "widget.png"),
+    });
+  await widget.getByText("Open in Meshwork", { exact: false }).click();
+  await expect(host).toHaveTitle(created.url);
+  await host.close();
+  const update = await invoke("update_diagram", {
+    projectId,
+    requestKey: "rename-first",
+    baseRevision: loaded.revision,
+    components: [],
+    connections: [],
+    edits: [{ id: "service", label: "Orders API" }],
+  });
+  expect(update.revision).toBe(Number(loaded.revision) + 1);
+  const remove = {
+    projectId,
+    baseRevision: update.revision,
+    requestKey: "remove-database",
+    replaceAll: false,
+    removeNodes: ["db"],
+    removeEdges: [],
+    components: [],
+    connections: [],
+  };
+  await invoke("propose_destructive_change", remove, true);
+  await page.reload();
+  await page.getByLabel("Payment flow", { exact: true }).selectOption("full");
+  await button("Save access").click();
+  await expect(button("Enable full control")).toBeDisabled();
+  await page.getByLabel(/understand the risks/).check();
+  await button("Enable full control").click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+  const proposal = await invoke("propose_destructive_change", remove);
+  expect(proposal.status).toBe("pending");
+  expect((await invoke("get_diagram", { projectId })).components).toHaveLength(
+    2,
+  );
+  const editor = await page.context().newPage();
+  await editor.goto(created.url);
+  await expect(editor.locator(".react-flow__node")).toHaveCount(2, {
+    timeout: 15000,
+  });
+  await page.goto(proposal.reviewUrl);
+  await expect(page.getByText("Removed · Postgres")).toBeVisible();
+  if (process.env.CONNECTOR_SHOT)
+    await page.screenshot({ path: process.env.CONNECTOR_SHOT });
+  await button("Approve changes").click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+  await expect(editor.locator(".react-flow__node")).toHaveCount(1, {
+    timeout: 10000,
+  });
+  const applied = await invoke("get_change_status", {
+    changeId: proposal.changeId,
+  });
+  expect(applied.status).toBe("applied");
+  await invoke(
+    "update_diagram",
+    {
+      projectId,
+      requestKey: "stale-change",
+      baseRevision: loaded.revision,
+      components: [],
+      connections: [],
+      edits: [{ id: "service", label: "New" }],
+    },
+    true,
+  );
+  await button("Restore…").first().click();
+  await button("Restore this version").click();
+  await expect(editor.locator(".react-flow__node")).toHaveCount(2, {
+    timeout: 10000,
+  });
+  const restored = await invoke("get_diagram", { projectId });
+  const second = await invoke("propose_destructive_change", {
+    ...remove,
+    requestKey: "remove-again",
+    baseRevision: restored.revision,
+  });
+  await page.goto(second.reviewUrl);
+  await button("Reject").click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+  expect(
+    (await invoke("get_change_status", { changeId: second.changeId })).status,
+  ).toBe("rejected");
+  const stale = await invoke("propose_destructive_change", {
+    ...remove,
+    baseRevision: restored.revision,
+    requestKey: "stale-proposal",
+  });
+  const arranged = await invoke("organize_diagram", {
+    projectId,
+    requestKey: "layout-round",
+    baseRevision: restored.revision,
+    strategy: "grid",
+  });
+  await page.goto(stale.reviewUrl);
+  await expect(button("Approve changes")).toBeDisabled();
+  expect(
+    (await invoke("get_change_status", { changeId: stale.changeId })).status,
+  ).toBe("expired");
+  await button("Close").click();
+  await page.getByLabel("Payment flow", { exact: true }).selectOption("read");
+  await button("Save access").click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+  await invoke(
+    "update_diagram",
+    {
+      projectId,
+      requestKey: "denied-change",
+      baseRevision: arranged.revision,
+      edits: [{ id: "service", label: "Do not save" }],
+      components: [],
+      connections: [],
+    },
+    true,
+  );
+  const refreshed = await exchange({
+    grant_type: "refresh_token",
+    refresh_token: token.refresh_token,
+  });
+  expect(refreshed.status).toBe(200);
+  token = await refreshed.json();
+  await invoke("get_diagram", { projectId });
+  await button("Disconnect").click();
+  const disconnected = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/v1/connectors") &&
+      r.request().postDataJSON()?.op === "disconnect",
+  );
+  await button("Confirm disconnect").click();
+  expect((await disconnected).ok()).toBe(true);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(button("Disconnect")).toHaveCount(0);
+  expect((await rpc("tools/list")).status).toBe(401);
 });

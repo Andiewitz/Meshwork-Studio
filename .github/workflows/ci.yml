@@ -218,6 +218,13 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
+      E2E_CONNECTOR: "1"
+      STUDIO_ORIGIN: http://localhost:5000
+      CONNECTOR_ORIGIN: http://localhost:5011
+      CONNECTOR_APP_URL: http://127.0.0.1:5000
+      CONNECTOR_INTERNAL_URL: http://127.0.0.1:5011
+      CONNECTOR_DATABASE_URL: postgresql://user:password@localhost:5432/test_connector_db
+      CONNECTOR_CALLBACKS: '{"Test assistant":["http://127.0.0.1:4911/callback"]}'
       NODE_ENV: test
       DATABASE_URL: postgresql://user:password@localhost:5432/test_db
       AUTH_DATABASE_URL: postgresql://user:password@localhost:5432/test_auth_db
@@ -253,6 +260,18 @@ jobs:
         run: node scripts/ci/write-e2e-auth-env.mjs >> "$GITHUB_ENV"
       - name: Create isolated service databases
         run: node scripts/ci/create-test-databases.mjs
+      - name: Start isolated Connector Service
+        run: |
+          npm run migrate -w @meshwork/connector-service
+          npm run build -w @meshwork/connector-service
+          npm start -w @meshwork/connector-service > "$RUNNER_TEMP/connector.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5011/ready; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
       - name: Start real auth service
         run: |
           (cd server/services/auth && go build -o "$RUNNER_TEMP/identity" ./cmd/server)
@@ -306,6 +325,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: docker build -t meshwork-studio:ci .
+      - run: docker build -f server/services/connector/Dockerfile -t meshwork-connector:ci .
 
   coverage:
     name: Coverage Check

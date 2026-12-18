@@ -20,7 +20,14 @@ const client = new pg.Client({ connectionString: url.toString() });
 await client.connect();
 try {
   // Identifiers are fixed, not supplied by an environment variable or PR input.
-  for (const service of ["auth", "workspace", "team", "ai", "metrics"]) {
+  for (const service of [
+    "auth",
+    "workspace",
+    "team",
+    "ai",
+    "metrics",
+    "connector",
+  ]) {
     await client.query(`CREATE DATABASE "test_${service}_db"`);
   }
 } finally {
