@@ -60,12 +60,14 @@ import {
 import { Helmet } from "react-helmet-async";
 import { MeshworkLogo } from "@/components/MeshworkLogo";
 import { PromptInput } from "@/components/ui/ai-chat-input";
+import { HeroCanvasPreview } from "./HeroCanvasPreview";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useToast } from "@/hooks/use-toast";
 import { RATE_LIMITING_COPY } from "@/content/platform-copy";
+import "./landing-hero.css";
 
 interface BlogPost {
   id: number;
@@ -1540,66 +1542,32 @@ const Home = () => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           >
-            {/* HERO SECTION — subtle, elegant dark atmospheric gradient starting from bottom */}
-            <main className="w-full relative z-10 min-h-screen flex flex-col items-center justify-center overflow-x-hidden pt-16 bg-background">
-              <div className="absolute inset-0 pointer-events-none -z-10 overflow-hidden">
-                {/* Subtle Top-center Deep Blue Veil — expands in */}
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.3 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{
-                    duration: 1.8,
-                    ease: [0.16, 1, 0.3, 1],
-                    delay: 0.2,
-                  }}
-                  className="absolute -top-[20%] left-[20%] right-[20%] h-[40vh] rounded-full bg-[radial-gradient(ellipse_at_top,_rgba(59,130,246,0.18)_0%,_transparent_70%)] blur-[90px] origin-center"
-                />
-                {/* Refined Bottom Glow — expands in from center-bottom */}
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.2 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{
-                    duration: 2.2,
-                    ease: [0.16, 1, 0.3, 1],
-                    delay: 0.1,
-                  }}
-                  className="absolute -bottom-[10%] left-[10%] right-[10%] h-[45vh] rounded-full bg-[radial-gradient(ellipse_at_bottom,_rgba(236,72,153,0.35)_0%,_rgba(139,92,246,0.30)_35%,_rgba(59,130,246,0.22)_65%,_transparent_85%)] blur-[90px] origin-bottom"
-                />
-                {/* Soft ambient dark vignette */}
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{
-                    duration: 2.5,
-                    ease: "easeOut",
-                    delay: 0.4,
-                  }}
-                  className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(8,9,17,0.3)_0%,_transparent_80%)]"
-                />
-              </div>
+            <main id="hero" className="landing-hero relative z-10 w-full">
+              <div className="landing-hero-ambient" aria-hidden="true" />
               <motion.div
                 variants={containerVariants}
                 initial="hidden"
                 animate="visible"
-                className="flex flex-col items-center text-center px-4 w-full max-w-2xl mx-auto"
+                className="landing-hero-content"
               >
-                <motion.h1
-                  variants={heroItemVariants}
-                  className="text-[clamp(2rem,5vw,3.5rem)] font-bold text-foreground leading-[1.1] tracking-tight mb-4"
-                  style={{ fontFamily: "var(--font-headline)" }}
-                >
-                  Build with Meshwork Studio
-                </motion.h1>
-                <motion.p
-                  variants={heroItemVariants}
-                  className="text-[15px] text-muted-foreground font-medium max-w-[440px] mb-10 leading-relaxed"
-                >
-                  Describe your infrastructure and Meshwork AI generates a
-                  complete, interactive cloud diagram — instantly.
-                </motion.p>
+                <div className="landing-hero-copy">
+                  <motion.h1
+                    variants={heroItemVariants}
+                    className="landing-hero-title"
+                  >
+                    Build with Meshwork Studio
+                  </motion.h1>
+                  <motion.p
+                    variants={heroItemVariants}
+                    className="landing-hero-description"
+                  >
+                    Describe your infrastructure and Meshwork AI generates a
+                    complete, interactive cloud diagram — instantly.
+                  </motion.p>
+                </div>
                 <motion.div
                   variants={heroItemVariants}
-                  className="w-full max-w-xl flex justify-center"
+                  className="landing-hero-prompt"
                 >
                   <PromptInput
                     initialExpanded={true}
@@ -1615,9 +1583,22 @@ const Home = () => {
                       }
                       setLocation("/register");
                     }}
-                    placeholder="Describe your infrastructure, e.g. A multi-region Kubernetes cluster..."
+                    placeholder="Describe your architecture, e.g. An online store with async order fulfillment..."
                   />
                 </motion.div>
+                <motion.div
+                  variants={heroItemVariants}
+                  className="landing-hero-preview"
+                >
+                  <HeroCanvasPreview />
+                </motion.div>
+                <motion.p
+                  variants={heroItemVariants}
+                  className="landing-hero-caption"
+                >
+                  Generated diagrams use the same canvas components you’ll edit
+                  in your workspace.
+                </motion.p>
               </motion.div>
             </main>
 

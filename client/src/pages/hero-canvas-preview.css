@@ -1,0 +1,317 @@
+.hero-canvas-frame {
+  width: min(100%, 1160px);
+  padding: 8px;
+  border: 1px solid color-mix(in oklab, var(--paper-line), transparent 32%);
+  border-radius: 24px;
+  background: color-mix(in oklab, var(--paper-top), transparent 6%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--ink-inverse), transparent 72%),
+    0 42px 84px -54px oklch(var(--sh) / 0.84),
+    var(--e-sheet);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+.hero-canvas-window {
+  overflow: hidden;
+  min-width: 0;
+  border: 1px solid var(--editor-line);
+  border-radius: 18px;
+  background: var(--editor-shell);
+}
+
+.hero-canvas-header {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 58px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--editor-line);
+  background: var(--editor-shell);
+}
+
+.hero-project-pill,
+.hero-header-actions {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--editor-line);
+  border-radius: 15px;
+  background: var(--editor-panel);
+  box-shadow: var(--e-sheet);
+  color: var(--editor-ink);
+}
+
+.hero-project-pill {
+  gap: 9px;
+  min-height: 38px;
+  padding: 0 12px;
+  font: 600 12px/1 var(--font-ui);
+}
+
+.hero-project-pill > svg {
+  width: 17px;
+  height: 17px;
+}
+
+.hero-project-saved {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #26784f;
+  color: white;
+  font-size: 10px;
+}
+
+.hero-header-actions {
+  gap: 3px;
+  min-height: 38px;
+  padding: 3px 5px;
+}
+
+.hero-header-actions button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--editor-ink);
+}
+
+.hero-header-actions button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.hero-header-actions > i {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--editor-line);
+}
+
+.hero-avatar {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  margin: 0 2px;
+  border: 2px solid var(--editor-shell);
+  border-radius: 50%;
+  background: #6b73ee;
+  color: white;
+  font: 700 11px/1 var(--font-ui);
+}
+
+.hero-canvas-board {
+  position: relative;
+  height: clamp(360px, 37vw, 488px);
+  min-height: 340px;
+  overflow: hidden;
+  background-color: var(--editor-shell);
+}
+
+.hero-canvas-board.workspace-canvas.board .react-flow,
+.hero-canvas-board.workspace-canvas.board .react-flow__pane {
+  background: transparent;
+}
+
+.hero-canvas-board .react-flow__node {
+  cursor: default;
+}
+
+.hero-canvas-board .react-flow__handle {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.hero-canvas-board .react-flow__edge-text {
+  fill: var(--editor-ink);
+  font-family: var(--font-ui);
+  font-size: 11px;
+}
+
+.hero-canvas-board .react-flow__edge-textbg {
+  fill: var(--editor-panel);
+  fill-opacity: 0.96;
+}
+
+.hero-canvas-toolbar {
+  position: absolute;
+  z-index: 5;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: auto;
+  max-width: calc(100% - 28px);
+  min-height: 46px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--editor-line);
+  border-radius: 16px;
+  background: var(--editor-panel);
+  box-shadow: var(--e-sheet);
+  transform: translateX(-50%);
+}
+
+.hero-canvas-toolbar button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--editor-ink);
+}
+
+.hero-canvas-toolbar button.is-active {
+  background: color-mix(in oklab, #6b73ee, transparent 78%);
+  color: #868cff;
+}
+
+.hero-canvas-toolbar button svg {
+  width: 17px;
+  height: 17px;
+}
+
+.hero-canvas-toolbar > span {
+  width: 1px;
+  height: 22px;
+  margin: 0 3px;
+  background: var(--editor-line);
+}
+
+.hero-flow-controls,
+.hero-flow-minimap {
+  z-index: 4;
+  overflow: hidden;
+  border: 1px solid var(--editor-line) !important;
+  border-radius: 13px !important;
+  background: var(--editor-panel) !important;
+  box-shadow: var(--e-sheet) !important;
+}
+
+.hero-flow-controls {
+  margin: 0 14px 14px !important;
+}
+
+.hero-flow-controls button {
+  width: 28px !important;
+  height: 28px !important;
+  border-color: var(--editor-line) !important;
+  background: transparent !important;
+  color: var(--editor-ink) !important;
+}
+
+.hero-flow-controls button:hover {
+  background: var(--editor-panel-hover) !important;
+}
+
+.hero-flow-controls button svg {
+  max-width: 13px;
+  max-height: 13px;
+}
+
+.hero-flow-minimap {
+  width: 132px !important;
+  height: 82px !important;
+  margin: 0 14px 14px !important;
+}
+
+.hero-canvas-caption {
+  position: absolute;
+  z-index: 3;
+  top: 13px;
+  left: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1px solid var(--editor-line);
+  border-radius: 9px;
+  background: var(--editor-panel);
+  box-shadow: var(--e-well);
+  color: var(--editor-ink);
+  font: 500 10px/1.2 var(--font-ui);
+}
+
+.hero-canvas-caption span + span {
+  padding-left: 8px;
+  border-left: 1px solid var(--editor-line);
+  color: var(--graphite-soft);
+}
+
+@media (max-width: 640px) {
+  .hero-canvas-frame {
+    padding: 5px;
+    border-radius: 18px;
+  }
+
+  .hero-canvas-window {
+    border-radius: 14px;
+  }
+
+  .hero-canvas-header {
+    min-height: 52px;
+    padding: 7px;
+  }
+
+  .hero-project-pill {
+    gap: 5px;
+    min-height: 34px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .hero-header-actions {
+    gap: 0;
+    min-height: 34px;
+    padding: 2px;
+  }
+
+  .hero-header-actions button {
+    width: 25px;
+    height: 27px;
+  }
+
+  .hero-header-actions button:nth-of-type(1),
+  .hero-header-actions button:nth-of-type(2),
+  .hero-header-actions button:nth-of-type(4),
+  .hero-header-actions > i {
+    display: none;
+  }
+
+  .hero-canvas-board {
+    height: 340px;
+    min-height: 320px;
+  }
+
+  .hero-flow-minimap {
+    display: none;
+  }
+
+  .hero-canvas-toolbar {
+    bottom: 9px;
+    min-height: 42px;
+  }
+
+  .hero-canvas-toolbar button {
+    width: 31px;
+    height: 32px;
+    flex-basis: 31px;
+  }
+
+  .hero-canvas-caption {
+    top: 8px;
+    left: 8px;
+    font-size: 9px;
+  }
+}
