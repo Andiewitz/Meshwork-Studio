@@ -1,29 +1,32 @@
 .settings-shell {
-  --settings-ground: #101013;
-  --settings-sidebar: #16161b;
-  --settings-card: #1b1b21;
-  --settings-subtle: #23232b;
-  --settings-border: #303039;
-  --settings-ink: #f2f2f5;
-  --settings-muted: #a5a6b0;
-  --settings-action: #f1f1f4;
-  --settings-action-ink: #19191e;
+  /* Legacy settings names now point to the shared Sketch design tokens. */
+  --settings-ground: linear-gradient(
+    in oklab 180deg,
+    var(--board-top),
+    var(--board-bot)
+  );
+  --settings-sidebar: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  --settings-card: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  --settings-subtle: var(--well);
+  --settings-border: color-mix(in oklab, var(--paper-line), transparent 58%);
+  --settings-ink: var(--ink);
+  --settings-muted: var(--graphite);
+  --settings-action: var(--fill-top);
+  --settings-action-ink: var(--ink-inverse);
   display: flex;
   width: 100%;
   min-height: 100vh;
+  font-family: var(--font-ui);
   color: var(--settings-ink);
   background: var(--settings-ground);
-}
-:root[data-theme="light"] .settings-shell {
-  --settings-ground: #f3f5f8;
-  --settings-sidebar: #f9fafb;
-  --settings-card: #fff;
-  --settings-subtle: #edf0f5;
-  --settings-border: #dbe0e7;
-  --settings-ink: #222a37;
-  --settings-muted: #657080;
-  --settings-action: #253650;
-  --settings-action-ink: #fff;
 }
 .settings-sidebar {
   width: 244px;
@@ -33,7 +36,8 @@
   min-height: 100vh;
   padding: 24px 16px 16px;
   background: var(--settings-sidebar);
-  border-right: 1px solid var(--settings-border);
+  border-right: 1.5px solid var(--settings-border);
+  box-shadow: var(--e-sheet);
 }
 .settings-back {
   display: flex;
@@ -80,7 +84,7 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: white;
   font-size: 15px;
@@ -96,12 +100,15 @@
   gap: 10px;
   width: 100%;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   padding: 10px;
   text-align: left;
   color: var(--settings-muted);
   font-size: 13px;
   font-weight: 500;
+  transition:
+    background var(--dur-state) var(--ease-out),
+    color var(--dur-state) var(--ease-out);
 }
 .settings-nav button:hover {
   background: var(--settings-subtle);
@@ -138,8 +145,8 @@
   height: 32px;
   flex: none;
   border-radius: 50%;
-  background: #dce6f5;
-  color: #365578;
+  background: var(--wash-compute);
+  color: var(--pen-compute);
   font-size: 13px;
   font-weight: 700;
 }
@@ -180,10 +187,11 @@
 }
 .settings-card {
   background: var(--settings-card);
-  border: 1px solid var(--settings-border);
-  border-radius: 12px;
+  border: 1.5px solid var(--paper-line);
+  border-radius: var(--r-md);
   margin-bottom: 18px;
   overflow: hidden;
+  box-shadow: var(--e-sheet);
 }
 .settings-card-heading {
   display: flex;
@@ -230,7 +238,8 @@
   gap: 14px;
   padding: 18px 20px;
   background: var(--settings-subtle);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
+  box-shadow: var(--e-well);
 }
 .settings-section-note > svg {
   width: 21px;
@@ -254,15 +263,35 @@
   padding: 0 24px;
 }
 .settings-theme-option {
-  border: 1px solid var(--settings-border);
-  border-radius: 10px;
+  border: 1.5px solid var(--settings-border);
+  border-radius: var(--r-sm);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
+  box-shadow: var(--e-btn);
   overflow: hidden;
   text-align: left;
   color: var(--settings-ink);
+  transition:
+    border-color var(--dur-state) var(--ease-out),
+    box-shadow var(--dur-state) var(--ease-out),
+    transform var(--dur-lift) var(--ease-spring);
+}
+.settings-theme-option:hover {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-hover-top),
+    var(--paper-hover-bot)
+  );
+  box-shadow: var(--e-btn-hover);
 }
 .settings-theme-option[aria-pressed="true"] {
-  border-color: #5783c4;
-  box-shadow: 0 0 0 1px #5783c4;
+  border-color: var(--ring);
+  box-shadow:
+    0 0 0 1px var(--ring),
+    0 0 0 4px var(--ring-halo);
 }
 .settings-theme-preview {
   height: 92px;
@@ -277,13 +306,13 @@
   position: absolute;
   inset: 12px auto 12px 12px;
   width: 24%;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: #fff;
 }
 .settings-theme-preview b {
   position: absolute;
   inset: 12px 12px 12px 30%;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: #fff;
 }
 .settings-theme-preview em {
@@ -292,7 +321,7 @@
   top: 26px;
   width: 32%;
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: #d5dbe4;
   box-shadow: 0 16px 0 #e4e8ee;
 }
@@ -325,7 +354,7 @@
   border-radius: 50%;
 }
 .settings-theme-option[aria-pressed="true"] .settings-radio {
-  border: 4px solid #5783c4;
+  border: 4px solid var(--ring);
 }
 .settings-footnote {
   padding: 16px 24px 22px;
@@ -333,23 +362,53 @@
 .settings-primary,
 .settings-secondary {
   border: 1px solid var(--settings-border);
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   padding: 9px 13px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
 .settings-primary {
-  background: var(--settings-action);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--fill-top),
+    var(--fill-bot)
+  );
   color: var(--settings-action-ink);
-  border-color: transparent;
+  border-color: var(--paper-line);
+  box-shadow: var(--e-btn);
+  transition:
+    background var(--dur-state) var(--ease-out),
+    box-shadow var(--dur-state) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+.settings-primary:hover:not(:disabled) {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--fill-hover-top),
+    var(--fill-hover-bot)
+  );
+  box-shadow: var(--e-btn-hover);
 }
 .settings-primary:disabled {
   opacity: 0.55;
 }
 .settings-secondary {
-  background: var(--settings-card);
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-top),
+    var(--paper-bot)
+  );
   color: var(--settings-ink);
+  box-shadow: var(--e-btn);
+}
+.settings-secondary:hover {
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--paper-hover-top),
+    var(--paper-hover-bot)
+  );
+  box-shadow: var(--e-btn-hover);
 }
 .settings-empty {
   display: flex;
@@ -360,7 +419,7 @@
   min-height: 94px;
   color: var(--settings-muted);
   background: var(--settings-subtle);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-size: 12px;
 }
 .settings-empty button {
@@ -419,12 +478,13 @@
 .settings-key-form input,
 .settings-key-form select {
   height: 40px;
-  border: 1px solid var(--settings-border);
-  border-radius: 8px;
+  border: 1.5px solid var(--settings-border);
+  border-radius: var(--r-xs);
   background: var(--settings-subtle);
   color: var(--settings-ink);
   padding: 0 12px;
   font-size: 13px;
+  box-shadow: var(--e-well);
 }
 .settings-actions {
   display: flex;
@@ -432,23 +492,29 @@
   gap: 8px;
 }
 .settings-shell :is(button, a, input, select):focus-visible {
-  outline: 2px solid #5783c4;
-  outline-offset: 2px;
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--ring),
+    0 0 0 6px var(--ring-halo);
+}
+.settings-shell :is(button, a, input, select):active {
+  transform: translateY(1px);
 }
 .settings-security > div > div:not(:first-child) {
   background: var(--settings-card);
   border-color: var(--settings-border);
-  box-shadow: none;
+  box-shadow: var(--e-sheet);
   backdrop-filter: none;
 }
-:root[data-theme="light"] .settings-security code {
+.settings-security code {
   background: var(--settings-subtle);
   color: var(--settings-ink);
 }
-:root[data-theme="light"] .settings-security input {
+.settings-security input {
   background: var(--settings-subtle);
   border-color: var(--settings-border);
   color: var(--settings-ink);
+  box-shadow: var(--e-well);
 }
 @media (max-width: 700px) {
   .settings-shell {
@@ -508,10 +574,11 @@
 }
 .settings-profile-names input {
   height: 40px;
-  border: 1px solid var(--settings-border);
-  border-radius: 8px;
+  border: 1.5px solid var(--settings-border);
+  border-radius: var(--r-xs);
   background: var(--settings-subtle);
   color: var(--settings-ink);
+  box-shadow: var(--e-well);
   padding: 0 12px;
   font-size: 13px;
 }
