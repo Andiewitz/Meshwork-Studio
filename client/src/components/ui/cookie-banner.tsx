@@ -129,7 +129,7 @@ export function CookieBanner() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: "100%" }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed bottom-3 left-1/2 z-50 w-[calc(100%-1.5rem)] max-w-6xl -translate-x-1/2 pointer-events-auto"
+          className="fixed bottom-3 left-0 right-0 z-50 mx-auto w-[calc(100%-1.5rem)] max-w-6xl pointer-events-auto"
           aria-label="Cookie and Privacy Consent Banner"
           role="dialog"
           aria-modal="false"
