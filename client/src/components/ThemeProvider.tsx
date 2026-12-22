@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { MoonIcon, SunIcon } from "@heroicons/react/24/outline";
 import { useLocation } from "wouter";
 import {
@@ -41,12 +42,36 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     window.addEventListener("storage", syncTheme);
     return () => window.removeEventListener("storage", syncTheme);
   }, []);
+
+  const toggleTheme = () => {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    const updateTheme = () => {
+      flushSync(() => {
+        setTheme(nextTheme);
+        applyTheme(nextTheme);
+      });
+    };
+
+    const documentWithTransitions = document as Document & {
+      startViewTransition?: (callback: () => void) => unknown;
+    };
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (!documentWithTransitions.startViewTransition || reduceMotion) {
+      updateTheme();
+      return;
+    }
+
+    documentWithTransitions.startViewTransition(updateTheme);
+  };
+
   return (
     <ThemeContext.Provider
       value={{
         theme,
-        toggleTheme: () =>
-          setTheme((current) => (current === "dark" ? "light" : "dark")),
+        toggleTheme,
       }}
     >
       {children}
