@@ -231,6 +231,7 @@ export function exportAsSemanticJson(
       id: node.id,
       type: node.type || "server",
       label: String(node.data?.label || node.type || "Component"),
+      position: node.position,
       ...(node.data?.description
         ? { description: String(node.data.description) }
         : {}),
