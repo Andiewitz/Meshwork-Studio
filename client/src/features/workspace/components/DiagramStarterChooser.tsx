@@ -51,7 +51,7 @@ export function DiagramStarterChooser({
   return (
     <section
       aria-labelledby="diagram-starter-title"
-      className="paper sketch-menu absolute top-1/2 left-1/2 z-30 w-[min(37rem,calc(100%-2rem))] max-h-[calc(100dvh-10rem)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 p-5 select-text"
+      className="paper sketch-menu workspace-chrome-menu absolute top-1/2 left-1/2 z-30 w-[min(37rem,calc(100%-2rem))] max-h-[calc(100dvh-10rem)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 p-5 select-text"
     >
       <h2 id="diagram-starter-title" className="text-lg font-semibold ws-ink">
         Start your diagram

@@ -14,7 +14,6 @@ import {
   Star,
   Folder as FolderKanban,
   Plus,
-  ChevronDown,
   ChevronRight,
   UserPlus,
   Menu as MenuIcon,
@@ -37,6 +36,10 @@ import { PageErrorBoundary } from "@/components/ui/page-error-boundary";
 import { ActionSearchBar } from "@/components/ui/action-searchbar";
 import { Hand } from "@/lib/sketch/Hand";
 import { Sketch } from "@/lib/sketch/sketch";
+import {
+  getRecentProjectIds,
+  subscribeToRecentProjects,
+} from "@/features/projects/recent-projects";
 
 /**
  * Brand glyph from the dashboard HTML (mesh network mark, currentColor).
@@ -74,6 +77,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
 
   const isOverview = location === "/home" || location === "/workspaces";
+  const isStarred = location === "/starred";
   const isTemplates = location === "/templates";
   const isConnectors = location === "/connectors";
 
@@ -191,12 +195,18 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
   const userName = user?.firstName || user?.email?.split("@")[0] || "User";
   const userInitial = userName.charAt(0).toUpperCase();
-  const recents = [...(workspaces ?? [])]
-    .sort(
-      (a, b) =>
-        new Date(b.updatedAt || b.createdAt || 0).getTime() -
-        new Date(a.updatedAt || a.createdAt || 0).getTime(),
-    )
+  const [recentProjectIds, setRecentProjectIds] = useState(getRecentProjectIds);
+  useEffect(
+    () =>
+      subscribeToRecentProjects(() =>
+        setRecentProjectIds(getRecentProjectIds()),
+      ),
+    [],
+  );
+  const recentById = new Map((workspaces ?? []).map((item) => [item.id, item]));
+  const recents = recentProjectIds
+    .map((id) => recentById.get(id))
+    .filter((item): item is NonNullable<typeof item> => !!item)
     .slice(0, 3);
 
   if (location === "/settings") {
@@ -291,7 +301,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <div className="nav ws dash-ws" aria-label={`${userName}'s Studio`}>
+        <div className="nav ws dash-ws" aria-label="Personal studio">
           <span
             className="avatar"
             style={{ "--wash": "var(--wash-compute)" } as React.CSSProperties}
@@ -299,8 +309,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
           >
             {userInitial}
           </span>
-          <span className="grow">{userName}&apos;s Studio</span>
-          <ChevronDown className="chev" aria-hidden="true" />
+          <span className="grow">Personal studio</span>
         </div>
 
         <Hand seed="global-search" r={6}>
@@ -354,14 +363,13 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
           <span className="label">Library</span>
         </div>
         <nav aria-label="Library" style={{ display: "grid", gap: 2 }}>
-          <Link
-            href="/workspaces"
-            className="nav dash-nav cursor-figma-pointer"
-            onClick={() => setDrawerOpen(false)}
-          >
-            <Star aria-hidden="true" />
-            <span>Starred</span>
-          </Link>
+          {navRow(
+            "Starred",
+            <Star aria-hidden="true" />,
+            "/starred",
+            isStarred,
+            "nav:starred",
+          )}
           <button
             type="button"
             className="nav dash-nav cursor-figma-pointer"

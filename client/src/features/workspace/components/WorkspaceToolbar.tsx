@@ -181,7 +181,7 @@ export function WorkspaceToolbar({
             <TooltipContent side="top">Connection Style</TooltipContent>
           </Tooltip>
           <PopoverContent
-            className="sketch-menu w-64 max-h-[min(70vh,560px)] overflow-y-auto p-3 z-[150] space-y-3.5"
+            className="sketch-menu workspace-chrome-menu w-64 max-h-[min(70vh,560px)] overflow-y-auto p-3 z-[150] space-y-3.5"
             side="top"
             align="center"
             sideOffset={14}

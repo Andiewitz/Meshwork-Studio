@@ -725,7 +725,7 @@ export function WorkspaceLeftSidebar({
                     align="start"
                     side="top"
                     sideOffset={8}
-                    className="sketch-menu assistant-options w-64 max-w-[calc(100vw-2rem)]"
+                    className="sketch-menu workspace-chrome-menu assistant-options w-64 max-w-[calc(100vw-2rem)]"
                   >
                     <p className="assistant-options-title">Chat options</p>
                     <label className="assistant-options-field">

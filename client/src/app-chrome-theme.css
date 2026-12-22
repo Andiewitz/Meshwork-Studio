@@ -1,0 +1,269 @@
+/* Shared chrome palette. Canvas node artwork is intentionally not targeted. */
+:root {
+  --chrome-base: #0b0c0d;
+  --chrome-panel: #161719;
+  --chrome-card: #222326;
+  --chrome-raised: #2b2c30;
+  --chrome-line: rgb(255 255 255 / 9%);
+  --chrome-hi: rgb(255 255 255 / 8%);
+  --chrome-ink: #f5f5f7;
+  --chrome-muted: #a1a1a6;
+  --chrome-glass: rgb(44 46 50 / 78%);
+  --chrome-shadow:
+    0 24px 44px -26px rgb(0 0 0 / 92%), 0 2px 8px rgb(0 0 0 / 32%);
+  --chrome-primary: #f5f5f7;
+  --chrome-primary-ink: #0b0b0c;
+}
+:root[data-theme="light"] {
+  --chrome-base: #e6e6e9;
+  --chrome-panel: #f8f8f9;
+  --chrome-card: #fff;
+  --chrome-raised: #ececef;
+  --chrome-line: rgb(0 0 0 / 9%);
+  --chrome-hi: rgb(255 255 255 / 90%);
+  --chrome-ink: #1d1d1f;
+  --chrome-muted: #5c5c62;
+  --chrome-glass: rgb(255 255 255 / 82%);
+  --chrome-shadow:
+    0 22px 40px -28px rgb(20 20 35 / 32%), 0 1px 3px rgb(20 20 35 / 8%);
+  --chrome-primary: #1d1d1f;
+  --chrome-primary-ink: #fff;
+}
+
+/* Radix menus, context menus, popovers, and dialogs share the same surface. */
+.sketch-menu,
+.sketch-dialog {
+  border: 1px solid var(--chrome-line);
+  background: linear-gradient(180deg, var(--chrome-card), var(--chrome-panel));
+  box-shadow:
+    inset 0 1px 0 var(--chrome-hi),
+    var(--chrome-shadow);
+  color: var(--chrome-ink);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.sketch-menu {
+  border-radius: 14px;
+}
+.sketch-dialog {
+  border-radius: 18px;
+}
+.sketch-mi {
+  border-radius: 9px;
+  color: var(--chrome-ink);
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-weight: 500;
+}
+.sketch-mi:hover,
+.sketch-mi:focus-visible,
+.sketch-mi[data-highlighted] {
+  background: var(--chrome-raised);
+}
+.sketch-mi svg:not(.hand__svg),
+.sketch-mi .kbd,
+.sketch-mi__hint,
+.sketch-mlabel {
+  color: var(--chrome-muted);
+}
+.sketch-msep {
+  height: 1px;
+  background: var(--chrome-line);
+}
+.sketch-choice,
+.sketch-select {
+  border: 1px solid var(--chrome-line);
+  border-radius: 10px;
+  background: var(--chrome-panel);
+  color: var(--chrome-ink);
+}
+.sketch-choice:hover,
+.sketch-choice[aria-pressed="true"] {
+  border-color: var(--chrome-line);
+  background: var(--chrome-raised);
+  color: var(--chrome-ink);
+}
+.tip {
+  border: 1px solid var(--chrome-line);
+  border-radius: 9px;
+  background: var(--chrome-raised);
+  color: var(--chrome-ink);
+  box-shadow: var(--chrome-shadow);
+  font:
+    500 12px/17px "DM Sans",
+    system-ui,
+    sans-serif;
+}
+
+/* Shared controls outside the drawing surface. */
+.btn {
+  min-height: 40px;
+  border: 1px solid var(--chrome-line);
+  border-radius: 12px;
+  background: var(--chrome-glass);
+  box-shadow:
+    inset 0 1px 0 var(--chrome-hi),
+    0 10px 18px -14px rgb(0 0 0 / 70%);
+  color: var(--chrome-ink);
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-weight: 500;
+}
+.btn:hover {
+  background: var(--chrome-raised);
+}
+.btn--primary {
+  border-color: transparent;
+  background: var(--chrome-primary);
+  color: var(--chrome-primary-ink);
+  font-weight: 600;
+}
+.btn--primary:hover {
+  background: var(--chrome-primary);
+  filter: brightness(1.08);
+}
+.field {
+  border: 1px solid var(--chrome-line);
+  border-radius: 12px;
+  background: var(--chrome-panel);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 14%);
+}
+.field input {
+  color: var(--chrome-ink);
+  font-family: "DM Sans", system-ui, sans-serif;
+}
+.field input::placeholder {
+  color: var(--chrome-muted);
+}
+.seg {
+  border: 1px solid var(--chrome-line);
+  border-radius: 14px;
+  background: var(--chrome-base);
+  box-shadow: none;
+}
+.seg button {
+  color: var(--chrome-muted);
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-weight: 500;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--chrome-raised);
+  color: var(--chrome-ink);
+  box-shadow:
+    inset 0 1px 0 var(--chrome-hi),
+    0 4px 10px rgb(0 0 0 / 22%);
+}
+
+/* Portaled panels and forms keep the new chrome, never the node artwork. */
+.workspace-editor-shell .workspace-toolbar,
+.workspace-floating-group,
+.workspace-editor-shell .workspace-properties-frame,
+.workspace-assistant,
+.assistant-minimized {
+  border-color: var(--chrome-line);
+  background: var(--chrome-glass);
+  box-shadow:
+    inset 0 1px 0 var(--chrome-hi),
+    var(--chrome-shadow);
+  color: var(--chrome-ink);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.workspace-editor-shell .workspace-toolbar {
+  border-width: 1px;
+  border-radius: 16px;
+}
+.workspace-floating-group {
+  border-width: 1px;
+  border-radius: 14px;
+}
+.workspace-editor-shell .workspace-properties-frame {
+  border-width: 1px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--chrome-card), var(--chrome-panel));
+}
+.workspace-properties-frame.sheet::before,
+.workspace-properties-frame.sheet::after {
+  display: none;
+}
+.workspace-assistant {
+  --ws-ink: var(--chrome-ink);
+  --ws-muted: var(--chrome-muted);
+  --ws-dim: var(--chrome-muted);
+  --ws-surface: var(--chrome-card);
+  --ws-surface-soft: var(--chrome-panel);
+  --ws-surface-hover: var(--chrome-raised);
+  --ws-border: var(--chrome-line);
+  --ws-primary: var(--chrome-primary);
+  --ws-primary-ink: var(--chrome-primary-ink);
+  --editor-panel: var(--chrome-card);
+  border-radius: 20px;
+  font-family: "DM Sans", system-ui, sans-serif;
+}
+.workspace-assistant .assistant-header,
+.workspace-assistant .assistant-composer-wrap {
+  border-color: var(--chrome-line);
+}
+.workspace-editor-shell .workspace-menu-action:hover,
+.workspace-editor-shell .workspace-floating-icon:hover {
+  background: var(--chrome-raised);
+}
+.workspace-editor-shell
+  .workspace-toolbar
+  input:not([type="checkbox"]):not([type="radio"]),
+.workspace-editor-shell
+  .workspace-properties-frame
+  input:not([type="checkbox"]):not([type="radio"]),
+.workspace-editor-shell .workspace-toolbar textarea,
+.workspace-editor-shell .workspace-properties-frame textarea,
+.workspace-assistant input:not([type="checkbox"]):not([type="radio"]),
+.workspace-assistant textarea,
+.sketch-dialog input:not([type="checkbox"]):not([type="radio"]),
+.sketch-dialog textarea,
+.sketch-dialog select {
+  border-color: var(--chrome-line);
+  border-radius: 10px;
+  background-color: var(--chrome-panel);
+  color: var(--chrome-ink);
+}
+.workspace-editor-shell .workspace-toolbar input::placeholder,
+.workspace-editor-shell .workspace-properties-frame input::placeholder,
+.workspace-editor-shell .workspace-toolbar textarea::placeholder,
+.workspace-editor-shell .workspace-properties-frame textarea::placeholder,
+.workspace-assistant input::placeholder,
+.workspace-assistant textarea::placeholder,
+.sketch-dialog input::placeholder,
+.sketch-dialog textarea::placeholder {
+  color: var(--chrome-muted);
+}
+
+.workspace-editor-shell .workspace-flow-controls,
+.workspace-editor-shell .workspace-minimap {
+  border: 1px solid var(--chrome-line) !important;
+  border-radius: 14px !important;
+  background: var(--chrome-glass) !important;
+  box-shadow:
+    inset 0 1px 0 var(--chrome-hi),
+    var(--chrome-shadow) !important;
+  color: var(--chrome-ink) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.workspace-editor-shell .workspace-flow-controls button {
+  border-color: var(--chrome-line) !important;
+  color: var(--chrome-ink) !important;
+}
+.workspace-editor-shell .workspace-flow-controls button:hover {
+  background: var(--chrome-raised) !important;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .sketch-menu,
+  .sketch-dialog,
+  .workspace-editor-shell .workspace-toolbar,
+  .workspace-floating-group,
+  .workspace-editor-shell .workspace-properties-frame,
+  .workspace-assistant,
+  .assistant-minimized {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

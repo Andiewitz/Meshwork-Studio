@@ -75,7 +75,7 @@ const {
 export function preloadRoute(path: string) {
   if (path === "/" || path === "/landing")
     void import("@/pages/Landing").catch(() => {});
-  else if (path === "/home" || path === "/workspaces")
+  else if (path === "/home" || path === "/workspaces" || path === "/starred")
     void import("@/pages/Home").catch(() => {});
   else if (path === "/settings")
     void import("@/pages/Settings").catch(() => {});
@@ -167,6 +167,7 @@ function DashboardRoutes() {
           <Switch location={location}>
             <Route path="/home" component={Home} />
             <Route path="/workspaces" component={Home} />
+            <Route path="/starred" component={Home} />
             <Route path="/settings" component={Settings} />
             <Route path="/connectors" component={Connectors} />
             <Route path="/dev" component={Dev} />

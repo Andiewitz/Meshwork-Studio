@@ -1,23 +1,23 @@
 /* The editor has its own surface hierarchy so the canvas remains the focus. */
 .workspace-editor-shell {
-  --editor-shell: #111114;
+  --editor-shell: #0b0c0d;
   --editor-canvas: #0a0a0a;
-  --editor-line: #2b2b33;
-  --editor-panel: #19191e;
-  --editor-panel-hover: #292930;
+  --editor-line: rgb(255 255 255 / 9%);
+  --editor-panel: #222326;
+  --editor-panel-hover: #2b2c30;
   --editor-ink: #f5f5f7;
-  --editor-muted: #a5a7b0;
+  --editor-muted: #a1a1a6;
   background: var(--editor-shell);
   color: var(--editor-ink);
 }
 :root[data-theme="light"] .workspace-editor-shell {
-  --editor-shell: #f8f9fb;
+  --editor-shell: #e6e6e9;
   --editor-canvas: #ffffff;
-  --editor-line: #d9dee6;
-  --editor-panel: #ffffff;
-  --editor-panel-hover: #edf1f6;
-  --editor-ink: #202a38;
-  --editor-muted: #596777;
+  --editor-line: rgb(0 0 0 / 9%);
+  --editor-panel: #fff;
+  --editor-panel-hover: #ececef;
+  --editor-ink: #1d1d1f;
+  --editor-muted: #5c5c62;
 }
 :root[data-theme] .workspace-editor-shell .workspace-header,
 :root[data-theme] .workspace-editor-shell .workspace-editor-body {
@@ -327,13 +327,16 @@
 
 /* Chat: shared spacing and concentric corners keep controls aligned. */
 .workspace-assistant {
-  --ws-ink: #ffffff;
-  --ws-muted: #e3e3e3;
-  --ws-dim: #cecece;
-  --ws-surface: #1c1c1c;
-  --ws-primary: #f3f3f3;
-  --ws-primary-ink: #181818;
-  --editor-panel: #191919;
+  --ws-ink: #f5f5f7;
+  --ws-muted: #a1a1a6;
+  --ws-dim: #a1a1a6;
+  --ws-surface: #222326;
+  --ws-surface-soft: #161719;
+  --ws-surface-hover: #2b2c30;
+  --ws-border: rgb(255 255 255 / 9%);
+  --ws-primary: #f5f5f7;
+  --ws-primary-ink: #0b0b0c;
+  --editor-panel: #222326;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--ws-ink);
   height: calc(100% - 20px);
@@ -397,14 +400,14 @@
   background: rgba(255, 255, 255, 0.68);
 }
 :root[data-theme="light"] .workspace-assistant {
-  --ws-ink: #252525;
-  --ws-muted: #5e5e5e;
-  --ws-dim: #737373;
+  --ws-ink: #1d1d1f;
+  --ws-muted: #5c5c62;
+  --ws-dim: #5c5c62;
   --ws-surface: #ffffff;
-  --ws-surface-soft: #eeeeee;
-  --ws-surface-hover: #e4e4e4;
-  --ws-border: #d8d8d8;
-  --ws-primary: #292929;
+  --ws-surface-soft: #f8f8f9;
+  --ws-surface-hover: #ececef;
+  --ws-border: rgb(0 0 0 / 9%);
+  --ws-primary: #1d1d1f;
   --ws-primary-ink: #ffffff;
   --editor-panel: #ffffff;
 }
@@ -730,27 +733,27 @@
 
 /* Named workspace roles work in editor panels and portaled dialogs alike. */
 :root {
-  --ws-ink: #f3f3f5;
-  --ws-muted: #b1b2bc;
-  --ws-dim: #8d8f9b;
-  --ws-surface: #1b1b21;
-  --ws-surface-soft: #ffffff0d;
-  --ws-surface-hover: #ffffff17;
-  --ws-border: #ffffff1c;
-  --ws-border-hover: #ffffff38;
-  --ws-primary: #f3f3f5;
-  --ws-primary-ink: #16161a;
+  --ws-ink: #f5f5f7;
+  --ws-muted: #a1a1a6;
+  --ws-dim: #a1a1a6;
+  --ws-surface: #222326;
+  --ws-surface-soft: #161719;
+  --ws-surface-hover: #2b2c30;
+  --ws-border: rgb(255 255 255 / 9%);
+  --ws-border-hover: rgb(255 255 255 / 18%);
+  --ws-primary: #f5f5f7;
+  --ws-primary-ink: #0b0b0c;
 }
 :root[data-theme="light"] {
-  --ws-ink: #202a38;
-  --ws-muted: #596777;
-  --ws-dim: #6c7785;
+  --ws-ink: #1d1d1f;
+  --ws-muted: #5c5c62;
+  --ws-dim: #5c5c62;
   --ws-surface: #ffffff;
-  --ws-surface-soft: #edf1f6;
-  --ws-surface-hover: #e2e8f0;
-  --ws-border: #d7dee7;
-  --ws-border-hover: #b9c5d2;
-  --ws-primary: #263b58;
+  --ws-surface-soft: #f8f8f9;
+  --ws-surface-hover: #ececef;
+  --ws-border: rgb(0 0 0 / 9%);
+  --ws-border-hover: rgb(0 0 0 / 18%);
+  --ws-primary: #1d1d1f;
   --ws-primary-ink: #ffffff;
 }
 .ws-ink {
@@ -880,6 +883,152 @@
 .workspace-editor-shell .sketch-mi:disabled {
   opacity: 0.38;
   cursor: default;
+}
+
+/* Glass reference finish for editor chrome; React Flow nodes keep their
+   own SVG and portrait materials in the canvas stylesheet. */
+.workspace-editor-shell .workspace-toolbar,
+.workspace-floating-group,
+.workspace-editor-shell .workspace-properties-frame,
+.workspace-assistant,
+.assistant-minimized {
+  border-color: var(--editor-line);
+  background: rgba(34, 35, 38, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 44px -26px rgba(0, 0, 0, 0.84),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  color: var(--editor-ink);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+.workspace-editor-shell .workspace-toolbar {
+  border-width: 1px;
+  border-radius: 16px;
+}
+.workspace-floating-group {
+  border-width: 1px;
+  border-radius: 14px;
+}
+.workspace-editor-shell .workspace-properties-frame {
+  border-width: 1px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--editor-panel), var(--editor-shell));
+}
+.workspace-properties-frame.sheet::before,
+.workspace-properties-frame.sheet::after {
+  display: none;
+}
+.workspace-editor-shell .workspace-flow-controls,
+.workspace-editor-shell .workspace-minimap {
+  border: 1px solid var(--editor-line) !important;
+  border-radius: 14px !important;
+  background: rgba(34, 35, 38, 0.84) !important;
+  box-shadow:
+    0 24px 44px -26px rgba(0, 0, 0, 0.84),
+    0 2px 8px rgba(0, 0, 0, 0.3) !important;
+  color: var(--editor-ink) !important;
+}
+.workspace-editor-shell .workspace-flow-controls button {
+  border-color: var(--editor-line) !important;
+  color: var(--editor-ink) !important;
+}
+.workspace-editor-shell .workspace-flow-controls button:hover {
+  background: var(--editor-panel-hover) !important;
+}
+:root[data-theme="light"] .workspace-editor-shell .workspace-toolbar,
+:root[data-theme="light"] .workspace-floating-group,
+:root[data-theme="light"] .workspace-editor-shell .workspace-properties-frame,
+:root[data-theme="light"] .workspace-assistant,
+:root[data-theme="light"] .assistant-minimized {
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 22px 40px -28px rgba(20, 20, 35, 0.25),
+    0 1px 3px rgba(20, 20, 35, 0.08);
+}
+:root[data-theme="light"] .workspace-editor-shell .workspace-flow-controls,
+:root[data-theme="light"] .workspace-editor-shell .workspace-minimap {
+  background: rgba(255, 255, 255, 0.88) !important;
+  box-shadow:
+    0 22px 40px -28px rgba(20, 20, 35, 0.25),
+    0 1px 3px rgba(20, 20, 35, 0.08) !important;
+}
+
+/* Every editor popover/menu uses the same surface as the floating toolbar.
+   These are controls around the canvas; node SVGs are not in this scope. */
+.workspace-chrome-menu {
+  border: 1px solid var(--chrome-line) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(
+    180deg,
+    var(--chrome-card),
+    var(--chrome-panel)
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 var(--chrome-hi),
+    0 24px 44px -26px rgba(0, 0, 0, 0.92),
+    0 2px 8px rgba(0, 0, 0, 0.32) !important;
+  color: var(--chrome-ink) !important;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+.workspace-chrome-menu .sketch-mi {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  border-radius: 9px;
+  color: var(--chrome-ink);
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-weight: 500;
+}
+.workspace-chrome-menu
+  .sketch-mi
+  > :last-child:not(svg):not(.kbd):not(.sketch-mi__hint) {
+  margin-left: 0;
+}
+.workspace-chrome-menu .sketch-mi > span + svg {
+  margin-left: auto;
+}
+.workspace-chrome-menu .sketch-mi:hover,
+.workspace-chrome-menu .sketch-mi:focus-visible,
+.workspace-chrome-menu .sketch-mi[data-highlighted] {
+  background: var(--chrome-raised);
+}
+.workspace-chrome-menu .sketch-msep {
+  background: var(--chrome-line);
+}
+.workspace-chrome-menu.assistant-options {
+  border: 1px solid var(--chrome-line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--chrome-card), var(--chrome-panel));
+  color: var(--chrome-ink);
+}
+.workspace-chrome-menu .assistant-options-title {
+  color: var(--chrome-ink);
+}
+.workspace-chrome-menu .assistant-options-field {
+  color: var(--chrome-muted);
+}
+.workspace-chrome-menu .assistant-options-select {
+  border-color: var(--chrome-line);
+  border-radius: 10px;
+  background: var(--chrome-panel);
+  color: var(--chrome-ink);
+}
+:root[data-theme="light"] .workspace-chrome-menu {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 22px 40px -28px rgba(20, 20, 35, 0.32),
+    0 1px 3px rgba(20, 20, 35, 0.08) !important;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .workspace-chrome-menu {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* The assistant takes a real share of the viewport so fitView, zoom

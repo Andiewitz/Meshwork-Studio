@@ -2121,3 +2121,523 @@ body .global-theme-toggle svg {
 .dash-app .dash-side::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* Dashboard reference styling: clean glass-like surfaces from Dashboard-html.zip.
+   Keep the sketch treatment in the canvas, while the dashboard chrome uses
+   precise borders, soft shadows, and the reference's dark neutral palette. */
+.dash-app {
+  --dash-base: #0b0c0d;
+  --dash-side: #202123;
+  --dash-panel: #161719;
+  --dash-card: #222326;
+  --dash-raised: #2b2c30;
+  --dash-line: rgb(255 255 255 / 9%);
+  --dash-hi: rgb(255 255 255 / 8%);
+  --dash-text: #f5f5f7;
+  --dash-muted: #a1a1a6;
+  --dash-dot: rgb(255 255 255 / 9%);
+  --dash-glass: rgb(44 46 50 / 62%);
+  --dash-shadow: 0 24px 44px -26px rgb(0 0 0 / 95%), 0 2px 6px rgb(0 0 0 / 35%);
+  --dash-button: #f5f5f7;
+  --dash-button-ink: #0b0b0c;
+  --dash-blue: #7ab8f5;
+  --dash-teal: #5fd0c5;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  background: var(--dash-base);
+  color: var(--dash-text);
+  font-family: "DM Sans", system-ui, sans-serif;
+}
+
+:root[data-theme="light"] .dash-app {
+  --dash-base: #e6e6e9;
+  --dash-side: #efeff1;
+  --dash-panel: #f8f8f9;
+  --dash-card: #fff;
+  --dash-raised: #ececef;
+  --dash-line: rgb(0 0 0 / 9%);
+  --dash-hi: rgb(255 255 255 / 90%);
+  --dash-text: #1d1d1f;
+  --dash-muted: #5c5c62;
+  --dash-dot: rgb(0 0 0 / 12%);
+  --dash-glass: rgb(255 255 255 / 72%);
+  --dash-shadow:
+    0 22px 40px -28px rgb(20 20 35 / 32%), 0 1px 3px rgb(20 20 35 / 8%);
+  --dash-button: #1d1d1f;
+  --dash-button-ink: #fff;
+  --dash-blue: #2f7fd1;
+  --dash-teal: #178f84;
+}
+
+.dash-app > .side {
+  z-index: 3;
+  padding: 16px 8px 12px 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--dash-side);
+  box-shadow: none;
+  color: var(--dash-text);
+}
+.dash-app .side .edge,
+.dash-app .hand__svg {
+  display: none !important;
+}
+.dash-app .brand {
+  gap: 10px;
+  padding: 0 8px 12px;
+  font:
+    700 15px/20px "Plus Jakarta Sans",
+    "DM Sans",
+    sans-serif;
+  letter-spacing: -0.015em;
+  color: var(--dash-text);
+}
+.dash-app .logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: #141517;
+  background: linear-gradient(160deg, #fff, #c9cbd1);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 8px 16px -8px rgb(0 0 0 / 80%);
+}
+.dash-app .logo svg {
+  width: 17px;
+  height: 17px;
+}
+.dash-app .nav {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--dash-muted);
+  font:
+    500 13px/18px "DM Sans",
+    system-ui,
+    sans-serif;
+  transition:
+    background-color 130ms ease-out,
+    color 130ms ease-out;
+}
+.dash-app .nav:hover {
+  background: var(--dash-raised);
+  color: var(--dash-text);
+}
+.dash-app .nav[aria-current="page"] {
+  height: 38px;
+  padding: 0 11px;
+  border-color: var(--dash-line);
+  background: var(--dash-raised);
+  box-shadow:
+    inset 0 1px 0 var(--dash-hi),
+    0 10px 16px -12px rgb(0 0 0 / 80%);
+  color: var(--dash-text);
+  font-weight: 600;
+}
+.dash-app .nav[aria-current="location"] {
+  background: var(--dash-raised);
+  color: var(--dash-text);
+}
+.dash-app .nav.ws {
+  height: 40px;
+  padding: 0 8px;
+  color: var(--dash-text);
+  font-weight: 500;
+}
+.dash-app .avatar {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  border: 0;
+  background: #33465e;
+  box-shadow: none;
+  color: #dbeafe;
+  font:
+    600 12px/1 "DM Sans",
+    system-ui,
+    sans-serif;
+}
+.dash-app .sf {
+  height: 40px;
+  margin: 6px 0 8px;
+  border: 1px solid var(--dash-line);
+  border-radius: 12px;
+  background: var(--dash-glass);
+  box-shadow:
+    inset 0 1px 0 var(--dash-hi),
+    0 10px 18px -14px rgb(0 0 0 / 80%);
+}
+.dash-app .field input {
+  color: var(--dash-text);
+  font:
+    500 13px/18px "DM Sans",
+    system-ui,
+    sans-serif;
+}
+.dash-app .field input::placeholder,
+.dash-app .sf > svg:not(.hand__svg),
+.dash-app .keycap {
+  color: var(--dash-muted);
+}
+.dash-app .keycap {
+  border: 0;
+  background: var(--dash-raised);
+  font:
+    500 12px/16px "DM Sans",
+    system-ui,
+    sans-serif;
+}
+.dash-app .sec {
+  margin: 14px 12px 4px;
+}
+.dash-app .sec .label {
+  color: var(--dash-muted);
+  font:
+    500 11px/15px "DM Sans",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dash-app .nav.sub,
+.dash-app .recents .nav {
+  height: 32px;
+  padding-left: 12px;
+  font-size: 12.5px;
+}
+.dash-app .nav.sub {
+  padding-left: 40px;
+}
+.dash-app .share {
+  padding: 12px;
+  border: 1px solid var(--dash-line);
+  border-radius: 14px;
+  background: var(--dash-glass);
+  box-shadow:
+    inset 0 1px 0 var(--dash-hi),
+    var(--dash-shadow);
+}
+.dash-app .share b {
+  color: var(--dash-text);
+}
+.dash-app .share span {
+  color: var(--dash-muted);
+}
+.dash-app .me {
+  color: var(--dash-text);
+}
+.dash-app .me .mini {
+  color: var(--dash-muted);
+}
+
+.dash-app .main {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  margin: 10px 10px 10px 6px;
+  padding: 32px 32px 80px;
+  overflow-x: hidden;
+  border: 1px solid var(--dash-line);
+  border-radius: 22px;
+  background: var(--dash-panel);
+  box-shadow:
+    inset 0 1px 0 var(--dash-hi),
+    var(--dash-shadow);
+  color: var(--dash-text);
+}
+.dash-app .main::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: 360px;
+  background:
+    radial-gradient(60% 75% at 30% 0%, rgb(122 184 245 / 10%), transparent 70%),
+    radial-gradient(45% 60% at 80% 0%, rgb(95 208 197 / 7%), transparent 70%);
+  content: "";
+  pointer-events: none;
+}
+.dash-app .main > * {
+  position: relative;
+  z-index: 1;
+}
+.dash-app .page h1 {
+  color: var(--dash-text);
+  font:
+    700 32px/1.15 "Plus Jakarta Sans",
+    "DM Sans",
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.dash-app .page p {
+  margin-top: 6px;
+  color: var(--dash-muted);
+  font:
+    400 15px/20px "DM Sans",
+    system-ui,
+    sans-serif;
+}
+.dash-app .actions {
+  gap: 10px;
+}
+.dash-app .btn {
+  height: 40px;
+  border: 1px solid var(--dash-line);
+  border-radius: 12px;
+  background: var(--dash-glass);
+  box-shadow:
+    inset 0 1px 0 var(--dash-hi),
+    0 12px 20px -14px rgb(0 0 0 / 80%);
+  color: var(--dash-text);
+  font:
+    500 13px/18px "DM Sans",
+    system-ui,
+    sans-serif;
+}
+.dash-app .btn:hover {
+  background: var(--dash-raised);
+}
+.dash-app .btn--primary {
+  border-color: transparent;
+  background: var(--dash-button);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 50%),
+    0 12px 22px -12px rgb(0 0 0 / 75%);
+  color: var(--dash-button-ink);
+  font-weight: 600;
+}
+.dash-app .btn--primary:hover {
+  filter: brightness(1.08);
+}
+.dash-app .bar {
+  gap: 12px;
+  margin: 24px 0;
+}
+.dash-app .seg {
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--dash-line);
+  border-radius: 14px;
+  background: var(--dash-base);
+  box-shadow: none;
+}
+.dash-app .bar .seg button {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--dash-muted);
+  font:
+    500 13px/18px "DM Sans",
+    system-ui,
+    sans-serif;
+}
+.dash-app .bar .seg button[aria-pressed="true"] {
+  background: var(--dash-raised);
+  box-shadow:
+    inset 0 1px 0 var(--dash-hi),
+    0 4px 10px rgb(0 0 0 / 25%);
+  color: var(--dash-text);
+}
+.dash-app .search2 {
+  width: 220px;
+  height: 40px;
+  border: 1px solid var(--dash-line);
+  border-radius: 12px;
+  background: var(--dash-card);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 18%);
+}
+.dash-app #sortBtn {
+  width: 132px;
+  height: 40px;
+  border: 1px solid var(--dash-line);
+  border-radius: 12px;
+  background: var(--dash-card);
+  box-shadow: none;
+  color: var(--dash-text);
+}
+.dash-app #view {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--dash-line);
+  border-radius: 12px;
+  background: var(--dash-base);
+}
+.dash-app #view button {
+  width: 34px;
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dash-muted);
+}
+.dash-app #view button[aria-pressed="true"] {
+  background: var(--dash-raised);
+  color: var(--dash-text);
+}
+.dash-app .grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(248px, 100%), 1fr));
+  gap: 20px;
+}
+.dash-app .proj {
+  overflow: hidden;
+  border: 1px solid var(--dash-line);
+  border-radius: 18px;
+  background: var(--dash-card);
+  box-shadow:
+    inset 0 1px 0 var(--dash-hi),
+    var(--dash-shadow);
+  transition:
+    transform 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+.dash-app .proj:hover {
+  transform: translateY(-3px);
+  background: var(--dash-card);
+  box-shadow:
+    inset 0 1px 0 var(--dash-hi),
+    var(--dash-shadow);
+}
+.dash-app .proj__link,
+.dash-app .meta .name,
+.dash-app .meta > span {
+  color: var(--dash-text);
+}
+.dash-app .thumb {
+  height: 184px;
+  aspect-ratio: auto;
+  border: 0;
+  border-bottom: 1px solid var(--dash-line);
+  border-radius: 0;
+  background-color: var(--dash-panel);
+  background-image: radial-gradient(var(--dash-dot) 1px, transparent 1.3px);
+  background-size: 16px 16px;
+}
+.dash-app .meta {
+  min-height: 72px;
+  padding: 14px 16px;
+}
+.dash-app .meta .name {
+  font:
+    600 15px/20px "DM Sans",
+    system-ui,
+    sans-serif;
+}
+.dash-app .meta > span {
+  color: var(--dash-muted);
+  font:
+    400 12px/16px "DM Sans",
+    system-ui,
+    sans-serif;
+}
+.dash-app .proj .tool {
+  top: 8px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--dash-line);
+  border-radius: 10px;
+  background: var(--dash-glass);
+  box-shadow:
+    inset 0 1px 0 var(--dash-hi),
+    0 8px 14px -10px rgb(0 0 0 / 80%);
+  color: var(--dash-muted);
+}
+.dash-app .proj .star {
+  right: 46px;
+}
+.dash-app .proj .more {
+  right: 8px;
+}
+.dash-app .proj .tool:hover {
+  background: var(--dash-raised);
+  color: var(--dash-text);
+}
+.dash-app .proj .star[aria-pressed="true"] {
+  color: #f2cb64;
+}
+.dash-app .new {
+  min-height: 250px;
+  gap: 10px;
+  border: 1px dashed var(--dash-line);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--dash-muted);
+  font:
+    500 13px/18px "DM Sans",
+    system-ui,
+    sans-serif;
+}
+.dash-app .new:hover {
+  border-color: var(--dash-muted);
+  background: var(--dash-glass);
+  color: var(--dash-text);
+}
+.dash-app .new .dash {
+  display: none;
+}
+.dash-app .new .ghost {
+  display: none;
+}
+.dash-app .new .lbl {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.dash-app .new .lbl .ic {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--dash-line);
+  border-radius: 50%;
+  background: var(--dash-raised);
+  box-shadow: inset 0 1px 0 var(--dash-hi);
+}
+.dash-app .new .lbl .ic svg {
+  width: 18px;
+  height: 18px;
+}
+.dash-app .dash-menu,
+.dash-app .dashboard-popover,
+.dash-app .dashboard-workspace-menu {
+  border: 1px solid var(--dash-line);
+  border-radius: 14px;
+  background: var(--dash-card);
+  box-shadow: var(--dash-shadow);
+  color: var(--dash-text);
+}
+
+@media (max-width: 1100px) {
+  .dash-app .main {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+}
+@media (max-width: 900px) {
+  .dash-app .topbar {
+    border-bottom: 1px solid var(--dash-line);
+    background: var(--dash-side);
+    color: var(--dash-text);
+  }
+  .dash-app > .side {
+    border-right: 1px solid var(--dash-line);
+    background: var(--dash-side);
+  }
+  .dash-app .side__foot {
+    background: var(--dash-side);
+  }
+  .dash-app .side__foot::before {
+    background: linear-gradient(transparent, var(--dash-side));
+  }
+  .dash-app .main {
+    margin: 8px;
+    padding: 20px 16px 32px;
+    border-radius: 18px;
+  }
+  .dash-app .page h1 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}

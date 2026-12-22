@@ -83,7 +83,7 @@ export function CanvasNavigation({
           <nav
             ref={pathRef}
             aria-label="Canvas path"
-            className="paper sketch-menu pointer-events-auto min-w-0 max-w-[70%] overflow-x-auto px-2 py-1.5 text-xs"
+            className="paper sketch-menu workspace-chrome-menu pointer-events-auto min-w-0 max-w-[70%] overflow-x-auto px-2 py-1.5 text-xs"
           >
             <ol className="flex w-max max-w-none items-center gap-1">
               <li>
@@ -132,7 +132,7 @@ export function CanvasNavigation({
         ) : (
           <span aria-hidden="true" />
         )}
-        <div className="paper sketch-menu pointer-events-auto flex shrink-0 gap-1 p-1">
+        <div className="paper sketch-menu workspace-chrome-menu pointer-events-auto flex shrink-0 gap-1 p-1">
           {onDuplicate && (
             <>
               <span className="self-center px-1 text-xs ws-muted">

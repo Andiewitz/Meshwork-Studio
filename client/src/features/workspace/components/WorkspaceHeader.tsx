@@ -272,7 +272,7 @@ export function WorkspaceHeader({
             </PopoverTrigger>
 
             <PopoverContent
-              className="sketch-menu w-72 max-w-[calc(100vw-2rem)] max-h-[min(75vh,680px)] overflow-y-auto z-[200] space-y-1"
+              className="sketch-menu workspace-chrome-menu w-72 max-w-[calc(100vw-2rem)] max-h-[min(75vh,680px)] overflow-y-auto z-[200] space-y-1"
               side="bottom"
               align="start"
               sideOffset={8}
@@ -485,7 +485,7 @@ export function WorkspaceHeader({
                   </button>
                 </PopoverTrigger>
                 <PopoverContent
-                  className="sketch-menu w-60 p-3 z-[300] space-y-3"
+                  className="sketch-menu workspace-chrome-menu w-60 p-3 z-[300] space-y-3"
                   side="right"
                   align="start"
                   sideOffset={8}

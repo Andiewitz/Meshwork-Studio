@@ -28,6 +28,7 @@ import {
   CheckIcon as Check,
 } from "@heroicons/react/24/outline";
 import { Hand } from "@/lib/sketch/Hand";
+import { getRecentProjectIds } from "@/features/projects/recent-projects";
 
 type Tab = "mine" | "shared" | "recent";
 type SortKey = "edited" | "name" | "created";
@@ -173,6 +174,7 @@ export default function Home() {
   }, [sortOpen]);
 
   const isWorkspacesPage = location === "/workspaces";
+  const isStarredPage = location === "/starred";
 
   const handleDelete = (id: string) => {
     const project = workspaces?.find((item) => item.id === id);
@@ -187,14 +189,22 @@ export default function Home() {
     let result = workspaces.filter((ws) => {
       if (q && !ws.title.toLowerCase().includes(q)) return false;
       const owned = !ws.userId || !user?.id || ws.userId === user.id;
+      if (isStarredPage) return owned && !!ws.isFavorite;
       if (activeTab === "mine") return owned;
       if (activeTab === "shared") return !owned;
       return true;
     });
     const edited = (ws: (typeof workspaces)[number]) =>
       new Date(ws.updatedAt || ws.createdAt || 0).getTime();
-    if (activeTab === "recent") {
-      result = [...result].sort((a, b) => edited(b) - edited(a));
+    if (activeTab === "recent" && !isStarredPage) {
+      const recentIds = getRecentProjectIds();
+      const order = new Map(recentIds.map((id, index) => [id, index]));
+      result = result
+        .filter((workspace) => order.has(workspace.id))
+        .sort(
+          (a, b) =>
+            (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity),
+        );
     } else if (sortKey === "name") {
       result = [...result].sort((a, b) =>
         a.title.localeCompare(b.title, undefined, { sensitivity: "base" }),
@@ -209,11 +219,12 @@ export default function Home() {
       result = [...result].sort((a, b) => edited(b) - edited(a));
     }
     return result;
-  }, [workspaces, searchTerm, activeTab, sortKey, user?.id]);
+  }, [workspaces, searchTerm, activeTab, sortKey, user?.id, isStarredPage]);
 
-  const displayWorkspaces = isWorkspacesPage
-    ? filteredWorkspaces
-    : filteredWorkspaces.slice(0, 20);
+  const displayWorkspaces =
+    isWorkspacesPage || isStarredPage
+      ? filteredWorkspaces
+      : filteredWorkspaces.slice(0, 20);
 
   const TABS: { key: Tab; long: string; short: string }[] = [
     { key: "mine", long: "My projects", short: "My projects" },
@@ -227,13 +238,27 @@ export default function Home() {
   return (
     <>
       <Helmet>
-        <title>{isWorkspacesPage ? "Projects" : "Home"}</title>
+        <title>
+          {isStarredPage
+            ? "Starred projects"
+            : isWorkspacesPage
+              ? "Projects"
+              : "Home"}
+        </title>
       </Helmet>
 
       <header className="page dash-page">
         <div>
-          <h1>What should we build, {firstName}?</h1>
-          <p>Design, auto-sync, and manage cloud infrastructure diagrams.</p>
+          <h1>
+            {isStarredPage
+              ? "Starred projects"
+              : `What should we build, ${firstName}?`}
+          </h1>
+          <p>
+            {isStarredPage
+              ? "Your saved diagrams, ready when you are."
+              : "Design, auto-sync, and manage cloud infrastructure diagrams."}
+          </p>
         </div>
         <div className="actions">
           <Hand seed="act-templates" r={8}>
@@ -289,21 +314,23 @@ export default function Home() {
       )}
 
       <div className="bar">
-        <Hand seed="tabs" r={10}>
-          <div className="seg" id="tabs" role="group" aria-label="Projects">
-            {TABS.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                aria-pressed={activeTab === tab.key}
-                onClick={() => setActiveTab(tab.key)}
-              >
-                <span className="tl">{tab.long}</span>
-                <span className="ts">{tab.short}</span>
-              </button>
-            ))}
-          </div>
-        </Hand>
+        {!isStarredPage && (
+          <Hand seed="tabs" r={10}>
+            <div className="seg" id="tabs" role="group" aria-label="Projects">
+              {TABS.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  aria-pressed={activeTab === tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                >
+                  <span className="tl">{tab.long}</span>
+                  <span className="ts">{tab.short}</span>
+                </button>
+              ))}
+            </div>
+          </Hand>
+        )}
 
         <div className="bar__r">
           <Hand seed="search2" r={6}>
@@ -439,18 +466,24 @@ export default function Home() {
           <h2>
             {searchTerm
               ? "No projects match your search"
-              : activeTab === "shared"
-                ? "Nothing shared with you yet"
-                : activeTab === "recent"
-                  ? "No recently viewed projects"
-                  : "No projects yet"}
+              : isStarredPage
+                ? "No starred projects yet"
+                : activeTab === "shared"
+                  ? "Nothing shared with you yet"
+                  : activeTab === "recent"
+                    ? "No recently viewed projects"
+                    : "No projects yet"}
           </h2>
           <p>
             {searchTerm
               ? "Try a different search."
-              : "Create your first project to get started."}
+              : isStarredPage
+                ? "Star a project from its card to keep it close at hand."
+                : activeTab === "recent"
+                  ? "Projects you open will appear here."
+                  : "Create your first project to get started."}
           </p>
-          {!searchTerm && activeTab === "mine" && (
+          {!searchTerm && !isStarredPage && activeTab === "mine" && (
             <div className="actions">
               <Hand seed="empty-new" r={8}>
                 <button
@@ -479,7 +512,7 @@ export default function Home() {
                 viewMode={viewMode}
               />
             ))}
-            {activeTab === "mine" && !searchTerm && (
+            {!isStarredPage && activeTab === "mine" && !searchTerm && (
               <NewProjectTile onClick={() => setIsCreateOpen(true)} />
             )}
           </section>

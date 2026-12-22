@@ -81,6 +81,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { useLocation, useParams } from "wouter";
 import { PENDING_TEMPLATE_KEY } from "@/features/projects/templates/template-recovery";
+import { recordRecentProject } from "@/features/projects/recent-projects";
 
 import { nodeAccessibleLabel } from "@/features/canvas/nodes/node-presentation";
 import { type ConnectionPreset } from "@/features/workspace/utils/connection-styles";
@@ -149,6 +150,9 @@ import { materializeRootCanvas } from "@/features/workspace/utils/nested-canvas"
 function WorkspaceView() {
   const [, setLocation] = useLocation();
   const { id } = useParams<{ id?: string }>();
+  useEffect(() => {
+    if (id) recordRecentProject(id);
+  }, [id]);
   const workspaceId = id || "";
   const [cacheOwner] = useState(() =>
     Array.from(crypto.getRandomValues(new Uint8Array(16)), (value) =>
@@ -1655,7 +1659,7 @@ function WorkspaceView() {
             {roleError && (
               <div
                 role="alert"
-                className="paper sketch-menu absolute top-16 left-4 right-4 z-[1000] p-3 text-sm"
+                className="paper sketch-menu workspace-chrome-menu absolute top-16 left-4 right-4 z-[1000] p-3 text-sm"
               >
                 Could not load your workspace permissions. Editing is
                 temporarily unavailable.{" "}
@@ -1908,7 +1912,7 @@ function WorkspaceView() {
                       Math.min(menu.left, window.innerWidth - 216),
                     ),
                   }}
-                  className="paper sketch-menu fixed z-[100] min-w-[200px] max-h-[min(28rem,75vh)] overflow-y-auto"
+                  className="paper sketch-menu workspace-chrome-menu fixed z-[100] min-w-[200px] max-h-[min(28rem,75vh)] overflow-y-auto"
                   onClick={() => setMenu(null)}
                 >
                   {(() => {
