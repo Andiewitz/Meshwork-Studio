@@ -38,6 +38,7 @@ import {
   CommandLineIcon,
   DocumentDuplicateIcon,
   DocumentTextIcon,
+  ExclamationTriangleIcon,
   MagnifyingGlassIcon,
   MoonIcon,
   PencilSquareIcon,
@@ -61,6 +62,19 @@ import { Link } from "wouter";
 import { CollaboratorsDialog } from "@/features/projects/sharing/CollaboratorsDialog";
 import { WorkspaceMembers } from "@/features/projects/sharing/WorkspaceMembers";
 import type { DiagramImportMode } from "@/features/canvas/editing/use-canvas-export";
+
+function saveStatusLabel(status: string) {
+  switch (status) {
+    case "saving":
+      return "Saving changes";
+    case "saved":
+      return "All changes saved";
+    case "offline_saved":
+      return "Changes saved locally; waiting to sync";
+    default:
+      return "Changes not saved";
+  }
+}
 
 export interface WorkspaceHeaderProps {
   theme: "dark" | "light";
@@ -650,34 +664,41 @@ export function WorkspaceHeader({
             {workspace?.title || "Untitled project"}
           </span>
 
-          {/* Save Status dot */}
+          {/* Save status */}
           <div
-            className="workspace-save-indicator"
+            className="workspace-save-indicator gap-1.5"
             role="status"
-            aria-label={
-              saveStatus === "saving"
-                ? "Saving"
-                : saveStatus === "saved"
-                  ? "All changes saved"
-                  : "Unsaved changes"
-            }
-            title={
-              saveStatus === "saving"
-                ? "Saving..."
-                : saveStatus === "saved"
-                  ? "All changes saved"
-                  : "Unsaved changes"
-            }
+            aria-label={saveStatusLabel(saveStatus)}
+            title={saveStatusLabel(saveStatus)}
           >
             {saveStatus === "saving" ? (
               <ArrowPathIcon className="w-3.5 h-3.5 text-amber-400 animate-spin" />
+            ) : saveStatus === "unsaved" ? (
+              <ExclamationTriangleIcon className="w-3.5 h-3.5 text-red-400" />
             ) : (
               <CheckCircleIcon
                 className={`w-3.5 h-3.5 ${
-                  saveStatus === "saved" ? "text-emerald-400" : "ws-dim"
+                  saveStatus === "saved" ? "text-emerald-400" : "text-amber-400"
                 }`}
               />
             )}
+            <span
+              className={`hidden whitespace-nowrap text-[10px] font-medium sm:inline ${
+                saveStatus === "saved"
+                  ? "text-emerald-400"
+                  : saveStatus === "unsaved"
+                    ? "text-red-400"
+                    : "text-amber-400"
+              }`}
+            >
+              {saveStatus === "saving"
+                ? "Saving…"
+                : saveStatus === "saved"
+                  ? "Saved"
+                  : saveStatus === "offline_saved"
+                    ? "Saved locally"
+                    : "Unsaved"}
+            </span>
           </div>
         </div>
         <div className="workspace-floating-group workspace-actions-group">
