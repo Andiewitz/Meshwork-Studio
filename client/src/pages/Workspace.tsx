@@ -1583,6 +1583,7 @@ function WorkspaceView() {
         userRole={userRole}
         canEdit={canEdit}
         canDelete={canDelete}
+        hasCanvasContent={nodes.length > 0 || edges.length > 0}
         saveStatus={saveStatus}
         canUndo={canUndo && !draftConflict && canvasTransition === "idle"}
         canRedo={canRedo && !draftConflict && canvasTransition === "idle"}

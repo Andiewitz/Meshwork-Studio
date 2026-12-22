@@ -92,6 +92,7 @@ export interface WorkspaceHeaderProps {
   userRole: string;
   canEdit: boolean;
   canDelete: boolean;
+  hasCanvasContent: boolean;
   saveStatus: string;
   canUndo: boolean;
   canRedo: boolean;
@@ -142,6 +143,7 @@ export function WorkspaceHeader({
   userRole,
   canEdit,
   canDelete,
+  hasCanvasContent,
   saveStatus,
   canUndo,
   canRedo,
@@ -194,6 +196,34 @@ export function WorkspaceHeader({
   const [jsonImportMode, setJsonImportMode] =
     useState<DiagramImportMode>("NEW");
   const importFileRef = useRef<HTMLInputElement>(null);
+  const selectedImportFile = useRef<File | null>(null);
+
+  const handleSelectImportFile = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    selectedImportFile.current = file;
+    setJsonImportMode(hasCanvasContent ? "NEW" : "REPLACE");
+    setJsonText("");
+    setJsonPreview(null);
+    setJsonError(null);
+    setJsonEditorOpen(true);
+    event.target.value = "";
+
+    try {
+      const text = await file.text();
+      if (selectedImportFile.current !== file) return;
+      setJsonText(text);
+      const preview = await previewImportJson(text);
+      if (selectedImportFile.current === file) setJsonPreview(preview);
+    } catch (error: unknown) {
+      if (selectedImportFile.current === file) {
+        setJsonPreview(null);
+        setJsonError(error instanceof Error ? error.message : String(error));
+      }
+    }
+  };
 
   const handleStartRename = () => {
     setRenameValue(workspace?.title || "");
@@ -573,10 +603,12 @@ export function WorkspaceHeader({
                   <button
                     onClick={() => {
                       setProjectMenuOpen(false);
+                      selectedImportFile.current = null;
                       setJsonEditorOpen(true);
                       setJsonText("");
                       setJsonPreview(null);
                       setJsonError(null);
+                      setJsonImportMode(hasCanvasContent ? "NEW" : "REPLACE");
                     }}
                     className="sketch-mi"
                   >
@@ -587,7 +619,7 @@ export function WorkspaceHeader({
                     ref={importFileRef}
                     type="file"
                     accept=".json"
-                    onChange={handleImportJson}
+                    onChange={handleSelectImportFile}
                     className="hidden"
                   />
                 </>
@@ -792,8 +824,8 @@ export function WorkspaceHeader({
           <DialogHeader>
             <DialogTitle>Edit or paste diagram JSON</DialogTitle>
             <DialogDescription className="ws-muted">
-              Paste an exported diagram or edit its JSON. Preview validates the
-              graph and shows its nodes and connections before import.
+              Paste a diagram or choose a JSON file. Review the preview, then
+              open it as a project, insert it here, or replace this diagram.
             </DialogDescription>
           </DialogHeader>
           <div className="grid min-h-[420px] gap-4 lg:grid-cols-2">
@@ -811,6 +843,7 @@ export function WorkspaceHeader({
                 spellCheck={false}
                 value={jsonText}
                 onChange={(event) => {
+                  selectedImportFile.current = null;
                   setJsonText(event.target.value);
                   setJsonPreview(null);
                   setJsonError(null);
@@ -916,7 +949,20 @@ export function WorkspaceHeader({
               disabled={!jsonPreview || !canEdit}
               onClick={() => {
                 if (!jsonPreview) return;
-                handleImportText(jsonText, jsonImportMode);
+                const file = selectedImportFile.current;
+                selectedImportFile.current = null;
+                if (file) {
+                  const target = {
+                    files: [file],
+                    value: "",
+                  } as unknown as HTMLInputElement;
+                  handleImportJson(
+                    { target } as React.ChangeEvent<HTMLInputElement>,
+                    jsonImportMode,
+                  );
+                } else {
+                  handleImportText(jsonText, jsonImportMode);
+                }
                 setJsonEditorOpen(false);
               }}
             >
