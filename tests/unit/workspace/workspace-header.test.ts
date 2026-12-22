@@ -39,6 +39,7 @@ it("keeps one project title and provides actions through the project menu", asyn
     userRole: "workspace-owner",
     canEdit: true,
     canDelete: true,
+    hasCanvasContent: false,
     saveStatus: "saved",
     canUndo: true,
     canRedo: true,
