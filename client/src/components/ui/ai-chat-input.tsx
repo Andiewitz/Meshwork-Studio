@@ -31,14 +31,7 @@ export interface ModelOption {
 }
 
 export const OPENROUTER_FREE_MODELS: ModelOption[] = [
-  { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash", provider: "Google" },
-  {
-    id: "gemini-3.5-flash-lite",
-    label: "Gemini 3.5 Flash Lite",
-    provider: "Google",
-  },
-  { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash", provider: "Google" },
-  { id: "gemini-3.7-flash", label: "Gemini 3.7 Flash", provider: "Google" },
+  { id: "gemini-4-helium", label: "Gemini 4 Helium", provider: "Google" },
 ];
 
 // ----------------------------------------------------------------------

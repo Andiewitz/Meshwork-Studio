@@ -75,7 +75,7 @@ describe("Jenkos DB Schemas & Zod Validation", () => {
           },
         ],
         metadata: {
-          model: "gemini-3.5-flash",
+          model: "gemini-4-helium",
           tokensUsed: 420,
           latencyMs: 850,
         },

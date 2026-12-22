@@ -2,7 +2,7 @@ export const aiCatalog = [
   {
     id: "gemini",
     name: "Google Gemini",
-    models: ["gemini-3.5-flash", "gemini-3.5-flash-lite"],
+    models: ["gemini-4-helium"],
     tools: true,
     requiresByok: false,
     isDefault: true,

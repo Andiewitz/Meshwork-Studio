@@ -5,7 +5,7 @@ import { getActiveKeyForProvider, getApiKeyWithPlaintext } from "../db/storage";
 const log = createChildLogger("ai-resolver");
 
 export const DEFAULT_PROVIDER = "gemini";
-export const DEFAULT_FREE_MODEL = "gemini-3.5-flash";
+export const DEFAULT_FREE_MODEL = "gemini-4-helium";
 export const DEFAULT_OPENROUTER_FREE_MODEL = "openrouter/free";
 
 const ALLOWED_MODELS: Record<string, readonly string[]> = Object.fromEntries(

@@ -194,7 +194,7 @@ describe("AI Chat Route Integration Tests", () => {
         .set("x-test-user-id", "1")
         .send({
           provider: "gemini",
-          model: "gemini-3.5-flash",
+          model: "gemini-4-helium",
           messages: [{ role: "user", content: "Hello" }],
           tools: [
             {

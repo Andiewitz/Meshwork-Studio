@@ -3,8 +3,9 @@ import type { ChatCompletionRequest } from "./types";
 
 export * from "./types";
 
-export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash";
+export const DEFAULT_GEMINI_MODEL = "gemini-4-helium";
 export const BACKUP_GEMINI_MODELS = [
+  "gemini-4-helium",
   "gemini-3.5-flash",
   "gemini-3.5-flash-lite",
   "gemini-2.5-flash",

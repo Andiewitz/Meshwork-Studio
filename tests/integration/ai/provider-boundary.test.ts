@@ -75,7 +75,7 @@ describe("AI chat provider boundary", () => {
       .post("/api/v1/ai/chat")
       .send({
         provider: "gemini",
-        model: "gemini-3.5-flash",
+        model: "gemini-4-helium",
         stream: false,
         messages: [{ role: "user", content: "Add a server" }],
         tools: [
@@ -94,7 +94,7 @@ describe("AI chat provider boundary", () => {
     const upstream = vi.fn(
       async (input: RequestInfo | URL, init?: RequestInit) => {
         expect(String(input)).toContain(
-          "generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent",
+          "generativelanguage.googleapis.com/v1beta/models/gemini-4-helium:generateContent",
         );
         const body = JSON.parse(String(init?.body));
         expect(body.generationConfig.maxOutputTokens).toBe(2048);

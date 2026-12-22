@@ -367,7 +367,7 @@ export async function runJenkosAgent({
   currentEdges,
   viewportCenter,
   memories,
-  model = "gemini-3.5-flash",
+  model = "gemini-4-helium",
   onStatusUpdate,
   selectionScope,
 }: SendAgentPromptOptions): Promise<AgentRunResponse> {

@@ -88,7 +88,7 @@ it("enables Google Search and filters citations at the Gemini boundary", async (
   );
   vi.stubGlobal("fetch", mock);
   const data = await createGeminiChatCompletion("test-key", {
-    model: "gemini-3.5-flash",
+    model: "gemini-4-helium",
     messages: [{ role: "user", content: "Which queue?" }],
     webSearch: true,
   });

@@ -91,7 +91,7 @@ describe("resolveProviderForRequest", () => {
       const result = await resolveProviderForRequest(
         userId,
         undefined,
-        "gemini-3.5-flash",
+        "gemini-4-helium",
       );
 
       expect(result.model).toBe("openrouter/free");
@@ -103,11 +103,11 @@ describe("resolveProviderForRequest", () => {
       const result = await resolveProviderForRequest(
         userId,
         "gemini",
-        "gemini-3.5-flash",
+        "gemini-4-helium",
       );
       expect(result).toEqual({
         provider: "gemini",
-        model: "gemini-3.5-flash",
+        model: "gemini-4-helium",
         apiKey: "gemini-key",
         source: "fallback",
       });
