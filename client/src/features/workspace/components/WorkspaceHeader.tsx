@@ -78,7 +78,7 @@ function saveStatusLabel(status: string) {
 
 export interface WorkspaceHeaderProps {
   theme: "dark" | "light";
-  onToggleTheme: () => void;
+  onToggleTheme: (source?: HTMLElement) => void;
   onOpenSearch: () => void;
   onPresent: () => void;
   presentDisabled: boolean;
@@ -395,9 +395,9 @@ export function WorkspaceHeader({
               )}
               <button
                 type="button"
-                onClick={() => {
+                onClick={(event) => {
                   setProjectMenuOpen(false);
-                  onToggleTheme();
+                  onToggleTheme(event.currentTarget);
                 }}
                 className="sketch-mi"
               >
@@ -784,7 +784,7 @@ export function WorkspaceHeader({
 
           <button
             type="button"
-            onClick={onToggleTheme}
+            onClick={(event) => onToggleTheme(event.currentTarget)}
             aria-label={
               theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
             }

@@ -725,10 +725,10 @@ html {
 
   @keyframes meshwork-theme-reveal {
     from {
-      clip-path: circle(0 at 50% 100%);
+      clip-path: circle(0 at var(--theme-transition-origin, 50% 100%));
     }
     to {
-      clip-path: circle(155vmax at 50% 100%);
+      clip-path: circle(155vmax at var(--theme-transition-origin, 50% 100%));
     }
   }
 }

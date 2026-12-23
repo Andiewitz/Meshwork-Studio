@@ -18,7 +18,7 @@ import {
 
 const ThemeContext = createContext<{
   theme: Theme;
-  toggleTheme: () => void;
+  toggleTheme: (source?: HTMLElement) => void;
 } | null>(null);
 
 function readTheme(): Theme {
@@ -43,8 +43,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", syncTheme);
   }, []);
 
-  const toggleTheme = () => {
+  const toggleTheme = (source?: HTMLElement) => {
     const nextTheme = theme === "dark" ? "light" : "dark";
+    const bounds = source?.getBoundingClientRect();
+    const originX = bounds ? bounds.left + bounds.width / 2 : innerWidth / 2;
+    const originY = bounds ? bounds.top + bounds.height / 2 : innerHeight / 2;
+    document.documentElement.style.setProperty(
+      "--theme-transition-origin",
+      `${originX}px ${originY}px`,
+    );
     const updateTheme = () => {
       flushSync(() => {
         setTheme(nextTheme);
@@ -95,7 +102,7 @@ export function GlobalThemeToggle() {
     <button
       type="button"
       className="global-theme-toggle"
-      onClick={toggleTheme}
+      onClick={(event) => toggleTheme(event.currentTarget)}
       aria-label={label}
       title={label}
     >

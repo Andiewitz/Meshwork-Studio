@@ -255,8 +255,8 @@ export default function Settings() {
                       key={mode}
                       type="button"
                       aria-pressed={theme === mode}
-                      onClick={() => {
-                        if (theme !== mode) toggleTheme();
+                      onClick={(event) => {
+                        if (theme !== mode) toggleTheme(event.currentTarget);
                       }}
                       className="settings-theme-option"
                     >
