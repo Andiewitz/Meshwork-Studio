@@ -33,7 +33,8 @@ const modelName = (model: string) =>
   model
     .replace("gemini-", "Gemini ")
     .replace("-flash", " Flash")
-    .replace("-lite", " Lite");
+    .replace("-lite", " Lite")
+    .replace("-helium", " Helium");
 export const agentChoices = [
   { id: "default", name: "Application default" },
   ...aiCatalog

@@ -77,7 +77,7 @@ it("shows a named chat, useful composer, full model names and a working close bu
   ).toContain("Ask Jenkos");
   expect(
     document.querySelector('select[aria-label="AI model"]')?.textContent,
-  ).toContain("Gemini 3.5 Flash Lite");
+  ).toContain("Gemini 4 Helium");
   expect(document.querySelector('[title="Chat History"]')).toBeNull();
   await act(async () =>
     document
