@@ -42,7 +42,7 @@ it("opens the collapsed assistant and focuses its message field", async () => {
     ),
   );
   const input = document.createElement("textarea");
-  input.setAttribute("aria-label", "Message Jenkos");
+  input.setAttribute("aria-label", "Message Cleo");
   host.querySelector("#workspace-ai-chat")!.append(input);
   await act(async () =>
     host

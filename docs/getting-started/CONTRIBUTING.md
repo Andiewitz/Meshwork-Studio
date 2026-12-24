@@ -108,7 +108,7 @@ and API routes call the same record a **workspace**; for example,
 `/api/v1/workspaces` is the project API. The `features/projects` directory
 handles the dashboard, project actions and sharing. `features/workspace`
 contains the editor interface, while `features/canvas` contains the diagram's
-nodes, editing and persistence. The `jenkos` name refers to the AI assistant.
+nodes, editing and persistence. The internal name `jenkos` refers to Cleo, the AI assistant.
 These terms appear in persisted data and API contracts, so changing a label
 does not mean those contracts can be renamed without a migration.
 

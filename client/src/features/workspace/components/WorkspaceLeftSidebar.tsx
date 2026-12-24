@@ -1,4 +1,5 @@
 import { useCanvasDocument } from "@/features/canvas/editing/CanvasDocument";
+import { CleoFace, CleoWelcome } from "./Cleo";
 import { ArchitectureQuestions } from "./ArchitectureQuestions";
 import {
   inspectDiagram,
@@ -13,7 +14,6 @@ import {
   Pencil,
   Route,
   ScanLine,
-  Sparkles,
   Square,
   SquarePen,
   Workflow,
@@ -112,7 +112,7 @@ export function WorkspaceLeftSidebar({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [agentStatus, setAgentStatus] = useState("Consulting Jenkos...");
+  const [agentStatus, setAgentStatus] = useState("Cleo is thinking…");
 
   const [selectedModel, setSelectedModel] = useState("default");
   const [editScope, setEditScope] = useState<"canvas" | "selection">("canvas");
@@ -275,7 +275,7 @@ export function WorkspaceLeftSidebar({
 
       setIsLoading(true);
 
-      setAgentStatus("Consulting Jenkos...");
+      setAgentStatus("Cleo is thinking…");
 
       if (isArchitectureTask) {
         window.dispatchEvent(
@@ -507,10 +507,9 @@ export function WorkspaceLeftSidebar({
     <div className="workspace-assistant flex flex-col overflow-hidden select-none">
       <div className="assistant-header">
         <div className="assistant-identity">
-          <span className="assistant-avatar">
-            <Sparkles size={17} aria-hidden />
-          </span>
-          <p className="assistant-title">Jenkos</p>
+          {messages.length > 0 && <CleoFace size={26} />}
+          <p className="assistant-title">Cleo</p>
+          <span className="assistant-label">AI</span>
         </div>
         <div className="assistant-header-actions">
           {messages.length > 0 && (
@@ -584,7 +583,7 @@ export function WorkspaceLeftSidebar({
           <div
             ref={messageFeedRef}
             role="log"
-            aria-label="Conversation with Jenkos"
+            aria-label="Conversation with Cleo"
             className="assistant-feed h-full overflow-y-auto"
             onScroll={(event) => {
               const el = event.currentTarget;
@@ -595,10 +594,17 @@ export function WorkspaceLeftSidebar({
           >
             {messages.length === 0 && (
               <div className="assistant-intro">
-                <h2 className="assistant-intro-title">What are we building?</h2>
-                <p className="assistant-intro-copy">
-                  Describe a system or ask about your canvas.
-                </p>
+                <div className="assistant-greeting">
+                  <CleoWelcome />
+                  <div>
+                    <h2 className="assistant-intro-title">
+                      What are we building?
+                    </h2>
+                    <p className="assistant-intro-copy">
+                      Describe a system or ask about this canvas.
+                    </p>
+                  </div>
+                </div>
                 <div className="assistant-suggestions">
                   {suggestions.map(({ icon: Icon, label, prompt }) => (
                     <button
@@ -607,7 +613,9 @@ export function WorkspaceLeftSidebar({
                       onClick={() => fillComposer(prompt)}
                       className="assistant-suggestion"
                     >
-                      <Icon size={16} aria-hidden />
+                      <span className="assistant-suggestion-icon">
+                        <Icon size={16} aria-hidden />
+                      </span>
                       <span>{label}</span>
                       <ArrowUpRight size={14} aria-hidden />
                     </button>
@@ -627,7 +635,7 @@ export function WorkspaceLeftSidebar({
                 <article
                   key={msg.id}
                   className="assistant-message"
-                  aria-label={msg.role === "user" ? "You" : "Jenkos"}
+                  aria-label={msg.role === "user" ? "You" : "Cleo"}
                 >
                   {msg.role === "user" ? (
                     <div className="flex flex-col items-end">
@@ -652,7 +660,7 @@ export function WorkspaceLeftSidebar({
                     <div className="min-w-0">
                       <GeminiFallbackNotice model={msg.fallbackModel} />
                       <div className="assistant-byline">
-                        <Sparkles size={14} aria-hidden /> Jenkos
+                        <CleoFace size={22} /> Cleo
                       </div>
                       <StreamingText
                         content={msg.content}
@@ -718,11 +726,7 @@ export function WorkspaceLeftSidebar({
 
             {isLoading && (
               <div role="status" className="assistant-progress">
-                <Sparkles
-                  size={15}
-                  className="motion-safe:animate-pulse"
-                  aria-hidden
-                />
+                <CleoFace size={24} thinking />
                 {agentStatus}
               </div>
             )}
@@ -788,12 +792,12 @@ export function WorkspaceLeftSidebar({
           >
             <textarea
               ref={textareaRef}
-              aria-label="Message Jenkos"
+              aria-label="Message Cleo"
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={
-                research ? "Search current documentation…" : "Ask Jenkos..."
+                research ? "Search current documentation…" : "Ask Cleo…"
               }
               className="assistant-input ws-placeholder"
               rows={1}
@@ -830,10 +834,7 @@ export function WorkspaceLeftSidebar({
                     className="sketch-menu workspace-chrome-menu assistant-options w-64 max-w-[calc(100vw-2rem)]"
                   >
                     <p className="assistant-options-title">Chat options</p>
-                    <p className="text-xs ws-muted">
-                      Enter to send · Shift+Enter for a new line · ↑ to recall
-                      your last prompt
-                    </p>
+
                     <label className="assistant-options-field">
                       <span>AI model</span>
                       <select
@@ -878,6 +879,20 @@ export function WorkspaceLeftSidebar({
                         Select affected connections too.
                       </p>
                     )}
+                    <dl className="assistant-shortcuts">
+                      <dt>Send message</dt>
+                      <dd>
+                        <kbd>Enter</kbd>
+                      </dd>
+                      <dt>New line</dt>
+                      <dd>
+                        <kbd>Shift</kbd> + <kbd>Enter</kbd>
+                      </dd>
+                      <dt>Recall last prompt</dt>
+                      <dd>
+                        <kbd>↑</kbd>
+                      </dd>
+                    </dl>
                   </PopoverContent>
                 </Popover>
               </div>

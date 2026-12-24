@@ -9,8 +9,8 @@ and `/api/v1/user/*` to it; Node verifies its signed assertions.
 The [Connector Service](connector/README.md) runs independently. It serves MCP on its own origin and reaches the application through the private connector bridge.
 
 The UI calls a saved diagram a **project**. Backend routes and storage call its
-metadata a **workspace**. Its nodes and edges belong to **canvas**. Jenkos is
-the AI assistant. These names are also part of existing API and data contracts.
+metadata a **workspace**. Its nodes and edges belong to **canvas**. Cleo is
+the AI assistant, called `jenkos` in existing routes and storage.
 
 | If you want to…                            | Read in this order                                                                                                                                                                          | Tests to start with                                                                     |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |

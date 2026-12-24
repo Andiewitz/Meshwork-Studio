@@ -1,10 +1,10 @@
-# Jenkos AI (reference)
+# Cleo AI (reference)
 
 > Status: active · Updated: 2026-10-12 · Context: the AI co-pilot that turns
 > plain-English requests into canvas diagrams. Your AI keys are encrypted —
 > how: [`../SECURITY.md`](../SECURITY.md#api-key-encryption-byok).
 
-**Jenkos** is the embedded cloud-architecture co-pilot inside Meshwork Studio.
+**Cleo** is the embedded cloud-architecture co-pilot inside Meshwork Studio.
 Describe what you want in words; it reads the current canvas, remembers past
 conversations per workspace, and adds or changes diagram nodes and edges for you.
 
@@ -12,7 +12,7 @@ conversations per workspace, and adds or changes diagram nodes and edges for you
 
 ## 🏗️ System Architecture & `jenkos_db`
 
-Jenkos owns its own dedicated database (**`jenkos_db`**), isolated under the database-per-service paradigm and accessed via `JENKOS_DATABASE_URL` (with `AI_DATABASE_URL` compatibility).
+Cleo owns its own dedicated database (**`jenkos_db`**), isolated under the database-per-service paradigm and accessed via `JENKOS_DATABASE_URL` (with `AI_DATABASE_URL` compatibility).
 
 ### Database Schema
 
@@ -30,9 +30,9 @@ Jenkos owns its own dedicated database (**`jenkos_db`**), isolated under the dat
 
 ### Provider Model
 
-Jenkos operates on a **dual-tier provider model**:
+Cleo operates on a **dual-tier provider model**:
 
-1. **Free Tier (default):** Every user gets Jenkos working out of the box with Gemini / OpenRouter fallbacks.
+1. **Free Tier (default):** Every user gets Cleo working out of the box with Gemini / OpenRouter fallbacks.
 2. **BYOK Upgrade (optional):** Users can add their own API keys (Anthropic, OpenAI, OpenRouter, Gemini) to unlock different models on their own dollar.
 
 ### Provider Resolution
@@ -71,7 +71,7 @@ from jenkos_db               from environment
 
 ### Resilience & Rate Limiting
 
-Because external LLMs frequently rate limit or temporarily drop connections, Jenkos implements a robust client-side retry mechanism:
+Because external LLMs frequently rate limit or temporarily drop connections, Cleo implements a robust client-side retry mechanism:
 
 - If a request fails (e.g., HTTP 429 Too Many Requests), the AI engine enters a retry loop with **exponential backoff** (e.g., waiting 2s, 4s, 8s).
 - During generations, Mosh uses a "pseudo-node" (a visual loading indicator placed spatially on the canvas) to indicate where new architecture will appear, providing immediate feedback while the system retries requests in the background.

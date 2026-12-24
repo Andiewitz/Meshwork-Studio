@@ -50,7 +50,7 @@ it("shows a named chat, useful composer, full model names and a working close bu
       }),
     ),
   );
-  expect(document.body.textContent).toContain("Jenkos");
+  expect(document.body.textContent).toContain("Cleo");
   await act(async () =>
     document
       .querySelector<HTMLButtonElement>('[aria-label="Expand AI chat"]')!
@@ -72,9 +72,9 @@ it("shows a named chat, useful composer, full model names and a working close bu
   });
   expect(
     document
-      .querySelector('textarea[aria-label="Message Jenkos"]')
+      .querySelector('textarea[aria-label="Message Cleo"]')
       ?.getAttribute("placeholder"),
-  ).toContain("Ask Jenkos");
+  ).toContain("Ask Cleo");
   expect(
     document.querySelector('select[aria-label="AI model"]')?.textContent,
   ).toContain("Gemini 4 Helium");

@@ -308,38 +308,60 @@
   padding: 4px;
 }
 
-/* Jenkos uses the same palette as the editor menus. */
+/* Cleo shares the editor's panel surface and dashboard preview dots. */
 .workspace-assistant {
   height: calc(100% - 20px);
   margin: 10px;
   border: 1px solid var(--chrome-line);
-  container-type: inline-size;
+  container-type: size;
+}
+.cleo-face {
+  --cleo-mint: #9ce3cc;
+  --cleo-outline: #183532;
+  flex: none;
+}
+.cleo-welcome {
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  margin: 0 auto 12px;
+  height: 116px;
+}
+.cleo-welcome::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(var(--chrome-muted) 1px, transparent 1.3px)
+    center / 14px 14px;
+  mask-image: radial-gradient(ellipse, black 25%, transparent 72%);
+  opacity: 0.35;
+}
+.cleo-connections {
+  position: absolute;
+  width: 240px;
+  color: var(--chrome-muted);
+  z-index: -1;
+}
+.cleo-welcome .cleo-face {
+  filter: drop-shadow(0 4px 4px rgb(0 0 0 / 12%));
 }
 .assistant-minimized {
-  --editor-panel: #191919;
   display: flex;
   align-items: center;
   gap: 9px;
   min-height: 42px;
   margin: 10px;
   padding: 0 13px;
-  border: 1px solid var(--ws-border);
-  border-radius: 999px;
-  background: var(--editor-panel);
-  color: var(--ws-ink);
-  box-shadow: 0 8px 24px #0004;
+  border: 1px solid var(--chrome-line);
+  border-radius: 14px;
   font-size: 13px;
   font-weight: 600;
 }
 .assistant-minimized:focus-visible {
   outline: 2px solid #6199ef;
   outline-offset: 2px;
-}
-.assistant-minimized-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
 }
 .assistant-minimized-action {
   color: var(--ws-muted);
@@ -356,7 +378,7 @@
 .workspace-assistant .workspace-user-message {
   max-width: 88%;
   padding: 10px 14px;
-  border-radius: 17px 17px 5px 17px;
+  border-radius: 12px 12px 4px 12px;
   border: 1px solid var(--chrome-line);
   background: var(--chrome-raised);
   color: var(--chrome-ink);
@@ -368,12 +390,6 @@
 .workspace-user-message .assistant-markdown p {
   white-space: pre-wrap;
 }
-:root:not([data-theme="light"]) .assistant-options {
-  --ws-surface: #1c1c1c;
-  --ws-ink: #f3f3f3;
-  --ws-muted: #b8b8b8;
-  background: var(--ws-surface);
-}
 .assistant-header-actions {
   display: flex;
   align-items: center;
@@ -384,27 +400,27 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px 12px 18px;
-  border-bottom: 1px solid var(--ws-border);
+  padding: 9px 10px 9px 16px;
+  border-bottom: 1px solid var(--chrome-line);
+  background: var(--chrome-card);
 }
 .assistant-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 650;
+  letter-spacing: -0.03em;
   line-height: 20px;
 }
 .assistant-identity {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
 }
-.assistant-avatar {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  background: var(--chrome-primary);
-  color: var(--chrome-primary-ink);
+.assistant-label {
+  font: 500 11px/16px var(--font-mono);
+  color: var(--chrome-muted);
+  border: 1px solid var(--chrome-line);
+  border-radius: 5px;
+  padding-inline: 4px;
 }
 .assistant-icon-button {
   display: inline-flex;
@@ -413,7 +429,7 @@
   flex: 0 0 34px;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: 9px;
   color: var(--ws-muted);
 }
 .assistant-icon-button:hover {
@@ -434,16 +450,21 @@
   scrollbar-width: thin;
   overflow-x: hidden;
 }
+.assistant-feed:has(.assistant-intro) {
+  display: flex;
+  flex-direction: column;
+}
 .assistant-intro {
-  max-width: 380px;
-  margin: 0 auto;
-  padding-top: clamp(6px, 6vh, 72px);
+  width: min(100%, 360px);
+  margin: auto;
+  padding-bottom: clamp(0px, 4cqh, 40px);
+}
+.assistant-greeting {
+  text-align: center;
 }
 .assistant-intro-title {
   color: var(--chrome-ink);
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.2;
+  font: 650 22px/1.25 var(--font-sans);
   letter-spacing: -0.04em;
 }
 .assistant-intro-copy {
@@ -451,32 +472,51 @@
   color: var(--chrome-muted);
   font-size: 13px;
   line-height: 1.5;
+  text-wrap: balance;
 }
 .assistant-suggestions {
   display: grid;
-  gap: 8px;
-  margin-top: 20px;
+  margin-top: 24px;
+  padding: 5px;
+  border-radius: 14px;
+  border: 1px solid var(--chrome-line);
+  background: var(--chrome-card);
+  box-shadow:
+    inset 0 1px var(--chrome-hi),
+    0 8px 16px -14px rgb(0 0 0 / 40%);
 }
 .assistant-suggestion {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 13px;
-  border: 1px solid var(--chrome-line);
-  background: var(--chrome-card);
-  font-size: 13px;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  font-size: 14px;
   font-weight: 500;
 }
-.assistant-suggestion svg {
-  color: var(--chrome-muted);
+.assistant-suggestion-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--wash-compute);
 }
-.assistant-suggestion svg:last-child {
+.assistant-suggestion:nth-child(2) .assistant-suggestion-icon {
+  background: var(--wash-stream);
+}
+.assistant-suggestion:nth-child(3) .assistant-suggestion-icon {
+  background: var(--wash-network);
+}
+.assistant-suggestion > svg {
   margin-left: auto;
+  color: var(--chrome-muted);
 }
 .assistant-suggestion:hover,
 .assistant-tools button:hover,
-.assistant-model-button:hover {
+.assistant-model-button:hover,
+.assistant-model-button[data-state="open"],
+.assistant-plan-button:enabled:hover {
   color: var(--chrome-ink);
   background: var(--chrome-raised);
 }
@@ -545,6 +585,10 @@
 }
 .assistant-composer-wrap {
   padding: 8px 12px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--chrome-line);
+  background: var(--chrome-card);
+  max-height: 75%;
+  overflow-y: auto;
 }
 .assistant-tools {
   display: flex;
@@ -577,7 +621,7 @@
 }
 .workspace-assistant .assistant-composer {
   border: 1px solid var(--chrome-line);
-  border-radius: 17px;
+  border-radius: 14px;
   padding: 10px;
   background: var(--chrome-panel);
   box-shadow: inset 0 1px var(--chrome-hi);
@@ -642,7 +686,7 @@
   min-height: 34px;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: 9px;
   padding: 0 12px;
   font-size: 12px;
   font-weight: 600;
@@ -663,12 +707,36 @@
   cursor: not-allowed;
 }
 .assistant-options {
-  border-radius: 18px;
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
   padding: 16px;
   display: grid;
   gap: 14px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  box-shadow: 0 12px 32px #0003;
+  font-family: var(--font-sans);
+}
+.assistant-shortcuts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--chrome-line);
+  padding-top: 12px;
+  color: var(--chrome-muted);
+  font-size: 12px;
+}
+.assistant-shortcuts dd {
+  text-align: right;
+}
+.assistant-shortcuts kbd {
+  display: inline-block;
+  min-width: 22px;
+  text-align: center;
+  border: 1px solid var(--chrome-line);
+  border-radius: 5px;
+  background: var(--chrome-raised);
+  color: var(--chrome-ink);
+  padding: 1px 5px;
+  font: 500 11px/16px var(--font-mono);
 }
 .assistant-options-title {
   color: var(--ws-ink);
@@ -918,9 +986,7 @@
    own SVG and portrait materials in the canvas stylesheet. */
 .workspace-editor-shell .workspace-toolbar,
 .workspace-floating-group,
-.workspace-editor-shell .workspace-properties-frame,
-.workspace-assistant,
-.assistant-minimized {
+.workspace-editor-shell .workspace-properties-frame {
   border-color: var(--editor-line);
   background: rgba(34, 35, 38, 0.82);
   box-shadow:
@@ -967,9 +1033,7 @@
 }
 :root[data-theme="light"] .workspace-editor-shell .workspace-toolbar,
 :root[data-theme="light"] .workspace-floating-group,
-:root[data-theme="light"] .workspace-editor-shell .workspace-properties-frame,
-:root[data-theme="light"] .workspace-assistant,
-:root[data-theme="light"] .assistant-minimized {
+:root[data-theme="light"] .workspace-editor-shell .workspace-properties-frame {
   background: rgba(255, 255, 255, 0.82);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
@@ -1093,15 +1157,11 @@
   .assistant-dock .assistant-header {
     padding-block: 6px;
   }
-  .assistant-dock .assistant-intro {
-    padding-top: 0;
-  }
   .assistant-dock .assistant-suggestions {
     margin-top: 12px;
-    gap: 4px;
   }
   .assistant-dock .assistant-suggestion {
-    padding-block: 8px;
+    padding-block: 5px;
   }
   .assistant-dock .assistant-feed {
     padding-block: 12px;
@@ -1117,6 +1177,56 @@
   }
   .assistant-dock .assistant-composer {
     padding: 6px 10px;
+  }
+}
+@container (max-height: 625px) {
+  .assistant-intro {
+    padding-bottom: 0;
+  }
+  .assistant-greeting {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    text-align: left;
+  }
+  .cleo-welcome {
+    height: auto;
+    margin: 0;
+  }
+  .cleo-welcome .cleo-face {
+    width: 56px;
+    height: 56px;
+  }
+  .cleo-connections,
+  .cleo-welcome::before {
+    display: none;
+  }
+  .assistant-intro-title {
+    font-size: 18px;
+  }
+  .assistant-intro-copy {
+    margin-top: 3px;
+    font-size: 12px;
+  }
+}
+@container (max-height: 425px) {
+  .assistant-dock .assistant-feed:has(.assistant-intro) {
+    padding-block: 6px;
+  }
+  .assistant-intro-copy {
+    display: none;
+  }
+  .cleo-welcome .cleo-face {
+    width: 36px;
+    height: 36px;
+  }
+  .assistant-dock .assistant-suggestions {
+    margin-top: 6px;
+  }
+  .assistant-suggestion-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
   }
 }
 @media (max-height: 660px) and (max-width: 840px) {
@@ -1196,7 +1306,7 @@
   border-color: var(--chrome-line);
 }
 .assistant-markdown code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.88em;
 }
 .assistant-markdown :not(pre) > code {

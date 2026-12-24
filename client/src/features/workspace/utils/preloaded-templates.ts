@@ -487,7 +487,7 @@ export const PRELOADED_TEMPLATES: TemplateDefinition[] = [
         type: "microservice",
         position: { x: 120, y: 400 },
         style: { width: 168, height: 72 },
-        data: { label: "Jenkos Service" },
+        data: { label: "Cleo Service" },
       },
       {
         id: "mcp",

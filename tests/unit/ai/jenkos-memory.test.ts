@@ -5,7 +5,7 @@ import {
   JENKOS_SYSTEM_PROMPT,
 } from "@/features/workspace/agent/jenkos-agent";
 
-describe("Jenkos Agent & Memory Context Formatting", () => {
+describe("Cleo Agent & Memory Context Formatting", () => {
   it("formats empty memories correctly", () => {
     expect(formatMemoriesContext([])).toBe("");
     expect(formatMemoriesContext(undefined)).toBe("");
@@ -50,8 +50,8 @@ describe("Jenkos Agent & Memory Context Formatting", () => {
     expect(result).toContain("CURRENT CANVAS STATE: Empty canvas");
   });
 
-  it("maintains the Jenkos persona in the system prompt", () => {
-    expect(JENKOS_SYSTEM_PROMPT).toContain("You are Jenkos");
+  it("maintains the Cleo persona in the system prompt", () => {
+    expect(JENKOS_SYSTEM_PROMPT).toContain("You are Cleo");
     expect(JENKOS_SYSTEM_PROMPT).toContain("Meshwork Studio");
   });
 });

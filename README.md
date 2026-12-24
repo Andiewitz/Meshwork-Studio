@@ -12,7 +12,7 @@ and add a Redis cache to the fulfillment worker.
 ## Explore the editor
 
 - [Map a GitHub repository](docs/getting-started/USING-MESHWORK.md#map-a-github-repository) and compare the scan with an optional Gemini review.
-- [Work with Jenkos](docs/getting-started/USING-MESHWORK.md#work-with-jenkos) to clarify a design, check diagram connections and research current documentation.
+- [Work with Cleo](docs/getting-started/USING-MESHWORK.md#work-with-cleo) to clarify a design, check diagram connections and research current documentation.
 - [Share a diagram](docs/getting-started/USING-MESHWORK.md#share-with-someone) using an expiring guest link or invite a collaborator by email.
 
 ## Start here

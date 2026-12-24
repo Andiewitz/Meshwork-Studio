@@ -6,7 +6,7 @@ history in [`docs/archive/plans/`](../docs/archive/plans/).
 
 | Plan                                                                      | Status                           | Scope                                                                           |
 | ------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------- |
-| [Jenkos RAG and MCP sprint](JENKOS-RAG-AND-MCP.md)                        | Proposed                         | 16 commits for grounded diagrams and MCP, then 5 for versioned Artifacts        |
+| [Cleo RAG and MCP sprint](JENKOS-RAG-AND-MCP.md)                          | Proposed                         | 16 commits for grounded diagrams and MCP, then 5 for versioned Artifacts        |
 | [Backend remediation plan](BACKEND-REMEDIATION-PLAN.md)                   | Proposed                         | 17 audit findings across 8 milestones and 34 commits                            |
 | [Collaborators replacement plan](COLLABORATORS-REPLACEMENT-PLAN.md)       | Active                           | Team replacement, workspace collaborators                                       |
 | [Load test — t3.small capacity](LOAD-TEST-T3-SMALL.md)                    | Active                           | k6 capacity testing on a 2 vCPU / 2 GiB envelope                                |

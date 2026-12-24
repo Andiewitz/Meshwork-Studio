@@ -156,7 +156,6 @@
 .workspace-editor-shell .workspace-toolbar,
 .workspace-floating-group,
 .workspace-editor-shell .workspace-properties-frame,
-.workspace-assistant,
 .assistant-minimized {
   border-color: var(--chrome-line);
   background: var(--chrome-glass);
@@ -195,7 +194,12 @@
   --ws-primary: var(--chrome-primary);
   --ws-primary-ink: var(--chrome-primary-ink);
   --editor-panel: var(--chrome-card);
-  border-radius: 20px;
+  background: linear-gradient(180deg, var(--chrome-card), var(--chrome-panel));
+  box-shadow:
+    inset 0 1px 0 var(--chrome-hi),
+    var(--chrome-shadow);
+  color: var(--chrome-ink);
+  border-radius: 18px;
   font-family: "DM Sans", system-ui, sans-serif;
 }
 .workspace-assistant .assistant-header,

@@ -605,7 +605,7 @@ test("@authenticated maps GitHub and rotates a revocable guest link", async ({
   }
 });
 
-test("@authenticated docks Jenkos, asks a question, and searches without sending the canvas", async ({
+test("@authenticated docks Cleo, asks a question, and searches without sending the canvas", async ({
   page,
 }) => {
   test.setTimeout(90000);
@@ -664,7 +664,7 @@ test("@authenticated docks Jenkos, asks a question, and searches without sending
   expect(d.x + d.width).toBeLessThanOrEqual(c.x + 1);
   await button("Check diagram").click();
   await expect(page.getByText("Canvas check", { exact: false })).toBeVisible();
-  const input = page.getByLabel("Message Jenkos");
+  const input = page.getByLabel("Message Cleo");
   await input.fill("Design a worker");
   await button("Send").click();
   await button("Asynchronous").click();

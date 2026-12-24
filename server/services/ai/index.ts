@@ -18,7 +18,7 @@ const log = createChildLogger("ai-service");
 export class AIService {
   static initialize(app: Express, context: AIRouteDependencies) {
     const aiRouter = createAIRoutes(context);
-    // Mount Jenkos AI routes under /api/v1/jenkos and legacy /api/v1/ai
+    // Mount Cleo AI routes under /api/v1/jenkos and legacy /api/v1/ai
     app.use("/api/v1/jenkos", aiRouter);
     app.use("/api/v1/ai", aiRouter);
 
@@ -30,6 +30,6 @@ export class AIService {
       },
     );
 
-    log.info("Jenkos AI service initialized at /api/v1/jenkos and /api/v1/ai");
+    log.info("Cleo AI service initialized at /api/v1/jenkos and /api/v1/ai");
   }
 }

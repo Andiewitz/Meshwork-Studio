@@ -57,7 +57,7 @@ import {
   type Edge,
   type Node,
 } from "@xyflow/react";
-import { LuPanelLeft } from "react-icons/lu";
+import { CleoFace } from "./Cleo";
 import { Link } from "wouter";
 import { CollaboratorsDialog } from "@/features/projects/sharing/CollaboratorsDialog";
 import { WorkspaceMembers } from "@/features/projects/sharing/WorkspaceMembers";
@@ -332,7 +332,7 @@ export function WorkspaceHeader({
                     }}
                     className="sketch-mi"
                   >
-                    <LuPanelLeft aria-hidden="true" className="h-4 w-4" />
+                    <CleoFace size={18} />
                     {isSidebarOpen ? "Close AI chat" : "Open AI chat"}
                   </button>
                   <button
@@ -732,11 +732,11 @@ export function WorkspaceHeader({
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
                 aria-expanded={isSidebarOpen}
                 aria-controls="workspace-ai-chat"
-                title={isSidebarOpen ? "Close AI chat" : "Open AI chat"}
+                title={isSidebarOpen ? "Close Cleo" : "Ask Cleo"}
                 aria-label={isSidebarOpen ? "Close AI chat" : "Open AI chat"}
                 className="workspace-floating-icon"
               >
-                <LuPanelLeft aria-hidden="true" className="w-4 h-4" />
+                <CleoFace size={22} />
               </button>
             </>
           )}

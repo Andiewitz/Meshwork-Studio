@@ -446,7 +446,7 @@ export function createAIRoutes(context: AIRouteDependencies) {
         const { provider, apiKey } = resolved;
 
         const suggestionsModel = resolved.model;
-        const prompt = `You are Jenkos, the expert cloud architecture co-pilot for Meshwork Studio. 
+        const prompt = `You are Cleo, the expert cloud architecture co-pilot for Meshwork Studio.
 Based on the current canvas state, generate 4 short, highly relevant, and actionable next-step suggestions or starter layout ideas for the user.
 
 Current canvas contains:

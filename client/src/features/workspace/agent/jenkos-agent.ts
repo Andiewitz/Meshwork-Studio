@@ -37,7 +37,7 @@ export interface JenkosAgentMessage {
   searchEntry?: string;
 }
 
-export const JENKOS_SYSTEM_PROMPT = `You are Jenkos, the expert cloud systems architect, engineering co-pilot, and persistent intelligence layer for Meshwork Studio.
+export const JENKOS_SYSTEM_PROMPT = `You are Cleo, the expert cloud systems architect, engineering co-pilot, and persistent intelligence layer for Meshwork Studio.
 
 Your mission is to help software engineers, DevOps teams, and architects design resilient, secure, scalable, and cost-effective distributed systems.
 
@@ -217,7 +217,7 @@ export function formatMemoriesContext(
 }
 
 /**
- * Serializes current canvas state into structured JSON context for Jenkos
+ * Serializes current canvas state into structured JSON context for Cleo
  */
 export function formatCanvasContext(
   nodes: Node[],
@@ -387,7 +387,7 @@ function adaptLegacyCanvasEdges(value: unknown): EditCanvasToolArgs["edges"] {
 }
 
 /**
- * Runs the Jenkos Agent loop against the AI Service
+ * Runs the Cleo agent loop against the AI Service
  */
 export async function runJenkosAgent({
   signal,
@@ -401,7 +401,7 @@ export async function runJenkosAgent({
   onStatusUpdate,
   selectionScope,
 }: SendAgentPromptOptions): Promise<AgentRunResponse> {
-  onStatusUpdate?.("Consulting Jenkos...");
+  onStatusUpdate?.("Cleo is thinking…");
 
   const selectedNodeIds = new Set(selectionScope?.nodeIds ?? []);
   const selectedEdgeIds = new Set(selectionScope?.edgeIds ?? []);
@@ -595,7 +595,7 @@ export async function runJenkosAgent({
             .trim();
         } else if (parsed.nodes || parsed.edges) {
           textContent +=
-            "\n\nThe generated diagram was not applied because the canvas already contains content. Ask Jenkos to make a targeted edit instead.";
+            "\n\nThe generated diagram was not applied because the canvas already contains content. Ask Cleo to make a targeted edit instead.";
         }
       } catch {
         // Ignore fallback parse failure

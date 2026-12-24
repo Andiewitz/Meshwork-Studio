@@ -54,7 +54,7 @@ body:
         - Auth Service (Go / Sessions / MFA / OAuth)
         - Monolith API (Express / Drizzle)
         - Database (PostgreSQL / DynamoDB Local / Redis)
-        - AI Diagramming Assistant (Jenkos)
+        - AI Diagramming Assistant (Cleo)
         - Infrastructure / Docker / Deployments
         - Documentation
     validations:

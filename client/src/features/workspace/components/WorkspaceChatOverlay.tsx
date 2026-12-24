@@ -1,3 +1,4 @@
+import { CleoFace } from "./Cleo";
 import type { RefObject } from "react";
 import {
   WorkspaceLeftSidebar,
@@ -51,14 +52,14 @@ export function WorkspaceChatOverlay({
             requestAnimationFrame(() =>
               document
                 .querySelector<HTMLTextAreaElement>(
-                  '#workspace-ai-chat textarea[aria-label="Message Jenkos"]',
+                  '#workspace-ai-chat textarea[aria-label="Message Cleo"]',
                 )
                 ?.focus(),
             );
           }}
         >
-          <span aria-hidden="true" className="assistant-minimized-dot" />
-          Jenkos <span className="assistant-minimized-action">Open</span>
+          <CleoFace />
+          Cleo <span className="assistant-minimized-action">Open</span>
         </button>
       )}
       <div className={collapsed ? "hidden" : "h-full"}>

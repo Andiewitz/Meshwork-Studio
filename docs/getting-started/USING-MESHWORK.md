@@ -44,16 +44,16 @@ role; you need edit access to change its canvas.
    to compare the latest revision with your saved project. A new scan can be
    saved as a separate project, keeping your earlier edits intact.
 
-## Work with Jenkos
+## Work with Cleo
 
-Choose **Open AI chat** in the editor toolbar or project menu. The assistant
+Choose the cat icon in the editor toolbar or **Open AI chat** in the project menu. The assistant
 sits alongside the canvas on a desktop and below it on a phone. Collapse it
 to keep the conversation while using the full canvas.
 
 - **Check diagram** runs locally. It flags unconnected components, repeated
   names and unlabeled connections. It works without a model key.
 - For a design request, try “Ask me about delivery guarantees before adding
-  a worker to process orders.” If a decision affects the diagram, Jenkos can
+  a worker to process orders.” If a decision affects the diagram, Cleo can
   pause to ask questions. Pick options or type your own answers, then choose
   **Continue with answers**. Review proposed changes and use Undo as needed.
 - Turn on **Web search** for a single question about current documentation.
