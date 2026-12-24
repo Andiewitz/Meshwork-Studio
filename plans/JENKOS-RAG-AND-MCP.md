@@ -2,6 +2,8 @@
 
 **Proposed against `1014f80` on main.** This is a source audit and implementation plan. No model calls or benchmarks were run. All numerical gates below are proposed targets.
 
+**Since the audit** the workspace added [local context compaction](../client/src/features/workspace/agent/compact-history.ts) in `b8859b3` and now sends connection kinds. These changes reduce prompt size. Project retrieval and citation checks remain planned. The [Artifacts follow-up](#artifacts) adds five commits after the initial sprint.
+
 ## What should work by the demo
 
 Ask **“Draw how Meshwork saves a diagram. Show me what happens if two people save at once. Would adding a queue help?”** Start with a real workspace and a pinned set of project sources.
@@ -155,3 +157,34 @@ The first commit defines the scoring rules before tuning. Use a development set 
 **Rollout.** Start with read-only retrieval for internal projects. Enable reviewed Studio patches second, MCP evidence and previews third, each behind independent flags. Stop expansion on any integrity or access failure. Disable new writes first during rollback, revoke affected evidence grants, stop ingestion and fall back to ordinary diagram editing. Keep old artifacts and revision checks intact. Rebuild derived indexes from approved sources before re-enabling.
 
 **After the sprint.** Add a GitHub App with selected path access, incremental updates and disconnect cleanup. Expand extraction to OpenAPI operations, infrastructure manifests, queue producers and consumers, then deployment observations with explicit environment and timestamps. Add more providers only after continuation tests and evidence scores pass. Treat generated architecture as an engineering proposal until reviewed against actual workload, reliability and security requirements.
+
+## Artifacts
+
+**Proposed after commit 16.** The initial sprint budget excludes this work. The first demo should let someone ask Jenkos for a save-flow diagram, open the result beside chat, request a second version with a queue, compare the two and keep the original as a reference. A follow-up question in a new chat should be able to cite the exact version the user selected.
+
+### User experience
+
+- Put a compact artifact card in the conversation with a title, type, version and **Open**. Keep the explanation and tradeoffs in the message. Open the artifact in a resizable panel beside the conversation, or a full-height sheet on small screens. Closing it preserves the draft and chat scroll position.
+- Offer **Preview**, **Source**, **Compare** and a version picker. Let users rename, edit, copy, download, attach to a later prompt and restore a prior version as a new draft. Use the real Meshwork renderer for graphs. Highlight actual node, edge and text changes between versions.
+- Start with editable diagram proposals and Markdown design documents, including decision records, runbooks and architecture reviews. Follow with inert, language-labeled code and configuration files such as OpenAPI and Terraform. Copy and export code without executing it. Export diagrams as native Meshwork JSON and a rendered image. Keep stable IDs and editable connections on reimport.
+- Separate **Save version** from **Apply to canvas**. A diagram draft must pass the shared compiler, permission and base revision checks before a reviewed apply. Save one undo step and display the resulting canvas revision only after sync. A stale artifact opens a new comparison. Restoring a version never rewinds the live board.
+
+### Ownership and retrieval
+
+Extend [the plan schema](../server/shared/architecture-plan.ts), [Canvas artifact storage](../server/services/canvas/db/architecture-artifacts.ts) and [authorized routes](../server/services/canvas/routes/architecture-artifact-routes.ts). Current plans store the prompt, a serialized base snapshot, a structured plan and derived Markdown. Read old records as version one without rewriting them. Exclude raw prompts and base snapshots from indexed content, MCP responses and default exports.
+
+Give each artifact a stable project-scoped ID and each saved version an immutable ID, parent version, author, content type, schema version, content hash, creation time, source references and optional canvas revision. Validate the expected head version and deduplicate retries. Keep a draft local until explicitly saved to the project. If object storage is unavailable, keep edit, copy, download and retry available and display **Unsaved**.
+
+A saved artifact is a proposal. Require explicit promotion before indexing it as an accepted project decision. Index sections and diagram relationships with version IDs and evidence references. Cite the exact version and section or graph element. Exclude superseded versions from ordinary retrieval, preserve explicit historical queries and flag drift from current code or canvas. Never treat a generated artifact as independent proof of deployment. Context compaction must preserve pinned artifact references separately from summarized chat text. Reauthorize them on every turn.
+
+### Proposed commits
+
+| #   | Commit                                                          | Acceptance check                                                                                                                                                                                                                                                                            |
+| --- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 17  | `feat(canvas): version project artifacts and read legacy plans` | Open a legacy plan, save a revision and retry the same request. One new version exists. A competing edit produces a conflict. Verify project purge, backup and restore include all versions.                                                                                                |
+| 18  | `feat(studio): open editable artifacts beside Jenkos chat`      | Open a card, edit a draft, switch versions and compare on desktop and mobile. Preserve chat position and unsaved work. A storage outage still allows export.                                                                                                                                |
+| 19  | `feat(diagram): preview and apply artifact revisions`           | Preview the queued alternative without modifying the board. Reject a stale apply. Apply a fresh diff once, undo it and round-trip the native JSON with both response edges intact.                                                                                                          |
+| 20  | `feat(ai): ground follow-ups in pinned artifact versions`       | Attach a version to a new chat, compact history and resolve a citation to the same section. Show contradictions. Removing access immediately prevents retrieval and schedules derived index cleanup.                                                                                        |
+| 21  | `feat(mcp): expose scoped artifact resources and proposals`     | Add `list_artifacts`, `read_artifact`, `compare_artifact_versions` and `propose_artifact_revision`. Support versioned resource URIs and tool fallbacks. Require explicit artifact grants. A read grant cannot propose, approve, publish or apply. Revocation blocks cached IDs and cursors. |
+
+**Release gate.** Exercise the demo from Studio and an MCP host against the same project. Confirm that a generated suggestion stays a draft, the accepted decision cites its evidence, and a collaborator lacking source permission cannot obtain restricted content through a preview, export, diff, search result or historical version.
