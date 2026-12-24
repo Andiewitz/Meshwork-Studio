@@ -4,7 +4,21 @@ import {
   inspectDiagram,
   searchArchitecture,
 } from "../agent/tools/architecture-tools";
-import { Globe, ScanLine } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpRight,
+  Check,
+  Globe,
+  Pencil,
+  Route,
+  ScanLine,
+  Sparkles,
+  Square,
+  SquarePen,
+  Workflow,
+  ShieldCheck,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -16,7 +30,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import StreamingText from "@/components/ui/streaming-text";
+import StreamingText, {
+  ChatMarkdown,
+  CopyButton,
+} from "@/components/ui/streaming-text";
 import {
   JenkosAgentMessage,
   runJenkosAgent,
@@ -31,24 +48,39 @@ import {
   AdjustmentsHorizontalIcon,
   ArrowsPointingInIcon,
   ArrowsPointingOutIcon,
-  CpuChipIcon,
-  PaperAirplaneIcon,
-  SparklesIcon,
-  TrashIcon,
 } from "@heroicons/react/24/outline";
 import { agentChoices as AVAILABLE_MODELS } from "@shared/ai-catalog";
 import type { Edge, Node } from "@xyflow/react";
 import { useEdges, useNodes, useReactFlow } from "@xyflow/react";
-import { motion } from "framer-motion";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { LuMinus, LuPlus, LuX } from "react-icons/lu";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { LuMinus, LuX } from "react-icons/lu";
 import { ArchitecturePlans } from "./ArchitecturePlans";
 
 const suggestions = [
-  "Ask me about constraints before designing this system",
-  "Trace the main request and flag single points of failure",
-  "Show where to add retries and idempotency",
+  {
+    icon: Workflow,
+    label: "Design a system",
+    prompt: "Ask me about constraints before designing this system",
+  },
+  {
+    icon: Route,
+    label: "Trace a request",
+    prompt: "Trace the main request and flag single points of failure",
+  },
+  {
+    icon: ShieldCheck,
+    label: "Review reliability",
+    prompt: "Show where to add retries and idempotency",
+  },
 ];
+type ChatMessage = JenkosAgentMessage & { web?: boolean; retryable?: boolean };
+
 export interface WorkspaceLeftSidebarProps {
   isOpen: boolean;
   onClose: () => void;
@@ -76,11 +108,11 @@ export function WorkspaceLeftSidebar({
   onBeforePlanApply,
   onPlanApplied,
 }: WorkspaceLeftSidebarProps) {
-  const [messages, setMessages] = useState<JenkosAgentMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [agentStatus, setAgentStatus] = useState("Consulting Jenkos...");
-  const [isDesigning, setIsDesigning] = useState(false);
+
   const [selectedModel, setSelectedModel] = useState("default");
   const [editScope, setEditScope] = useState<"canvas" | "selection">("canvas");
   const [pendingChange, setPendingChange] = useState<{
@@ -97,10 +129,9 @@ export function WorkspaceLeftSidebar({
   const editDisabledRef = useRef(planDisabled);
   editDisabledRef.current = planDisabled;
   const [research, setResearch] = useState(false);
-  const [streamingMessageId, setStreamingMessageId] = useState<string | null>(
-    null,
-  );
-
+  const request = useRef<AbortController | null>(null);
+  const followLatest = useRef(true);
+  const [showJump, setShowJump] = useState(false);
   const messageFeedRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -151,24 +182,69 @@ export function WorkspaceLeftSidebar({
     setTimeout(() => fitView({ duration: 700, padding: 0.2 }), 100);
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setInput(e.target.value);
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 120)}px`;
-    }
+  const fillComposer = (text: string, web = false) => {
+    setInput(text);
+    setResearch(web);
+    textareaRef.current?.focus();
   };
 
-  useEffect(() => {
-    if (isOpen) {
-      const feed = messageFeedRef.current;
-      if (feed) feed.scrollTop = feed.scrollHeight;
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!isOpen || !textarea) return;
+    textarea.style.height = "auto";
+    textarea.style.height = textarea.scrollHeight + "px";
+  }, [input, isOpen, expanded]);
+
+  const jumpToLatest = () => {
+    const feed = messageFeedRef.current;
+    if (feed) feed.scrollTop = feed.scrollHeight;
+    followLatest.current = true;
+    setShowJump(false);
+  };
+
+  useLayoutEffect(() => {
+    if (!isOpen || !followLatest.current || !messages.length) return;
+    const feed = messageFeedRef.current;
+    if (!feed) return;
+    // Keep the opening of a long answer in view instead of jumping to its end.
+    const last = feed.lastElementChild;
+    if (last && last.clientHeight > feed.clientHeight) {
+      feed.scrollTop +=
+        last.getBoundingClientRect().top -
+        feed.getBoundingClientRect().top -
+        12;
+      setShowJump(true);
+    } else {
+      jumpToLatest();
     }
-  }, [messages, isOpen]);
+  }, [messages, isLoading, isOpen]);
+
+  useEffect(
+    () => () => {
+      if (request.current) {
+        request.current.abort();
+        request.current = null;
+        window.dispatchEvent(
+          new CustomEvent("jenkos:designing", { detail: { active: false } }),
+        );
+      }
+    },
+    [],
+  );
 
   const executePrompt = useCallback(
-    async (userPrompt: string, modelOverride?: string, web = false) => {
-      if (!userPrompt.trim()) return;
+    async (
+      userPrompt: string,
+      modelOverride?: string,
+      web = false,
+      retry = false,
+    ) => {
+      if (!userPrompt.trim() || request.current) return;
+      const controller = new AbortController();
+      request.current = controller;
+      const { signal } = controller;
+      const history = retry ? messages.slice(0, -2) : messages;
+      followLatest.current = true;
 
       const modelToUse = modelOverride || selectedModel;
       const isArchitectureTask =
@@ -177,14 +253,14 @@ export function WorkspaceLeftSidebar({
           userPrompt,
         );
 
-      const userMsg: JenkosAgentMessage = {
-        id: Date.now().toString(),
+      const userMsg: ChatMessage = {
+        id: crypto.randomUUID(),
         role: "user",
         content: userPrompt,
+        web,
       };
-      setMessages((prev) => [...prev, userMsg]);
-      setInput("");
-      if (textareaRef.current) textareaRef.current.style.height = "auto";
+      setMessages([...history, userMsg]);
+      if (!retry) setInput("");
 
       const viewport = getViewport();
       const bounds = document
@@ -196,7 +272,7 @@ export function WorkspaceLeftSidebar({
       const centerY = Math.round((-viewport.y + vh / 2) / viewport.zoom);
 
       setIsLoading(true);
-      setIsDesigning(isArchitectureTask);
+
       setAgentStatus("Consulting Jenkos...");
 
       if (isArchitectureTask) {
@@ -211,8 +287,16 @@ export function WorkspaceLeftSidebar({
         if (web) {
           setResearch(false);
           setAgentStatus("Searching with Gemini…");
-          const { message } = await searchArchitecture(userPrompt, modelToUse);
-          setMessages((previous) => [...previous, message]);
+          const { message } = await searchArchitecture(
+            userPrompt,
+            modelToUse,
+            signal,
+          );
+          if (signal.aborted) return;
+          setMessages((previous) => [
+            ...previous,
+            { ...message, retryable: true },
+          ]);
           return;
         }
         const currentNodes = getNodes();
@@ -244,7 +328,8 @@ export function WorkspaceLeftSidebar({
 
         const agentResult = await runJenkosAgent({
           userPrompt,
-          history: messages,
+          history,
+          signal,
           currentNodes,
           currentEdges,
           selectionScope,
@@ -253,6 +338,7 @@ export function WorkspaceLeftSidebar({
           onStatusUpdate: (status) => setAgentStatus(status),
         });
 
+        if (signal.aborted) return;
         if (agentResult.canvasResult?.applied) {
           if (
             editDisabledRef.current ||
@@ -284,7 +370,7 @@ export function WorkspaceLeftSidebar({
             canvasResult.edges,
             operations,
           );
-          if (preview.requiresReview) {
+          if (retry || preview.requiresReview) {
             setPreviewError("");
             setPendingChange({
               workspaceId,
@@ -303,10 +389,15 @@ export function WorkspaceLeftSidebar({
           setTimeout(() => fitView({ duration: 700, padding: 0.2 }), 100);
         }
 
-        const newMsg = agentResult.message;
-        if (!newMsg.questions) setStreamingMessageId(newMsg.id);
-        setMessages((prev) => [...prev, newMsg]);
+        setMessages((prev) => [
+          ...prev,
+          {
+            ...agentResult.message,
+            retryable: !agentResult.canvasResult?.applied,
+          },
+        ]);
       } catch (error: unknown) {
+        if (signal.aborted) return;
         const errMsg = error instanceof Error ? error.message : "";
         let errorMessage = "An unexpected error occurred.";
         if (/no api key|not configured|no active key/i.test(errMsg)) {
@@ -327,15 +418,30 @@ export function WorkspaceLeftSidebar({
           {
             id: (Date.now() + 1).toString(),
             role: "assistant",
-            content: `⚠️ **System Error**\n\n${errorMessage}`,
+            retryable: true,
+            content: `**Couldn’t finish this request**\n\n${errorMessage}`,
           },
         ]);
       } finally {
-        setIsLoading(false);
-        setIsDesigning(false);
-        window.dispatchEvent(
-          new CustomEvent("jenkos:designing", { detail: { active: false } }),
-        );
+        if (request.current === controller) {
+          request.current = null;
+          if (signal.aborted) {
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: crypto.randomUUID(),
+                role: "assistant",
+                content: "Response stopped.",
+                retryable: true,
+              },
+            ]);
+          }
+          setIsLoading(false);
+
+          window.dispatchEvent(
+            new CustomEvent("jenkos:designing", { detail: { active: false } }),
+          );
+        }
       }
     },
     [
@@ -374,10 +480,21 @@ export function WorkspaceLeftSidebar({
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!input.trim() || isLoading) return;
+    textareaRef.current?.focus();
     await executePrompt(input, undefined, research);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "ArrowUp" && !input && !isLoading && !e.shiftKey) {
+      const lastPrompt = messages.findLast(
+        (message) => message.role === "user",
+      );
+      if (lastPrompt) {
+        e.preventDefault();
+        fillComposer(lastPrompt.content, lastPrompt.web);
+      }
+    }
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       void handleSubmit();
@@ -387,11 +504,45 @@ export function WorkspaceLeftSidebar({
   return (
     <div className="workspace-assistant flex flex-col overflow-hidden select-none">
       <div className="assistant-header">
-        <div>
+        <div className="assistant-identity">
+          <span className="assistant-avatar">
+            <Sparkles size={17} aria-hidden />
+          </span>
           <p className="assistant-title">Jenkos</p>
-          <p className="assistant-subtitle">AI assistant</p>
         </div>
         <div className="assistant-header-actions">
+          {messages.length > 0 && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  className="assistant-icon-button"
+                  title="New chat"
+                  aria-label="New chat"
+                >
+                  <SquarePen size={16} aria-hidden />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="sketch-menu workspace-chrome-menu w-60 p-3 text-sm"
+              >
+                <p>Clear this conversation and start a new chat?</p>
+                <button
+                  type="button"
+                  className="btn btn--primary mt-3"
+                  onClick={() => {
+                    setMessages([]);
+                    fillComposer("");
+                    jumpToLatest();
+                  }}
+                >
+                  Start new chat
+                </button>
+              </PopoverContent>
+            </Popover>
+          )}
           <button
             type="button"
             onClick={onToggleExpand}
@@ -426,234 +577,171 @@ export function WorkspaceLeftSidebar({
           </button>
         </div>
       </div>
-      {/* ── Jenkos AI Co-pilot (always-on, no tabs) ── */}
       <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-        {/* Tiny clear button */}
-        {messages.length > 0 && (
-          <div className="px-3 pt-2 flex justify-end">
-            <button
-              disabled={isLoading}
-              onClick={() => {
-                setMessages([]);
-                setResearch(false);
-              }}
-              className="text-[11px] ws-dim hover:text-red-400 flex items-center gap-1 transition-colors"
-            >
-              <TrashIcon className="w-2.5 h-2.5" />
-              Clear
-            </button>
+        <div className="relative min-h-0 flex-1">
+          <div
+            ref={messageFeedRef}
+            role="log"
+            aria-label="Conversation with Jenkos"
+            className="assistant-feed h-full overflow-y-auto"
+            onScroll={(event) => {
+              const el = event.currentTarget;
+              followLatest.current =
+                el.scrollHeight - el.scrollTop - el.clientHeight < 36;
+              setShowJump(!followLatest.current && messages.length > 0);
+            }}
+          >
+            {messages.length === 0 && (
+              <div className="assistant-intro">
+                <h2 className="assistant-intro-title">What are we building?</h2>
+                <p className="assistant-intro-copy">
+                  Describe a system or ask about your canvas.
+                </p>
+                <div className="assistant-suggestions">
+                  {suggestions.map(({ icon: Icon, label, prompt }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => fillComposer(prompt)}
+                      className="assistant-suggestion"
+                    >
+                      <Icon size={16} aria-hidden />
+                      <span>{label}</span>
+                      <ArrowUpRight size={14} aria-hidden />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {messages.map((msg, idx) => {
+              const previous = messages[idx - 1];
+              const canRetry =
+                msg.retryable &&
+                !isLoading &&
+                idx === messages.length - 1 &&
+                previous?.role === "user";
+              return (
+                <article
+                  key={msg.id}
+                  className="assistant-message"
+                  aria-label={msg.role === "user" ? "You" : "Jenkos"}
+                >
+                  {msg.role === "user" ? (
+                    <div className="flex flex-col items-end">
+                      <div className="workspace-user-message">
+                        <ChatMarkdown content={msg.content} />
+                      </div>
+                      <div className="assistant-message-actions">
+                        <CopyButton text={msg.content} label="Copy prompt" />
+                        <button
+                          type="button"
+                          className="assistant-icon-button"
+                          title="Edit in composer"
+                          aria-label="Edit in composer"
+                          disabled={isLoading}
+                          onClick={() => fillComposer(msg.content, msg.web)}
+                        >
+                          <Pencil size={14} aria-hidden />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="min-w-0">
+                      <div className="assistant-byline">
+                        <Sparkles size={14} aria-hidden /> Jenkos
+                      </div>
+                      <StreamingText
+                        content={msg.content}
+                        onRetry={
+                          canRetry
+                            ? () =>
+                                void executePrompt(
+                                  previous.content,
+                                  undefined,
+                                  previous.web,
+                                  true,
+                                )
+                            : undefined
+                        }
+                      >
+                        {msg.questions &&
+                          idx === messages.length - 1 &&
+                          !isLoading && (
+                            <ArchitectureQuestions
+                              items={msg.questions}
+                              onAnswer={(answer) => void executePrompt(answer)}
+                            />
+                          )}
+                        {!!msg.sources?.length && (
+                          <div className="mt-3 text-xs">
+                            <p className="font-semibold">Web sources</p>
+                            {msg.sources.map((source) => (
+                              <a
+                                key={source.url}
+                                href={source.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-1 block truncate underline"
+                              >
+                                {source.title}
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                        {msg.searchEntry && (
+                          <iframe
+                            sandbox="allow-popups allow-popups-to-escape-sandbox"
+                            referrerPolicy="no-referrer"
+                            className="mt-2 h-24 w-full border-0"
+                            title="Google Search suggestions"
+                            srcDoc={
+                              '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;; img-src data:;">' +
+                              msg.searchEntry
+                            }
+                          />
+                        )}
+                        {msg.appliedToCanvas && (
+                          <div className="assistant-receipt">
+                            <Check size={14} aria-hidden /> Applied to canvas
+                          </div>
+                        )}
+                      </StreamingText>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+
+            {isLoading && (
+              <div role="status" className="assistant-progress">
+                <Sparkles
+                  size={15}
+                  className="motion-safe:animate-pulse"
+                  aria-hidden
+                />
+                {agentStatus}
+              </div>
+            )}
           </div>
-        )}
-
-        {/* Chat Messages Feed */}
-        <div
-          ref={messageFeedRef}
-          className="assistant-feed flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-white/[0.08]"
-        >
-          {/* Top action icons: reverse clock (history) and plus (new chat) */}
-          <div className="assistant-section-heading">
-            <span>Conversation</span>
-
+          {showJump && (
             <button
               type="button"
-              disabled={isLoading}
-              onClick={() => {
-                setMessages([]);
-                setResearch(false);
-              }}
-              className="assistant-icon-button"
-              title="New Chat"
-              aria-label="New chat"
+              className="assistant-jump assistant-icon-button"
+              onClick={jumpToLatest}
+              aria-label="Jump to latest message"
+              title="Jump to latest message"
             >
-              <LuPlus className="w-4 h-4" />
+              <ArrowDown size={16} aria-hidden />
             </button>
-          </div>
-
-          {messages.length === 0 && (
-            <div className="workspace-assistant-intro assistant-intro">
-              <div className="assistant-intro-heading">
-                <div className="assistant-avatar">
-                  <CpuChipIcon className="w-4 h-4 ws-ink" />
-                </div>
-                <div>
-                  <p className="assistant-intro-title">What can I help with?</p>
-                  <p className="assistant-intro-copy">
-                    Ask about your canvas or describe a system.
-                  </p>
-                </div>
-              </div>
-
-              {/* Suggestions as border-b list */}
-              <div className="assistant-suggestions">
-                {suggestions.map((s, sIdx) => (
-                  <button
-                    key={sIdx}
-                    type="button"
-                    onClick={() => {
-                      setInput(s);
-                      textareaRef.current?.focus();
-                    }}
-                    className="assistant-suggestion"
-                  >
-                    <svg
-                      width="10"
-                      height="10"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="shrink-0 ws-dim"
-                    >
-                      <path d="M9 10l-5 5 5 5" />
-                      <path d="M20 4v7a4 4 0 0 1-4 4H4" />
-                    </svg>
-                    <span>{s}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {messages.map((msg, idx) => (
-            <motion.div
-              key={msg.id}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              {msg.role === "user" ? (
-                <div className="flex justify-end">
-                  <div className="workspace-user-message max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed ws-ink">
-                    <span className="whitespace-pre-wrap">{msg.content}</span>
-                  </div>
-                </div>
-              ) : (
-                /* Assistant — no bubble */
-                <div className="flex gap-2">
-                  <div className="w-5 h-5 rounded-md ws-surface-soft border ws-border flex items-center justify-center shrink-0 mt-0.5 ws-ink">
-                    <CpuChipIcon className="w-3 h-3" />
-                  </div>
-                  <div className="flex-1 min-w-0 pt-0.5">
-                    <StreamingText
-                      content={msg.content}
-                      isStreaming={msg.id === streamingMessageId}
-                      onComplete={() => setStreamingMessageId(null)}
-                      onRetry={() => {
-                        const prevUserMsg = messages
-                          .slice(0, idx)
-                          .reverse()
-                          .find((m) => m.role === "user");
-                        if (prevUserMsg)
-                          void executePrompt(
-                            prevUserMsg.content,
-                            undefined,
-                            !!msg.sources,
-                          );
-                      }}
-                    />
-
-                    {msg.questions &&
-                      idx === messages.length - 1 &&
-                      !isLoading && (
-                        <ArchitectureQuestions
-                          items={msg.questions}
-                          onAnswer={(answer) => void executePrompt(answer)}
-                        />
-                      )}
-                    {!!msg.sources?.length && (
-                      <div className="mt-3 text-xs">
-                        <p className="font-semibold">Web sources</p>
-                        {msg.sources.map((source) => (
-                          <a
-                            key={source.url}
-                            href={source.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-1 block truncate underline"
-                          >
-                            {source.title}
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                    {msg.searchEntry && (
-                      <iframe
-                        sandbox="allow-popups allow-popups-to-escape-sandbox"
-                        referrerPolicy="no-referrer"
-                        className="mt-2 h-24 w-full border-0"
-                        title="Google Search suggestions"
-                        srcDoc={
-                          '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;; img-src data:;">' +
-                          msg.searchEntry
-                        }
-                      />
-                    )}
-                    {msg.toolCalls && msg.toolCalls.length > 0 && (
-                      <div className="space-y-1.5 mt-2 pt-2 border-t ws-border">
-                        {msg.toolCalls.map((tc) => (
-                          <div
-                            key={tc.id}
-                            className="flex items-start gap-2 p-1.5 rounded-lg ws-surface-soft border ws-border text-[11px] ws-ink font-mono"
-                          >
-                            <SparklesIcon className="w-3 h-3 mt-0.5 ws-muted shrink-0" />
-                            <div className="flex-1 min-w-0">
-                              <div className="font-semibold ws-ink">
-                                {tc.name === "edit_canvas"
-                                  ? "🛠️ Canvas Action"
-                                  : `🛠️ ${tc.name}`}
-                              </div>
-                              <div className="ws-muted text-[11px] mt-0.5 whitespace-normal">
-                                {tc.result?.summary ||
-                                  tc.args.explanation ||
-                                  "Modified architecture components."}
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {msg.appliedToCanvas && !msg.toolCalls && (
-                      <div className="flex items-center gap-1.5 mt-1.5 text-[11px] ws-muted font-medium">
-                        <div className="w-1 h-1 rounded-full ws-surface-soft" />
-                        Applied to canvas
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </motion.div>
-          ))}
-
-          {isLoading && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="pl-7 py-1.5 space-y-2"
-            >
-              <p className="text-xs ws-muted">{agentStatus}</p>
-              <div
-                aria-hidden="true"
-                className="space-y-1.5 motion-safe:animate-pulse"
-              >
-                <div className="h-2 w-4/5 rounded ws-surface-soft" />
-                <div className="h-2 w-3/5 rounded ws-surface-soft" />
-              </div>
-            </div>
           )}
         </div>
 
-        {/* ── Composer Card ── */}
         <div className="assistant-composer-wrap">
-          <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+          <div className="assistant-tools">
             <button
               type="button"
               disabled={isLoading}
-              className={
-                "flex items-center gap-1 rounded-full border ws-border px-3 py-2 " +
-                (research ? "ws-primary" : "ws-surface-soft")
-              }
               aria-pressed={research}
               onClick={() => {
                 setResearch(!research);
@@ -666,8 +754,8 @@ export function WorkspaceLeftSidebar({
             <button
               type="button"
               disabled={isLoading}
-              className="flex items-center gap-1 rounded-full border ws-border ws-surface-soft px-3 py-2"
               onClick={() => {
+                followLatest.current = true;
                 setMessages((previous) => [
                   ...previous,
                   {
@@ -682,6 +770,9 @@ export function WorkspaceLeftSidebar({
               Check diagram
             </button>
           </div>
+          {!research && editScope === "selection" && (
+            <p className="mb-2 text-xs ws-muted">Editing selected items only</p>
+          )}
           {research && (
             <p className="mb-2 text-xs ws-muted">
               Only this question goes to Gemini with Google Search. Search
@@ -696,13 +787,14 @@ export function WorkspaceLeftSidebar({
               ref={textareaRef}
               aria-label="Message Jenkos"
               value={input}
-              onChange={handleInputChange}
+              onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={
                 research ? "Search current documentation…" : "Ask Jenkos..."
               }
               className="assistant-input ws-placeholder"
               rows={1}
+              title="Enter to send · Shift+Enter for a new line · ↑ to recall your last prompt"
             />
 
             <div className="assistant-composer-actions">
@@ -713,12 +805,19 @@ export function WorkspaceLeftSidebar({
                       type="button"
                       aria-label="AI chat options"
                       title="AI chat options"
-                      className="assistant-icon-button"
+                      className="assistant-model-button"
                     >
                       <AdjustmentsHorizontalIcon
                         aria-hidden="true"
-                        className="h-4 w-4"
+                        className="h-4 w-4 shrink-0"
                       />
+                      <span className="truncate">
+                        {selectedModel === "default"
+                          ? "Default"
+                          : AVAILABLE_MODELS.find(
+                              (entry) => entry.id === selectedModel,
+                            )?.name.split(" · ")[0]}
+                      </span>
                     </button>
                   </PopoverTrigger>
                   <PopoverContent
@@ -728,6 +827,10 @@ export function WorkspaceLeftSidebar({
                     className="sketch-menu workspace-chrome-menu assistant-options w-64 max-w-[calc(100vw-2rem)]"
                   >
                     <p className="assistant-options-title">Chat options</p>
+                    <p className="text-xs ws-muted">
+                      Enter to send · Shift+Enter for a new line · ↑ to recall
+                      your last prompt
+                    </p>
                     <label className="assistant-options-field">
                       <span>AI model</span>
                       <select
@@ -774,9 +877,6 @@ export function WorkspaceLeftSidebar({
                     )}
                   </PopoverContent>
                 </Popover>
-                {editScope === "selection" && (
-                  <span className="text-xs ws-muted">Selected items only</span>
-                )}
               </div>
 
               <div className="flex items-center gap-1">
@@ -791,14 +891,29 @@ export function WorkspaceLeftSidebar({
                     onApplied={onPlanApplied}
                   />
                 )}
-                <button
-                  type="submit"
-                  disabled={!input.trim() || isLoading}
-                  className="assistant-send ws-primary"
-                >
-                  <PaperAirplaneIcon className="w-3 h-3" />
-                  <span>{research ? "Search" : "Send"}</span>
-                </button>
+                {isLoading ? (
+                  <button
+                    key="stop"
+                    type="button"
+                    className="assistant-send ws-primary"
+                    aria-label="Stop generating"
+                    title="Stop generating"
+                    onClick={() => request.current?.abort()}
+                  >
+                    <Square size={13} fill="currentColor" aria-hidden />
+                  </button>
+                ) : (
+                  <button
+                    key="send"
+                    type="submit"
+                    disabled={!input.trim()}
+                    className="assistant-send ws-primary"
+                    aria-label={research ? "Search" : "Send"}
+                    title={research ? "Search" : "Send"}
+                  >
+                    <ArrowUp size={18} aria-hidden />
+                  </button>
+                )}
               </div>
             </div>
           </form>

@@ -1,7 +1,8 @@
 import { useCanvasDocument } from "@/features/canvas/editing/CanvasDocument";
 import { useState } from "react";
+import { FolderOpen } from "lucide-react";
 import type { Node, Edge } from "@xyflow/react";
-import ReactMarkdown from "react-markdown";
+import { ChatMarkdown } from "@/components/ui/streaming-text";
 import {
   Dialog,
   DialogContent,
@@ -186,10 +187,11 @@ export function ArchitecturePlans({
       <button
         type="button"
         onClick={() => void showSaved()}
-        className="assistant-plan-link"
+        className="assistant-icon-button"
+        aria-label="Open saved architecture plans"
         title="Open saved architecture plans"
       >
-        Plans
+        <FolderOpen size={16} aria-hidden />
       </button>
       <button
         type="button"
@@ -197,7 +199,7 @@ export function ArchitecturePlans({
         disabled={!prompt.trim() || disabled || busy}
         className="assistant-plan-button"
       >
-        Plan
+        Create plan
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="w-[calc(100%-2rem)] max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto flex flex-col p-5 gap-3 select-text">
@@ -239,10 +241,10 @@ export function ArchitecturePlans({
             </label>
           )}
           {(artifact || draft) && (
-            <div className="break-words overflow-auto flex-1 min-h-0 rounded-[10px] border border-[var(--hairline)] bg-[var(--well)] p-4 text-sm leading-relaxed [&_h1]:font-semibold [&_h1]:text-lg [&_h2]:font-semibold [&_h2]:mt-4 [&_li]:ml-4 [&_li]:list-disc">
-              <ReactMarkdown>
-                {artifact?.markdown || planToMarkdown(draft!.plan)}
-              </ReactMarkdown>
+            <div className="overflow-auto flex-1 min-h-0 rounded-[10px] border border-[var(--hairline)] bg-[var(--well)] p-4">
+              <ChatMarkdown
+                content={artifact?.markdown || planToMarkdown(draft!.plan)}
+              />
             </div>
           )}
           {draft && (

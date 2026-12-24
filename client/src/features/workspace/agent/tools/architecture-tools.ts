@@ -45,13 +45,18 @@ export const questions = z.object({
 });
 export type Questions = z.infer<typeof questions>["questions"];
 
-export async function searchArchitecture(query: string, model: string) {
+export async function searchArchitecture(
+  query: string,
+  model: string,
+  signal?: AbortSignal,
+) {
   const selection = agentSelection(model);
   if (selection.provider && selection.provider !== "gemini")
     throw Error(
       "Select Gemini or Application default in chat options to use web search.",
     );
   const res = await secureFetch("/api/v1/ai/chat", {
+    signal,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

@@ -255,6 +255,7 @@ VIEWPORT CENTER: x=${viewportCenter.x}, y=${viewportCenter.y}.`;
 }
 
 export interface SendAgentPromptOptions {
+  signal?: AbortSignal;
   userPrompt: string;
   history: JenkosAgentMessage[];
   currentNodes: Node[];
@@ -361,6 +362,7 @@ function adaptLegacyCanvasEdges(value: unknown): EditCanvasToolArgs["edges"] {
  * Runs the Jenkos Agent loop against the AI Service
  */
 export async function runJenkosAgent({
+  signal,
   userPrompt,
   history,
   currentNodes,
@@ -425,6 +427,7 @@ export async function runJenkosAgent({
   ];
 
   const response = await secureFetch("/api/v1/ai/chat", {
+    signal,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
@@ -463,6 +466,7 @@ export async function runJenkosAgent({
   };
 
   const choice = data.choices?.[0]?.message;
+  signal?.throwIfAborted();
   if (!choice) {
     throw new Error("No response returned by AI service.");
   }

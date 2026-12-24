@@ -63,6 +63,7 @@ export function WorkspaceChatOverlay({
       )}
       <div className={collapsed ? "hidden" : "h-full"}>
         <WorkspaceLeftSidebar
+          key={workspaceId}
           isOpen={visible && !collapsed}
           onClose={onClose}
           onCollapse={onCollapse}
