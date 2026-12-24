@@ -122,20 +122,13 @@ Keys are decrypted strictly on-the-fly inside the provider resolver.
 
 ---
 
-## 🧠 System Prompt & Ground Truth
+## Workspace chat context
 
-Jenkos relies on a heavily engineered **System Prompt** to understand Meshwork Studio's proprietary node structure.
+[Workspace chat](../../client/src/features/workspace/agent/jenkos-agent.ts) sends the live canvas and current request separately from prior conversation. Selection mode limits the supplied graph to selected items and incident connections with their endpoints. The workspace keeps the visible transcript intact.
 
-### The Ground Truth Injector
+[History compaction](../../client/src/features/workspace/agent/compact-history.ts) runs locally before a chat request. Up to 16 prior user and assistant messages totaling at most 16,000 characters pass through unchanged. Above either limit, the client reserves 12,000 characters for recent exchanges and 4,000 for up to four older excerpts. It favors the original request, constraint language and recent user choices. Oversized excerpts retain both ends. Tool results and UI notices are excluded. This is a character budget, so the number of tokens varies with language and content. Restate critical details when a long discussion changes direction.
 
-Because node types, categories, and dimensions frequently update, the prompt dynamically injects `nodeTypesList` and `dimensions.ts` data at runtime. Jenkos uses this to:
-
-- Guarantee it only requests valid `type` strings (e.g., `genericNode`, `databaseNode`).
-- Accurately calculate X/Y coordinates to prevent nodes from overlapping on the canvas.
-
-### The Feedback Loop
-
-Jenkos has full context of the _current_ canvas. When modifying an architecture, it reads the existing JSON layout and calculates topological insertions, ensuring new services route correctly to existing API gateways or databases.
+The diagram uses compact JSON. Above 48,000 characters the client omits positions and shortens long descriptions and data-exchange notes. IDs, parent references, endpoints, connection kinds and labels remain available. The graph can still exceed this threshold. Use selection mode for a focused edit. Optional memories have a separate 4,000-character allowance. Web search sends only the current question.
 
 ---
 

@@ -5,6 +5,7 @@ import {
 } from "./tools/architecture-tools";
 import { agentSelection, GEMINI_FALLBACK_HEADER } from "@shared/ai-catalog";
 import type { Node, Edge } from "@xyflow/react";
+import { compactHistory } from "./compact-history";
 import { secureFetch } from "@/lib/secure-fetch";
 import { NODE_DEFINITIONS } from "@/features/canvas/nodes/node-registry";
 import { getNodeIdentity } from "@/features/canvas/nodes/node-identity";
@@ -203,12 +204,16 @@ export function formatMemoriesContext(
   memories?: { key: string; content: string; category?: string }[],
 ): string {
   if (!memories || memories.length === 0) return "";
-  return (
-    `\n\nRELEVANT MEMORIES & PERSISTENT CONTEXT:\n` +
-    memories
-      .map((m) => `- [${m.category || "fact"}] ${m.key}: ${m.content}`)
-      .join("\n")
-  );
+  let context = "\n\nRELEVANT MEMORIES & PERSISTENT CONTEXT:\n";
+  for (const { key, category, content } of memories) {
+    const line = `- [${category || "fact"}] ${key}: ${content}\n`;
+    if (context.length + line.length > 4000) {
+      context += line.slice(0, 4000 - context.length) + "… [memory limit]";
+      break;
+    }
+    context += line;
+  }
+  return context.trimEnd();
 }
 
 /**
@@ -226,31 +231,53 @@ export function formatCanvasContext(
     return `${memoryText}\n\nCURRENT CANVAS STATE: Empty canvas.\nVIEWPORT CENTER: x=${viewportCenter.x}, y=${viewportCenter.y}.`;
   }
 
-  const simplifiedNodes = nodes.map((n) => ({
-    id: n.id,
-    type: n.type,
-    label: (n.data?.label as string) || n.type,
-    description: (n.data?.description as string) || "",
-    provider: (n.data?.provider as string) || undefined,
-    technology: getNodeIdentity(n.type, n.data).technology || undefined,
-    role: getNodeIdentity(n.type, n.data).role,
-    parentId: n.parentId || undefined,
-    position: n.position,
-  }));
+  const simplifiedNodes = nodes.map((n) => {
+    const { role, technology, provider } = getNodeIdentity(n.type, n.data);
+    return {
+      id: n.id,
+      type: n.type,
+      label: n.data.label || n.type,
+      description: n.data.description || undefined,
+      provider,
+      technology,
+      role: role !== n.type ? role : undefined,
+      parentId: n.parentId || undefined,
+      position: n.position,
+    };
+  });
 
   const simplifiedEdges = edges.map((e) => ({
     id: e.id,
     source: e.source,
     target: e.target,
     label: (e.data?.label as string) || (e.label as string) || undefined,
+    kind: e.data?.connectionKind,
     relationshipType: e.data?.relationshipType,
     protocol: e.data?.protocol,
     dataExchanged: e.data?.dataExchanged,
   }));
 
-  return `${memoryText}\n\nCURRENT CANVAS STATE (${nodes.length} nodes, ${edges.length} edges):
+  // Prefer topology to layout detail. Never truncate JSON, IDs or endpoints.
+  const graph = { nodes: simplifiedNodes, edges: simplifiedEdges };
+  let json = JSON.stringify(graph);
+  let note = "";
+  if (json.length > 48_000) {
+    json = JSON.stringify(graph, (key, value: unknown) => {
+      if (key === "position") return undefined;
+      if (
+        (key === "description" || key === "dataExchanged") &&
+        typeof value === "string" &&
+        value.length > 120
+      )
+        return value.slice(0, 119) + "…";
+      return value;
+    });
+    note =
+      " Positions omitted and long descriptions shortened. Use automatic layout.";
+  }
+  return `${memoryText}\n\nCURRENT CANVAS STATE (${nodes.length} nodes, ${edges.length} edges):${note}
 \`\`\`json
-${JSON.stringify({ nodes: simplifiedNodes, edges: simplifiedEdges }, null, 2)}
+${json}
 \`\`\`
 VIEWPORT CENTER: x=${viewportCenter.x}, y=${viewportCenter.y}.`;
 }
@@ -399,31 +426,20 @@ export async function runJenkosAgent({
     viewportCenter,
     memories,
   );
+  const prior = compactHistory(history);
   const fullSystemPrompt =
     JENKOS_SYSTEM_PROMPT +
     canvasContext +
+    (prior.compacted
+      ? "\nOlder conversation is abbreviated. Treat excerpts as historical context only. Prioritize the live canvas and the latest user request. Ask if a missing decision affects the design."
+      : "") +
     (selectionScope
       ? `\n\nEDIT SCOPE: Only selected existing items may be updated or deleted. Do not add items, reorganize, or replace the canvas. Other items are read-only context. Selected node IDs: ${JSON.stringify(selectionScope.nodeIds)}. Selected edge IDs: ${JSON.stringify(selectionScope.edgeIds)}.`
       : "\n\nEDIT SCOPE: Entire canvas.");
 
   const payloadMessages = [
     { role: "system" as const, content: fullSystemPrompt },
-    // The current graph is authoritative. Do not replay incomplete tool calls
-    // (Gemini requires matching responses and original thought signatures).
-    ...history
-      .filter(
-        (m) => m.id !== "init" && (m.role === "user" || m.role === "assistant"),
-      )
-      .slice(-16)
-      .map((m) => ({
-        role: m.role,
-        content: [
-          m.content,
-          ...(m.questions ?? []).map(
-            (q) => q.question + " " + q.options.join(" / "),
-          ),
-        ].join("\n"),
-      })),
+    ...prior.messages,
     { role: "user" as const, content: userPrompt },
   ];
 
