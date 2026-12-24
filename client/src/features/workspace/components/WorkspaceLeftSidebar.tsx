@@ -60,6 +60,7 @@ import React, {
   useState,
 } from "react";
 import { LuMinus, LuX } from "react-icons/lu";
+import { GeminiFallbackNotice } from "./GeminiFallbackNotice";
 import { ArchitecturePlans } from "./ArchitecturePlans";
 
 const suggestions = [
@@ -148,6 +149,7 @@ export function WorkspaceLeftSidebar({
       {
         id: crypto.randomUUID(),
         role: "assistant",
+        fallbackModel: pendingChange?.message.fallbackModel,
         content: "AI changes were cancelled. The canvas was not changed.",
       },
     ]);
@@ -648,6 +650,7 @@ export function WorkspaceLeftSidebar({
                     </div>
                   ) : (
                     <div className="min-w-0">
+                      <GeminiFallbackNotice model={msg.fallbackModel} />
                       <div className="assistant-byline">
                         <Sparkles size={14} aria-hidden /> Jenkos
                       </div>
@@ -927,6 +930,7 @@ export function WorkspaceLeftSidebar({
       >
         <DialogContent className="w-[calc(100%-2rem)] max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 select-text">
           <DialogTitle>Review AI changes</DialogTitle>
+          <GeminiFallbackNotice model={pendingChange?.message.fallbackModel} />
           <DialogDescription className="ws-muted">
             Scope:{" "}
             {pendingChange?.scope === "selection"

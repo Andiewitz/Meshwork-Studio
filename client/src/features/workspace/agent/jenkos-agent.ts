@@ -3,7 +3,7 @@ import {
   questions,
   type Questions,
 } from "./tools/architecture-tools";
-import { agentSelection } from "@shared/ai-catalog";
+import { agentSelection, GEMINI_FALLBACK_HEADER } from "@shared/ai-catalog";
 import type { Node, Edge } from "@xyflow/react";
 import { secureFetch } from "@/lib/secure-fetch";
 import { NODE_DEFINITIONS } from "@/features/canvas/nodes/node-registry";
@@ -30,6 +30,7 @@ export interface JenkosAgentMessage {
     result?: CanvasExecutionResult;
   }[];
   appliedToCanvas?: boolean;
+  fallbackModel?: string;
   questions?: Questions;
   sources?: { url: string; title: string }[];
   searchEntry?: string;
@@ -471,6 +472,8 @@ export async function runJenkosAgent({
     throw new Error("No response returned by AI service.");
   }
 
+  const fallbackModel =
+    response.headers?.get(GEMINI_FALLBACK_HEADER) ?? undefined;
   let textContent = choice.content || "";
   const toolCalls = choice.tool_calls || [];
   const ask = toolCalls.find((t) => t.function.name === "ask_questions");
@@ -483,6 +486,7 @@ export async function runJenkosAgent({
           role: "assistant",
           content: textContent || "A few choices will shape the diagram.",
           questions: parsed.questions,
+          fallbackModel,
         },
       };
     } catch {
@@ -593,6 +597,7 @@ export async function runJenkosAgent({
     content: textContent || `✅ ${canvasResult?.summary ?? "Canvas updated."}`,
     toolCalls: executedToolCalls.length > 0 ? executedToolCalls : undefined,
     appliedToCanvas: !!canvasResult?.applied,
+    fallbackModel,
   };
 
   return {

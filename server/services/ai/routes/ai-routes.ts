@@ -1,7 +1,7 @@
 import { repositoryRequest } from "../repository-prompt";
 import { once } from "node:events";
 import { SharedRateLimitUnavailableError } from "../../../middleware/redis-rate-limit-store";
-import { aiCatalog } from "@shared/ai-catalog";
+import { aiCatalog, GEMINI_FALLBACK_HEADER } from "@shared/ai-catalog";
 import { Router, Request, Response } from "express";
 import { createChildLogger } from "@server/lib/logger";
 import { fail } from "@server/lib/error-envelope";
@@ -247,6 +247,17 @@ export function createAIRoutes(context: AIRouteDependencies) {
         providerAbortScope = createProviderAbortScope(req, res);
         const providerRequest = {
           model: resolvedModel,
+          ...(resolvedProvider === "gemini" && resolved.source === "fallback"
+            ? {
+                onThrottledFallback: (model: string) => {
+                  res.setHeader(GEMINI_FALLBACK_HEADER, model);
+                  res.append(
+                    "Access-Control-Expose-Headers",
+                    GEMINI_FALLBACK_HEADER,
+                  );
+                },
+              }
+            : {}),
           webSearch,
           ...(diagram ? { tool_choice: "required" } : {}),
           messages: webSearch

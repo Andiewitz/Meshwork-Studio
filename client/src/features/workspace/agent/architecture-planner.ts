@@ -1,4 +1,4 @@
-import { agentSelection } from "@shared/ai-catalog";
+import { agentSelection, GEMINI_FALLBACK_HEADER } from "@shared/ai-catalog";
 import type { Edge, Node } from "@xyflow/react";
 import { secureFetch } from "@/lib/secure-fetch";
 import {
@@ -153,7 +153,7 @@ export async function generateArchitecturePlan(
   model: string,
   nodes: Node[],
   edges: Edge[],
-): Promise<ArchitecturePlan> {
+): Promise<{ plan: ArchitecturePlan; fallbackModel?: string }> {
   const supportedTypes = NODE_DEFINITIONS.map(
     (definition) => definition.id,
   ).join(", ");
@@ -206,5 +206,8 @@ export async function generateArchitecturePlan(
   if (!result.success)
     throw new Error("The AI returned an incomplete plan. Please try again.");
   validatePlanGraph(result.data, nodes);
-  return result.data;
+  return {
+    plan: result.data,
+    fallbackModel: response.headers?.get(GEMINI_FALLBACK_HEADER) ?? undefined,
+  };
 }

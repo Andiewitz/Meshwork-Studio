@@ -20,6 +20,10 @@ export interface GeminiError extends Error {
   code?: string;
 }
 
+interface GeminiRequest extends ChatCompletionRequest {
+  onThrottledFallback?: (model: string) => void;
+}
+
 interface GeminiPart {
   text?: string;
   functionCall?: { name: string; args?: unknown };
@@ -188,7 +192,7 @@ function buildGeminiPayload(request: ChatCompletionRequest, model: string) {
  */
 export async function createGeminiChatCompletion(
   apiKey: string,
-  request: ChatCompletionRequest,
+  request: GeminiRequest,
 ): Promise<object> {
   const initialModel = sanitizeModelName(request.model);
   const modelsToTry = [
@@ -197,6 +201,7 @@ export async function createGeminiChatCompletion(
   ];
 
   let lastError: Error | null = null;
+  let throttled = false;
 
   for (const model of modelsToTry) {
     const payload = buildGeminiPayload(request, model);
@@ -230,7 +235,10 @@ export async function createGeminiChatCompletion(
               await sleep(BASE_RETRY_DELAY_MS * (attempt + 1));
               continue;
             }
-            // Move to next backup model
+            // Only report a switch caused by exhausting the original model's
+            // rate-limit retries. Deprecations and outages can also switch models.
+            if (model === initialModel && response.status === 429)
+              throttled = true;
             lastError = err;
             break;
           }
@@ -294,6 +302,8 @@ export async function createGeminiChatCompletion(
           message.tool_calls = toolCalls;
         }
 
+        if (throttled && model !== initialModel)
+          request.onThrottledFallback?.(model);
         return {
           id: `gemini-${Date.now()}`,
           object: "chat.completion",
@@ -334,7 +344,7 @@ export async function createGeminiChatCompletion(
  */
 export async function* streamGeminiChatCompletion(
   apiKey: string,
-  request: ChatCompletionRequest,
+  request: GeminiRequest,
 ): AsyncGenerator<string | object, void, unknown> {
   const initialModel = sanitizeModelName(request.model);
   const modelsToTry = [
@@ -344,6 +354,7 @@ export async function* streamGeminiChatCompletion(
 
   let streamBody: ReadableStream<Uint8Array> | null = null;
   let lastError: Error | null = null;
+  let throttled = false;
 
   for (const model of modelsToTry) {
     const payload = buildGeminiPayload(request, model);
@@ -362,9 +373,12 @@ export async function* streamGeminiChatCompletion(
       });
 
       if (response.ok && response.body) {
+        if (throttled && model !== initialModel)
+          request.onThrottledFallback?.(model);
         streamBody = response.body;
         break;
       } else {
+        if (model === initialModel && response.status === 429) throttled = true;
         const errData = await response.json().catch(() => ({}));
         const errorMsg =
           errData?.error?.message ||

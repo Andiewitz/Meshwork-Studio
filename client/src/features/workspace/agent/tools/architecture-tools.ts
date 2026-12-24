@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Node, Edge } from "@xyflow/react";
 import { secureFetch } from "@/lib/secure-fetch";
-import { agentSelection } from "@shared/ai-catalog";
+import { agentSelection, GEMINI_FALLBACK_HEADER } from "@shared/ai-catalog";
 
 export const askQuestionsTool = {
   type: "function" as const,
@@ -100,6 +100,7 @@ export async function searchArchitecture(
     message: {
       id: crypto.randomUUID(),
       role: "assistant" as const,
+      fallbackModel: res.headers?.get(GEMINI_FALLBACK_HEADER) ?? undefined,
       content:
         (sources.length
           ? ""

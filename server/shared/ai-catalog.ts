@@ -29,7 +29,9 @@ export const aiCatalog = [
     requiresByok: true,
   },
 ];
-const modelName = (model: string) =>
+export const GEMINI_FALLBACK_HEADER = "X-Meshwork-Gemini-Fallback";
+
+export const modelName = (model: string) =>
   model
     .replace("gemini-", "Gemini ")
     .replace("-flash", " Flash")

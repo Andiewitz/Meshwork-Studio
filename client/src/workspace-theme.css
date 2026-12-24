@@ -484,6 +484,22 @@
 .assistant-progress {
   margin-top: 16px;
 }
+.assistant-fallback {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--chrome-muted);
+}
+.assistant-fallback::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--chrome-line);
+}
 .assistant-byline,
 .assistant-progress,
 .assistant-receipt {

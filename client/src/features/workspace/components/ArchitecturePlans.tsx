@@ -2,6 +2,7 @@ import { useCanvasDocument } from "@/features/canvas/editing/CanvasDocument";
 import { useState } from "react";
 import { FolderOpen } from "lucide-react";
 import type { Node, Edge } from "@xyflow/react";
+import { GeminiFallbackNotice } from "./GeminiFallbackNotice";
 import { ChatMarkdown } from "@/components/ui/streaming-text";
 import {
   Dialog,
@@ -48,6 +49,7 @@ export function ArchitecturePlans({
     useCanvasDocument({ ...flow, nodes: useNodes(), edges: useEdges() });
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [fallbackModel, setFallbackModel] = useState<string>();
   const [error, setError] = useState("");
   const [draft, setDraft] = useState<CreateArchitectureArtifact | null>(null);
   const [artifact, setArtifact] = useState<ArchitectureArtifact | null>(null);
@@ -88,19 +90,21 @@ export function ArchitecturePlans({
     setError("");
     setDraft(null);
     setArtifact(null);
+    setFallbackModel(undefined);
     try {
       const currentNodes = getNodes();
       const currentEdges = getEdges();
       const baseSnapshot = canvasFingerprint(currentNodes, currentEdges);
       if (baseSnapshot.length > 500000)
         throw new Error("This canvas is too large to create a plan.");
-      const plan = await generateArchitecturePlan(
+      const result = await generateArchitecturePlan(
         prompt,
         model,
         currentNodes,
         currentEdges,
       );
-      const value = { prompt, baseSnapshot, plan };
+      setFallbackModel(result.fallbackModel);
+      const value = { prompt, baseSnapshot, plan: result.plan };
       setDraft(value);
       await save(value);
     } catch (err) {
@@ -133,6 +137,7 @@ export function ArchitecturePlans({
         ),
       );
       setDraft(null);
+      setFallbackModel(undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load the plan.");
     } finally {
@@ -242,6 +247,7 @@ export function ArchitecturePlans({
           )}
           {(artifact || draft) && (
             <div className="overflow-auto flex-1 min-h-0 rounded-[10px] border border-[var(--hairline)] bg-[var(--well)] p-4">
+              <GeminiFallbackNotice model={fallbackModel} />
               <ChatMarkdown
                 content={artifact?.markdown || planToMarkdown(draft!.plan)}
               />
