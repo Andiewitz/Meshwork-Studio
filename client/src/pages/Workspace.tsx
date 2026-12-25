@@ -350,7 +350,15 @@ function WorkspaceView() {
   } = useWorkspaceRole(workspaceId);
   const userRole = roleError ? "none" : (roleData?.role ?? "none");
   const canEdit = canEditWorkspace(userRole);
-  const chatOpen = isSidebarOpen && canEdit && !isChatCollapsed;
+  const [singlePanel, setSinglePanel] = useState(
+    () => window.matchMedia("(max-width: 1159px)").matches,
+  );
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 1159px)");
+    const update = () => setSinglePanel(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const visibleFrame = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const frame = visibleFrame.current;
@@ -1490,6 +1498,9 @@ function WorkspaceView() {
   const selectedEdge = !picked.length
     ? (edges.find((e) => e.id === selectedEdgeId && e.selected) ?? null)
     : null;
+  const inspecting = Boolean(selectedNode || selectedEdge);
+  const showChat = isSidebarOpen && canEdit && !(singlePanel && inspecting);
+  const chatOpen = showChat && !isChatCollapsed;
   if (isLoading) {
     return <DefaultLoading />;
   }
@@ -1594,9 +1605,15 @@ function WorkspaceView() {
         canRedo={canRedo && !draftConflict && canvasTransition === "idle"}
         undo={undo}
         redo={redo}
-        isSidebarOpen={isSidebarOpen}
+        isSidebarOpen={chatOpen}
         setIsSidebarOpen={(open) => {
-          if (open) setIsChatCollapsed(false);
+          if (open) {
+            setIsChatCollapsed(false);
+            if (singlePanel) {
+              setSelectedNodeId(null);
+              setSelectedEdgeId(null);
+            }
+          }
           setIsSidebarOpen(open);
         }}
         collaborators={collaborators}
@@ -1624,6 +1641,7 @@ function WorkspaceView() {
       <div className="workspace-editor-body relative flex-1 min-h-0 overflow-hidden flex">
         <div
           className="workspace-stage flex-1 min-h-0 min-w-0 flex overflow-hidden relative"
+          data-inspecting={inspecting}
           data-chat={
             chatOpen ? (isChatExpanded ? "expanded" : "open") : "closed"
           }
@@ -1631,7 +1649,7 @@ function WorkspaceView() {
           <CanvasDocumentContext.Provider value={documentGraph}>
             <WorkspaceChatOverlay
               key={workspaceId}
-              visible={isSidebarOpen && canEdit}
+              visible={showChat}
               collapsed={isChatCollapsed}
               expanded={isChatExpanded}
               collapsedRef={collapsedChatRef}
@@ -1738,7 +1756,7 @@ function WorkspaceView() {
               key={`${workspaceId}:${canvasStack.map((level) => level.nodeId).join(":")}`}
               workspaceTitle={workspace?.title || "Untitled project"}
               path={canvasStack}
-              chatOffset={isSidebarOpen && canEdit && isChatCollapsed ? 170 : 0}
+              chatOffset={showChat && isChatCollapsed ? 148 : 0}
               nodes={nodes}
               selectedCount={picked.length}
               onFold={folds.create}
