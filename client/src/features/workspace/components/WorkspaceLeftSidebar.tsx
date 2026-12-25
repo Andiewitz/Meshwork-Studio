@@ -280,9 +280,6 @@ export function WorkspaceLeftSidebar({
       if (request.current) {
         request.current.abort();
         request.current = null;
-        window.dispatchEvent(
-          new CustomEvent("jenkos:designing", { detail: { active: false } }),
-        );
       }
     },
     [],
@@ -303,12 +300,6 @@ export function WorkspaceLeftSidebar({
       followLatest.current = true;
 
       const modelToUse = modelOverride || selectedModel;
-      const isArchitectureTask =
-        !web &&
-        /design|create|build|add|connect|attach|draw|architecture|system|app|generate|make|put|update|delete|remove/i.test(
-          userPrompt,
-        );
-
       const userMsg: ChatMessage = {
         id: crypto.randomUUID(),
         role: "user",
@@ -331,14 +322,6 @@ export function WorkspaceLeftSidebar({
       setIsLoading(true);
 
       setAgentStatus("Cleo is thinking…");
-
-      if (isArchitectureTask) {
-        window.dispatchEvent(
-          new CustomEvent("jenkos:designing", {
-            detail: { active: true, x: centerX, y: centerY },
-          }),
-        );
-      }
 
       try {
         if (web) {
@@ -496,10 +479,6 @@ export function WorkspaceLeftSidebar({
             ]);
           }
           setIsLoading(false);
-
-          window.dispatchEvent(
-            new CustomEvent("jenkos:designing", { detail: { active: false } }),
-          );
         }
       }
     },

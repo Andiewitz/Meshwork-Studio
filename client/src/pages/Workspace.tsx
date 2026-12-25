@@ -2097,7 +2097,6 @@ function WorkspaceView() {
                 }}
               />
             </FoldCanvas>
-            <JenkosZoneOverlay />
           </motion.main>
 
           {/* ── Right properties panel ── */}
@@ -2264,71 +2263,5 @@ export default function Workspace() {
         <WorkspaceView />
       </CleoActivityProvider>
     </ReactFlowProvider>
-  );
-}
-
-function JenkosZoneOverlay() {
-  const [zone, setZone] = useState<{ active: boolean; x: number; y: number }>({
-    active: false,
-    x: 0,
-    y: 0,
-  });
-  const { x, y, zoom } = useViewport();
-
-  useEffect(() => {
-    const handleDesigning = (e: Event) => {
-      const detail = (
-        e as CustomEvent<{ active?: boolean; x?: number; y?: number }>
-      ).detail;
-      if (detail?.active) {
-        setZone({ active: true, x: detail.x ?? 0, y: detail.y ?? 0 });
-      } else {
-        setZone((prev) => ({ ...prev, active: false }));
-      }
-    };
-    window.addEventListener("jenkos:designing", handleDesigning);
-    return () =>
-      window.removeEventListener("jenkos:designing", handleDesigning);
-  }, []);
-
-  if (!zone.active) return null;
-
-  // Fixed size for the fake node
-  const width = 800;
-  const height = 600;
-
-  // Project canvas coordinates to screen coordinates
-  const screenX = zone.x * zoom + x;
-  const screenY = zone.y * zoom + y;
-
-  return (
-    <div
-      className="absolute top-0 left-0 pointer-events-none z-[10]"
-      style={{
-        transform: `translate(${screenX - (width * zoom) / 2}px, ${screenY - (height * zoom) / 2}px) scale(${zoom})`,
-        transformOrigin: "top left",
-        width: `${width}px`,
-        height: `${height}px`,
-      }}
-    >
-      <AnimatePresence>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 1.05 }}
-          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="absolute inset-0"
-        >
-          <div className="paper absolute inset-0 overflow-hidden">
-            {/* Scanning Laser */}
-            <motion.div
-              className="absolute left-0 right-0 h-[1px] bg-white shadow-[0_0_16px_2px_rgba(255,255,255,0.6)]"
-              animate={{ top: ["0%", "100%", "0%"] }}
-              transition={{ duration: 3, ease: "linear", repeat: Infinity }}
-            />
-          </div>
-        </motion.div>
-      </AnimatePresence>
-    </div>
   );
 }
