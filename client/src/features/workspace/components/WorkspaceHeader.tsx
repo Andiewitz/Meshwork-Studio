@@ -57,7 +57,7 @@ import {
   type Edge,
   type Node,
 } from "@xyflow/react";
-import { CleoFace } from "./Cleo";
+import { CleoIndicator } from "./CleoActivity";
 import { Link } from "wouter";
 import { CollaboratorsDialog } from "@/features/projects/sharing/CollaboratorsDialog";
 import { WorkspaceMembers } from "@/features/projects/sharing/WorkspaceMembers";
@@ -332,7 +332,7 @@ export function WorkspaceHeader({
                     }}
                     className="sketch-mi"
                   >
-                    <CleoFace size={18} />
+                    <CleoIndicator size={18} />
                     {isSidebarOpen ? "Close AI chat" : "Open AI chat"}
                   </button>
                   <button
@@ -736,7 +736,7 @@ export function WorkspaceHeader({
                 aria-label={isSidebarOpen ? "Close AI chat" : "Open AI chat"}
                 className="workspace-floating-icon"
               >
-                <CleoFace size={22} />
+                <CleoIndicator size={22} />
               </button>
             </>
           )}

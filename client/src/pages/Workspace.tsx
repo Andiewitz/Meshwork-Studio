@@ -96,6 +96,7 @@ import { CanvasRecoveryNotice } from "@/features/workspace/components/CanvasReco
 import { ConnectionReviewDialog } from "@/features/workspace/components/ConnectionReviewDialog";
 import { DiagramStarterChooser } from "@/features/workspace/components/DiagramStarterChooser";
 import { WorkspaceHeader } from "@/features/workspace/components/WorkspaceHeader";
+import { CleoActivityProvider } from "@/features/workspace/components/CleoActivity";
 import { WorkspaceChatOverlay } from "@/features/workspace/components/WorkspaceChatOverlay";
 import { WorkspacePropertiesPane } from "@/features/workspace/components/WorkspacePropertiesPane";
 import { WorkspaceSettingsDialog } from "@/features/workspace/components/WorkspaceSettingsDialog";
@@ -2259,7 +2260,9 @@ function WorkspaceView() {
 export default function Workspace() {
   return (
     <ReactFlowProvider>
-      <WorkspaceView />
+      <CleoActivityProvider>
+        <WorkspaceView />
+      </CleoActivityProvider>
     </ReactFlowProvider>
   );
 }

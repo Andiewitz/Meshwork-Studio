@@ -1,4 +1,4 @@
-import { CleoFace } from "./Cleo";
+import { CleoIndicator } from "./CleoActivity";
 import type { RefObject } from "react";
 import {
   WorkspaceLeftSidebar,
@@ -58,7 +58,7 @@ export function WorkspaceChatOverlay({
             );
           }}
         >
-          <CleoFace />
+          <CleoIndicator />
           Cleo <span className="assistant-minimized-action">Open</span>
         </button>
       )}

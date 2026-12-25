@@ -1,5 +1,6 @@
 import { useCanvasDocument } from "@/features/canvas/editing/CanvasDocument";
 import { CleoFace, CleoWelcome } from "./Cleo";
+import { usePublishCleoPhase } from "./CleoActivity";
 import { ArchitectureQuestions } from "./ArchitectureQuestions";
 import {
   inspectDiagram,
@@ -153,6 +154,17 @@ export function WorkspaceLeftSidebar({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  // Replies arrive complete. Let the icon speak briefly without delaying the
+  // text or keeping the send button locked after the request has finished.
+  const [answeringId, setAnsweringId] = useState<string | null>(null);
+  const phase = isLoading ? "thinking" : answeringId ? "answering" : "idle";
+  usePublishCleoPhase(phase);
+  useEffect(() => {
+    if (!answeringId) return;
+    const timer = window.setTimeout(() => setAnsweringId(null), 1500);
+    return () => window.clearTimeout(timer);
+  }, [answeringId]);
+
   const [agentStatus, setAgentStatus] = useState("Cleo is thinking…");
 
   const [selectedModel, setSelectedModel] = useState("default");
@@ -216,6 +228,7 @@ export function WorkspaceLeftSidebar({
     setNodes(pendingChange.result.nodes);
     setEdges(pendingChange.result.edges);
     onPlanApplied(pendingChange.result, latestNodes, latestEdges);
+    setAnsweringId(pendingChange.message.id);
     setMessages((previous) => [
       ...previous,
       { ...pendingChange.message, appliedToCanvas: true },
@@ -314,6 +327,7 @@ export function WorkspaceLeftSidebar({
       const centerX = Math.round((-viewport.x + vw / 2) / viewport.zoom);
       const centerY = Math.round((-viewport.y + vh / 2) / viewport.zoom);
 
+      setAnsweringId(null);
       setIsLoading(true);
 
       setAgentStatus("Cleo is thinking…");
@@ -336,6 +350,7 @@ export function WorkspaceLeftSidebar({
             signal,
           );
           if (signal.aborted) return;
+          setAnsweringId(message.id);
           setMessages((previous) => [
             ...previous,
             { ...message, retryable: true },
@@ -432,6 +447,7 @@ export function WorkspaceLeftSidebar({
           setTimeout(() => fitView({ duration: 700, padding: 0.2 }), 100);
         }
 
+        setAnsweringId(agentResult.message.id);
         setMessages((prev) => [
           ...prev,
           {
@@ -548,7 +564,7 @@ export function WorkspaceLeftSidebar({
     <div className="workspace-assistant flex flex-col overflow-hidden select-none">
       <header className="assistant-header">
         <h2 className="assistant-title">
-          <CleoFace size={30} />
+          <CleoFace size={30} phase={phase} />
           Cleo
         </h2>
         {messages.length > 0 && (
@@ -576,6 +592,7 @@ export function WorkspaceLeftSidebar({
                 type="button"
                 className="btn btn--primary mt-3"
                 onClick={() => {
+                  setAnsweringId(null);
                   setMessages([]);
                   fillComposer("");
                   jumpToLatest();
@@ -697,10 +714,15 @@ export function WorkspaceLeftSidebar({
                     <div className="min-w-0">
                       <GeminiFallbackNotice model={msg.fallbackModel} />
                       <div className="assistant-byline">
-                        <CleoFace size={22} /> Cleo
+                        <CleoFace
+                          size={26}
+                          phase={msg.id === answeringId ? "answering" : "idle"}
+                        />{" "}
+                        Cleo
                       </div>
                       <StreamingText
                         content={msg.content}
+                        isStreaming={msg.id === answeringId}
                         onRetry={
                           canRetry
                             ? () =>
@@ -763,7 +785,7 @@ export function WorkspaceLeftSidebar({
 
             {isLoading && (
               <div role="status" className="assistant-progress">
-                <CleoFace size={24} phase="thinking" />
+                <CleoFace size={26} phase="thinking" />
                 {agentStatus}
               </div>
             )}
@@ -800,6 +822,7 @@ export function WorkspaceLeftSidebar({
               disabled={isLoading}
               onClick={() => {
                 followLatest.current = true;
+                setAnsweringId(null);
                 setMessages((previous) => [
                   ...previous,
                   {
