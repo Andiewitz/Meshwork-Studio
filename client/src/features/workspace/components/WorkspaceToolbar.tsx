@@ -55,8 +55,6 @@ interface WorkspaceToolbarProps {
   fitView: (options?: { duration?: number }) => void;
   onAddNote?: () => void;
   onAddComponent?: () => void;
-  chatOffset?: number;
-  chatExpanded?: boolean;
 }
 
 export function WorkspaceToolbar({
@@ -76,17 +74,9 @@ export function WorkspaceToolbar({
   fitView,
   onAddNote,
   onAddComponent,
-  chatOffset = 0,
-  chatExpanded = false,
 }: WorkspaceToolbarProps) {
   return (
-    <Panel
-      position="bottom-center"
-      className={`mb-6 z-40 max-w-[calc(100%-2rem)] ${chatOffset ? "workspace-toolbar-chat-open" : ""} ${chatOffset && chatExpanded ? "workspace-toolbar-chat-expanded" : ""}`}
-      style={
-        chatOffset ? { left: `calc(50% + ${chatOffset / 2}px)` } : undefined
-      }
-    >
+    <Panel position="bottom-center" className="workspace-tools mb-6 z-40">
       <motion.div
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
         className="paper workspace-toolbar flex items-center overflow-x-auto rounded-2xl p-1 gap-0.5 border ws-border select-none"

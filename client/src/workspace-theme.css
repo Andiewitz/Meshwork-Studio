@@ -138,22 +138,8 @@
   .workspace-desktop-action {
     display: none !important;
   }
-  .workspace-navigation-chat-open {
-    display: none !important;
-  }
-  .workspace-controls-chat-open {
-    display: none !important;
-  }
-  .workspace-toolbar-chat-open {
-    display: none !important;
-  }
   .workspace-title-group {
     max-width: calc(100vw - 162px);
-  }
-}
-@media (min-width: 701px) and (max-width: 980px) {
-  .workspace-toolbar-chat-expanded {
-    display: none !important;
   }
 }
 :root[data-theme] .workspace-editor-shell .workspace-canvas {
@@ -1215,10 +1201,24 @@
   left: var(--canvas-left);
   bottom: var(--canvas-bottom);
 }
-.workspace-stage .react-flow__panel.bottom.center:has(.workspace-toolbar) {
+.workspace-stage .react-flow__panel.bottom.center.workspace-tools {
   left: var(--canvas-center-x);
   bottom: var(--canvas-bottom);
-  max-width: calc(100% - var(--canvas-left) - var(--canvas-right) - 100px);
+  width: min(310px, 100% - var(--canvas-left) - var(--canvas-right) - 100px);
+  container-type: inline-size;
+}
+.workspace-toolbar {
+  justify-content: center;
+}
+@container (max-width: 309px) {
+  .workspace-stage .workspace-toolbar {
+    gap: 0;
+  }
+  .workspace-stage .workspace-toolbar > button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 0;
+  }
 }
 @media (min-width: 841px) {
   .workspace-stage[data-inspecting="true"] {
@@ -1231,6 +1231,9 @@
 @media (max-width: 840px) {
   .workspace-stage .workspace-minimap {
     display: none;
+  }
+  .workspace-visible-frame {
+    top: min(110px, 16dvh);
   }
   .workspace-stage[data-inspecting="true"],
   .workspace-stage:not([data-chat="closed"]) {
@@ -1292,9 +1295,9 @@
   .workspace-stage .react-flow__panel.workspace-flow-controls {
     left: -12px;
   }
-  .workspace-stage .react-flow__panel.bottom.center:has(.workspace-toolbar) {
+  .workspace-stage .react-flow__panel.bottom.center.workspace-tools {
     left: calc(50% + 18px);
-    max-width: calc(100% - 60px);
+    width: min(310px, 100% - 60px);
   }
 }
 @container (max-height: 625px) {

@@ -25,7 +25,6 @@ interface CanvasNavigationProps {
   onArrange?: () => void;
   disabled: boolean;
   chatOffset?: number;
-  chatOpen?: boolean;
   onExit: (level: number) => void;
   onFitSelection: () => void;
   onFocusNode: (id: string) => void;
@@ -41,7 +40,6 @@ export function CanvasNavigation({
   onArrange,
   disabled,
   chatOffset = 0,
-  chatOpen = false,
   onExit,
   onFitSelection,
   onFocusNode,
@@ -76,7 +74,7 @@ export function CanvasNavigation({
   return (
     <>
       <div
-        className={`workspace-canvas-navigation absolute left-3 right-3 top-[68px] z-10 flex items-start justify-between gap-2 pointer-events-none ${chatOpen ? "workspace-navigation-chat-open" : ""}`}
+        className="workspace-canvas-navigation absolute left-3 right-3 top-[68px] z-10 flex items-start justify-between gap-2 pointer-events-none"
         style={chatOffset ? { left: `min(${chatOffset}px, 60%)` } : undefined}
       >
         {path.length > 0 ? (
@@ -132,7 +130,7 @@ export function CanvasNavigation({
         ) : (
           <span aria-hidden="true" />
         )}
-        <div className="paper sketch-menu workspace-chrome-menu pointer-events-auto flex shrink-0 gap-1 p-1">
+        <div className="paper sketch-menu workspace-chrome-menu pointer-events-auto flex min-w-0 overflow-x-auto whitespace-nowrap gap-1 p-1">
           {onDuplicate && (
             <>
               <span className="self-center px-1 text-xs ws-muted">
