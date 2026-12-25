@@ -61,6 +61,10 @@ import {
   useWorkspaceRole,
 } from "@/features/projects/api/use-workspaces";
 import { ApiError, formatUserErrorMessage } from "@/lib/error-utils";
+import {
+  editorCenter,
+  useEditorViewport,
+} from "@/features/canvas/navigation/editor-viewport";
 import { boardLod } from "@/lib/sketch/lod";
 import {
   handleSketchinessStorage,
@@ -182,6 +186,7 @@ function WorkspaceView() {
   const isError = isCanvasError || isWorkspaceError;
   const { user } = useAuth();
   const { toast } = useToast();
+  const rfInstance = useEditorViewport(useReactFlow());
   const {
     screenToFlowPosition,
     fitView,
@@ -190,7 +195,7 @@ function WorkspaceView() {
     zoomOut,
     getViewport,
     setViewport,
-  } = useReactFlow();
+  } = rfInstance;
   const {
     handleDuplicate,
     handleDeleteWorkspace,
@@ -338,34 +343,25 @@ function WorkspaceView() {
   } = useWorkspaceRole(workspaceId);
   const userRole = roleError ? "none" : (roleData?.role ?? "none");
   const canEdit = canEditWorkspace(userRole);
-  const docked = isSidebarOpen && canEdit && !isChatCollapsed;
+  const chatOpen = isSidebarOpen && canEdit && !isChatCollapsed;
+  const visibleFrame = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!docked) return;
-    // React Flow measures its new flex viewport after layout.
+    const frame = visibleFrame.current;
+    if (!frame) return;
     let timer: ReturnType<typeof setTimeout>;
-    const refit = () => {
+    const observer = new ResizeObserver(() => {
       clearTimeout(timer);
-      timer = setTimeout(
-        () =>
-          void fitView({
-            padding: 0.18,
-            minZoom: 0.05,
-            maxZoom: 1.2,
-            duration: 220,
-          }),
-        100,
-      );
-    };
-    refit();
-    window.addEventListener("resize", refit);
+      timer = setTimeout(() => {
+        void fitView({ padding: 0.12, maxZoom: 1.2, duration: 220 });
+      }, 80);
+    });
+    observer.observe(frame);
     return () => {
-      window.removeEventListener("resize", refit);
+      observer.disconnect();
       clearTimeout(timer);
     };
-  }, [docked, isChatExpanded, fitView]);
+  }, [workspaceId, isLoading, isError, fitView]);
   const canDelete = canDeleteWorkspace(userRole);
-
-  const rfInstance = useReactFlow();
 
   // ── Real-time collaboration (cursors & presence) ──
   const {
@@ -1141,10 +1137,7 @@ function WorkspaceView() {
       });
       return;
     }
-    const center = screenToFlowPosition({
-      x: window.innerWidth / 2,
-      y: window.innerHeight / 2,
-    });
+    const center = screenToFlowPosition(editorCenter());
     const count = kind === "architecture" ? 3 : kind === "orders" ? 5 : 4;
     const graph = createDiagramStarter(
       kind,
@@ -1539,7 +1532,7 @@ function WorkspaceView() {
   }
 
   return (
-    <div className="workspace-editor-shell isolate h-screen w-screen overflow-hidden font-sans text-sm selection:bg-white/10 bg-[#09090b] ws-ink flex flex-col relative">
+    <div className="workspace-editor-shell isolate h-dvh w-screen overflow-hidden font-sans text-sm selection:bg-white/10 bg-[#09090b] ws-ink flex flex-col relative">
       <Helmet>
         <title>{workspace?.title || "Project"}</title>
       </Helmet>
@@ -1621,9 +1614,13 @@ function WorkspaceView() {
       />
 
       {/* Main workspace */}
-      <div className="workspace-editor-body relative flex-1 min-h-0 overflow-hidden flex bg-[#111114]">
-        {/* Canvas & Properties Section */}
-        <div className="workspace-editor-body workspace-with-dock flex-1 min-h-0 flex overflow-hidden relative bg-[#111114]">
+      <div className="workspace-editor-body relative flex-1 min-h-0 overflow-hidden flex">
+        <div
+          className="workspace-stage flex-1 min-h-0 min-w-0 flex overflow-hidden relative"
+          data-chat={
+            chatOpen ? (isChatExpanded ? "expanded" : "open") : "closed"
+          }
+        >
           <CanvasDocumentContext.Provider value={documentGraph}>
             <WorkspaceChatOverlay
               key={workspaceId}
@@ -1657,6 +1654,11 @@ function WorkspaceView() {
             data-lod={boardDetail}
             style={{ cursor: drawingMode === "pan" ? "grab" : undefined }}
           >
+            <div
+              ref={visibleFrame}
+              className="workspace-visible-frame"
+              aria-hidden="true"
+            />
             {roleError && (
               <div
                 role="alert"
@@ -1846,6 +1848,7 @@ function WorkspaceView() {
               />
               <Controls
                 position="bottom-left"
+                showFitView={false}
                 className="paper workspace-flow-controls overflow-hidden !m-6 !rounded-2xl"
               />
               <MiniMap
@@ -2061,10 +2064,7 @@ function WorkspaceView() {
                 onUpdateSelected={updateSelectedConnections}
                 fitView={fitView}
                 onAddNote={() => {
-                  const pos = screenToFlowPosition({
-                    x: window.innerWidth / 2,
-                    y: window.innerHeight / 2,
-                  });
+                  const pos = screenToFlowPosition(editorCenter());
                   const occupied = new Set(
                     nodes.map(
                       (n) =>
@@ -2082,16 +2082,11 @@ function WorkspaceView() {
                   addNode("note", "Sticky Note", { x, y });
                 }}
                 onAddComponent={() => {
-                  const rect =
-                    canvasWrapperRef.current?.getBoundingClientRect();
+                  const { x, y } = editorCenter();
                   setMenu({
                     id: "toolbar",
-                    top: rect
-                      ? rect.top + rect.height / 2
-                      : window.innerHeight / 2,
-                    left: rect
-                      ? rect.left + rect.width / 2
-                      : window.innerWidth / 2,
+                    top: y,
+                    left: x,
                     type: "pane",
                   });
                 }}

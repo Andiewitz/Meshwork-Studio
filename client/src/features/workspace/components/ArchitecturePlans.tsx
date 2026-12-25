@@ -1,3 +1,7 @@
+import {
+  editorCenter,
+  useEditorViewport,
+} from "@/features/canvas/navigation/editor-viewport";
 import { useCanvasDocument } from "@/features/canvas/editing/CanvasDocument";
 import { useState } from "react";
 import { FolderOpen } from "lucide-react";
@@ -43,8 +47,8 @@ export function ArchitecturePlans({
     oldEdges: Edge[],
   ) => void;
 }) {
-  const flow = useReactFlow();
-  const { getViewport, fitView } = flow;
+  const flow = useEditorViewport(useReactFlow());
+  const { screenToFlowPosition, fitView } = flow;
   const { nodes, edges, getNodes, getEdges, setNodes, setEdges } =
     useCanvasDocument({ ...flow, nodes: useNodes(), edges: useEdges() });
   const [open, setOpen] = useState(false);
@@ -156,11 +160,7 @@ export function ArchitecturePlans({
           "The canvas changed since this plan was created. Create a fresh plan before applying it.",
         );
       validatePlanGraph(artifact.plan, currentNodes);
-      const viewport = getViewport();
-      const center = {
-        x: (-viewport.x + window.innerWidth / 2) / viewport.zoom,
-        y: (-viewport.y + window.innerHeight / 2) / viewport.zoom,
-      };
+      const center = screenToFlowPosition(editorCenter());
       const result = executeCanvasToolCalls(
         currentNodes,
         currentEdges,

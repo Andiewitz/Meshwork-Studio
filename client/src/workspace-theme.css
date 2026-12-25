@@ -304,8 +304,7 @@
 
 /* Cleo shares the editor's panel surface and dashboard preview dots. */
 .workspace-assistant {
-  height: calc(100% - 20px);
-  margin: 10px;
+  height: 100%;
   border: 1px solid var(--chrome-line);
   container-type: size;
 }
@@ -341,7 +340,6 @@
   align-items: center;
   gap: 9px;
   min-height: 42px;
-  margin: 10px;
   padding: 0 13px;
   border: 1px solid var(--chrome-line);
   border-radius: 14px;
@@ -1146,37 +1144,93 @@
   }
 }
 
-/* The assistant takes a real share of the viewport so fitView, zoom
-   controls and pointer coordinates continue to use the visible canvas. */
-.assistant-dock {
-  width: min(395px, 44%);
-  padding-top: 56px;
+/* Float the assistant over the same board at every width. Only the
+   panel intercepts input. The frame is a measurement target for fitting. */
+.workspace-stage {
+  --canvas-left: 0px;
+  --canvas-right: 0px;
+  --canvas-bottom: 0px;
+  --chat-width: min(372px, 40vw);
+  --chat-height: min(56dvh, 520px);
+  --canvas-center-x: calc(
+    (100% + var(--canvas-left) - var(--canvas-right)) / 2
+  );
+  --canvas-center-y: calc((100% - var(--canvas-bottom)) / 2);
 }
-.assistant-dock[data-expanded="true"] {
-  width: min(650px, 55%);
+.workspace-stage[data-chat="expanded"] {
+  --chat-width: min(600px, 54vw);
+  --chat-height: calc(100% - 80px);
 }
-.workspace-with-dock:has(.assistant-dock:not(.hidden)) .workspace-minimap {
+.workspace-stage:not([data-chat="closed"]) .workspace-minimap {
   display: none;
 }
+.workspace-visible-frame {
+  position: absolute;
+  pointer-events: none;
+  inset: 64px var(--canvas-right) calc(var(--canvas-bottom) + 70px)
+    var(--canvas-left);
+}
+.workspace-chat-overlay {
+  position: absolute;
+  left: 12px;
+  top: 64px;
+  z-index: 40;
+}
+.assistant-panel {
+  width: var(--chat-width);
+  bottom: 12px;
+}
+.workspace-stage .workspace-canvas-navigation {
+  left: calc(var(--canvas-left) + 12px);
+  right: calc(var(--canvas-right) + 12px);
+}
+.workspace-starters {
+  left: var(--canvas-center-x);
+  top: var(--canvas-center-y);
+  width: min(
+    37rem,
+    calc(100% - var(--canvas-left) - var(--canvas-right) - 2rem)
+  );
+  max-height: max(80px, calc(100% - var(--canvas-bottom) - 148px));
+}
+.workspace-stage .react-flow__panel.workspace-flow-controls {
+  left: var(--canvas-left);
+  bottom: var(--canvas-bottom);
+}
+.workspace-stage .react-flow__panel.bottom.center:has(.workspace-toolbar) {
+  left: var(--canvas-center-x);
+  bottom: var(--canvas-bottom);
+  max-width: calc(100% - var(--canvas-left) - var(--canvas-right) - 100px);
+}
+@media (min-width: 841px) {
+  .workspace-stage:not([data-chat="closed"]) {
+    --canvas-left: calc(var(--chat-width) + 24px);
+  }
+}
 @media (max-width: 840px) {
-  .workspace-with-dock {
-    flex-direction: column;
+  .workspace-stage:not([data-chat="closed"]) {
+    --canvas-bottom: calc(var(--chat-height) + 20px);
   }
-  .assistant-dock,
-  .assistant-dock[data-expanded="true"] {
-    order: 2;
-    padding-top: 0;
-    width: 100%;
-    height: 57%;
+  .assistant-panel {
+    top: auto;
+    bottom: 10px;
+    left: 10px;
+    width: calc(100% - 20px);
+    height: var(--chat-height);
   }
-  .assistant-dock[data-expanded="true"] {
-    height: 76%;
+  .workspace-stage[data-chat="expanded"]
+    :is(
+      .workspace-toolbar,
+      .workspace-flow-controls,
+      .workspace-canvas-navigation,
+      .workspace-starters
+    ) {
+    display: none;
   }
-  .assistant-dock .workspace-assistant {
-    margin-top: 0;
-    height: calc(100% - 8px);
+  .workspace-stage[data-chat="expanded"] .workspace-visible-frame {
+    inset: 64px 0 70px;
   }
-  .assistant-dock .assistant-header {
+  .assistant-panel .assistant-header {
     padding-block: 4px;
   }
   .assistant-dock-bottom {
@@ -1185,36 +1239,34 @@
   .assistant-dock-side {
     display: none;
   }
-  .assistant-dock .assistant-suggestions {
+  .assistant-panel .assistant-suggestions {
     margin-top: 12px;
   }
-  .assistant-dock .assistant-suggestion {
+  .assistant-panel .assistant-suggestion {
     padding-block: 5px;
   }
-  .assistant-dock .assistant-feed {
+  .assistant-panel .assistant-feed {
     padding-block: 12px;
   }
-  .assistant-dock .assistant-tools {
+  .assistant-panel .assistant-tools {
     margin-bottom: 4px;
   }
-  .assistant-dock .assistant-composer-wrap {
+  .assistant-panel .assistant-composer-wrap {
     padding-block: 4px;
   }
-  .assistant-dock .assistant-input {
+  .assistant-panel .assistant-input {
     min-height: 26px;
   }
-  .assistant-dock .assistant-composer {
+  .assistant-panel .assistant-composer {
     padding: 6px 10px;
   }
 }
 /* Reserve a lane for the zoom controls beside the phone's docked toolbar. */
 @media (max-width: 440px) {
-  .workspace-with-dock:has(.assistant-dock:not(.hidden))
-    .workspace-flow-controls {
+  .workspace-stage .react-flow__panel.workspace-flow-controls {
     left: -12px;
   }
-  .workspace-with-dock:has(.assistant-dock:not(.hidden))
-    .react-flow__panel.bottom.center:has(.workspace-toolbar) {
+  .workspace-stage .react-flow__panel.bottom.center:has(.workspace-toolbar) {
     left: calc(50% + 18px);
     max-width: calc(100% - 60px);
   }
@@ -1235,13 +1287,13 @@
   }
 }
 @container (max-height: 425px) {
-  .assistant-dock .assistant-feed:has(.assistant-intro) {
+  .assistant-panel .assistant-feed:has(.assistant-intro) {
     padding-block: 6px;
   }
   .assistant-intro-copy {
     display: none;
   }
-  .assistant-dock .assistant-suggestions {
+  .assistant-panel .assistant-suggestions {
     margin-top: 6px;
   }
   .assistant-suggestion-icon {
@@ -1250,13 +1302,6 @@
     border-radius: 7px;
   }
 }
-@media (max-height: 660px) and (max-width: 840px) {
-  .assistant-dock,
-  .assistant-dock[data-expanded="true"] {
-    height: calc(100% - 66px);
-  }
-}
-
 /* Shared answer and plan typography, including portaled plan previews. */
 .assistant-markdown {
   color: var(--chrome-ink);

@@ -1,3 +1,4 @@
+import { useEditorViewport } from "../navigation/editor-viewport";
 import {
   useCallback,
   type Dispatch,
@@ -72,7 +73,7 @@ export function useCanvasNodeEdits({
   const { canEdit, draftConflictRef } = guards;
   const { selectedNodeId, setSelectedNodeId, setSelectedEdgeId } = selection;
   const { toast } = useToast();
-  const { fitView } = useReactFlow();
+  const { fitView } = useEditorViewport(useReactFlow());
 
   /** Selects one node, centres it, and opens its properties. */
   const focusNode = useCallback(

@@ -605,7 +605,7 @@ test("@authenticated maps GitHub and rotates a revocable guest link", async ({
   }
 });
 
-test("@authenticated docks Cleo, asks a question, and searches without sending the canvas", async ({
+test("@authenticated opens Cleo over the canvas, asks a question, and searches without sending the canvas", async ({
   page,
 }) => {
   test.setTimeout(90000);
@@ -656,7 +656,7 @@ test("@authenticated docks Cleo, asks a question, and searches without sending t
   });
   await button("Open AI chat").click();
   const dock = page.locator("#workspace-ai-chat");
-  const canvas = page.locator(".workspace-canvas").first();
+  const canvas = page.locator(".workspace-visible-frame");
   await expect(dock).toBeVisible();
   const d = await dock.boundingBox(),
     c = await canvas.boundingBox();

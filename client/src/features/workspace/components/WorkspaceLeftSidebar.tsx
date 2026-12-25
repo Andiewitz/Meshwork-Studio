@@ -1,3 +1,7 @@
+import {
+  editorCenter,
+  useEditorViewport,
+} from "@/features/canvas/navigation/editor-viewport";
 import { useCanvasDocument } from "@/features/canvas/editing/CanvasDocument";
 import { CleoFace, CleoWelcome } from "./Cleo";
 import { usePublishCleoPhase } from "./CleoActivity";
@@ -189,8 +193,8 @@ export function WorkspaceLeftSidebar({
   const messageFeedRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const flow = useReactFlow();
-  const { getViewport, fitView } = flow;
+  const flow = useEditorViewport(useReactFlow());
+  const { screenToFlowPosition, fitView } = flow;
   const { nodes, edges, getNodes, getEdges, setNodes, setEdges } =
     useCanvasDocument({ ...flow, nodes: useNodes(), edges: useEdges() });
 
@@ -309,14 +313,9 @@ export function WorkspaceLeftSidebar({
       setMessages([...history, userMsg]);
       if (!retry) setInput("");
 
-      const viewport = getViewport();
-      const bounds = document
-        .querySelector(".workspace-canvas")
-        ?.getBoundingClientRect();
-      const vw = bounds?.width ?? window.innerWidth;
-      const vh = bounds?.height ?? window.innerHeight;
-      const centerX = Math.round((-viewport.x + vw / 2) / viewport.zoom);
-      const centerY = Math.round((-viewport.y + vh / 2) / viewport.zoom);
+      const center = screenToFlowPosition(editorCenter());
+      const centerX = Math.round(center.x);
+      const centerY = Math.round(center.y);
 
       setAnsweringId(null);
       setIsLoading(true);
@@ -485,7 +484,7 @@ export function WorkspaceLeftSidebar({
     [
       getNodes,
       getEdges,
-      getViewport,
+      screenToFlowPosition,
       messages,
       editScope,
       workspaceId,
