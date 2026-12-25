@@ -1213,6 +1213,18 @@
     padding: 6px 10px;
   }
 }
+/* Reserve a lane for the zoom controls beside the phone's docked toolbar. */
+@media (max-width: 440px) {
+  .workspace-with-dock:has(.assistant-dock:not(.hidden))
+    .workspace-flow-controls {
+    left: -12px;
+  }
+  .workspace-with-dock:has(.assistant-dock:not(.hidden))
+    .react-flow__panel.bottom.center:has(.workspace-toolbar) {
+    left: calc(50% + 18px);
+    max-width: calc(100% - 60px);
+  }
+}
 @container (max-height: 625px) {
   .assistant-intro {
     padding-bottom: 0;
