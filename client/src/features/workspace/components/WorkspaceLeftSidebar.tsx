@@ -11,11 +11,16 @@ import {
   ArrowUpRight,
   Check,
   Globe,
+  Maximize2,
+  Minimize2,
+  PanelBottomClose,
+  PanelLeftClose,
   Pencil,
+  Plus,
   Route,
   ScanLine,
   Square,
-  SquarePen,
+  X,
   Workflow,
   ShieldCheck,
 } from "lucide-react";
@@ -44,11 +49,13 @@ import {
   type CanvasChangePreview,
 } from "@/features/workspace/agent/tools/canvas-change-preview";
 import { executeCanvasToolCalls } from "@/features/workspace/agent/tools/canvas-tool-executor";
+import { AdjustmentsHorizontalIcon } from "@heroicons/react/24/outline";
 import {
-  AdjustmentsHorizontalIcon,
-  ArrowsPointingInIcon,
-  ArrowsPointingOutIcon,
-} from "@heroicons/react/24/outline";
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { agentChoices as AVAILABLE_MODELS } from "@shared/ai-catalog";
 import type { Edge, Node } from "@xyflow/react";
 import { useEdges, useNodes, useReactFlow } from "@xyflow/react";
@@ -59,9 +66,43 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { LuMinus, LuX } from "react-icons/lu";
 import { GeminiFallbackNotice } from "./GeminiFallbackNotice";
 import { ArchitecturePlans } from "./ArchitecturePlans";
+
+function ChatControl({
+  label,
+  hint,
+  onClick,
+  children,
+}: {
+  label: string;
+  hint: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          className="assistant-icon-button"
+          aria-label={label}
+          onClick={onClick}
+        >
+          {children}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent
+        side="bottom"
+        align="end"
+        sideOffset={8}
+        className="assistant-control-tip"
+      >
+        {hint}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 const suggestions = [
   {
@@ -505,79 +546,77 @@ export function WorkspaceLeftSidebar({
 
   return (
     <div className="workspace-assistant flex flex-col overflow-hidden select-none">
-      <div className="assistant-header">
-        <div className="assistant-identity">
-          {messages.length > 0 && <CleoFace size={26} />}
-          <p className="assistant-title">Cleo</p>
-          <span className="assistant-label">AI</span>
-        </div>
-        <div className="assistant-header-actions">
-          {messages.length > 0 && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  disabled={isLoading}
-                  className="assistant-icon-button"
-                  title="New chat"
-                  aria-label="New chat"
-                >
-                  <SquarePen size={16} aria-hidden />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                className="sketch-menu workspace-chrome-menu w-60 p-3 text-sm"
+      <header className="assistant-header">
+        <h2 className="assistant-title">
+          <CleoFace size={30} />
+          Cleo
+        </h2>
+        {messages.length > 0 && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                disabled={isLoading}
+                className="assistant-new-chat"
+                title="New chat"
+                aria-label="New chat"
               >
-                <p>Clear this conversation and start a new chat?</p>
-                <button
-                  type="button"
-                  className="btn btn--primary mt-3"
-                  onClick={() => {
-                    setMessages([]);
-                    fillComposer("");
-                    jumpToLatest();
-                  }}
-                >
-                  Start new chat
-                </button>
-              </PopoverContent>
-            </Popover>
-          )}
-          <button
-            type="button"
-            onClick={onToggleExpand}
-            aria-label={expanded ? "Restore chat width" : "Expand AI chat"}
-            title={expanded ? "Restore chat width" : "Expand AI chat"}
-            aria-pressed={expanded}
-            className="assistant-icon-button"
+                <Plus size={16} aria-hidden />
+                <span>
+                  New<span> chat</span>
+                </span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              className="sketch-menu workspace-chrome-menu w-60 p-3 text-sm"
+            >
+              <p>Clear this conversation and start a new chat?</p>
+              <button
+                type="button"
+                className="btn btn--primary mt-3"
+                onClick={() => {
+                  setMessages([]);
+                  fillComposer("");
+                  jumpToLatest();
+                }}
+              >
+                Start new chat
+              </button>
+            </PopoverContent>
+          </Popover>
+        )}
+        <TooltipProvider delayDuration={300}>
+          <div
+            className="assistant-header-actions"
+            role="group"
+            aria-label="Chat controls"
           >
-            {expanded ? (
-              <ArrowsPointingInIcon aria-hidden="true" className="h-4 w-4" />
-            ) : (
-              <ArrowsPointingOutIcon aria-hidden="true" className="h-4 w-4" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={onCollapse}
-            aria-label="Collapse AI chat"
-            title="Collapse AI chat"
-            className="assistant-icon-button"
-          >
-            <LuMinus aria-hidden="true" className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close AI chat"
-            title="Close AI chat"
-            className="assistant-icon-button"
-          >
-            <LuX aria-hidden="true" className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
+            <ChatControl
+              label={expanded ? "Restore chat width" : "Expand AI chat"}
+              hint={expanded ? "Restore size" : "Expand chat"}
+              onClick={onToggleExpand}
+            >
+              {expanded ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+            </ChatControl>
+            <ChatControl
+              label="Collapse AI chat"
+              hint="Minimize chat"
+              onClick={onCollapse}
+            >
+              <PanelLeftClose className="assistant-dock-side" aria-hidden />
+              <PanelBottomClose className="assistant-dock-bottom" aria-hidden />
+            </ChatControl>
+            <ChatControl
+              label="Close AI chat"
+              hint="Close chat"
+              onClick={onClose}
+            >
+              <X aria-hidden />
+            </ChatControl>
+          </div>
+        </TooltipProvider>
+      </header>
       <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
         <div className="relative min-h-0 flex-1">
           <div
@@ -597,11 +636,9 @@ export function WorkspaceLeftSidebar({
                 <div className="assistant-greeting">
                   <CleoWelcome />
                   <div>
-                    <h2 className="assistant-intro-title">
-                      What are we building?
-                    </h2>
+                    <h3 className="assistant-intro-title">Let’s map it out</h3>
                     <p className="assistant-intro-copy">
-                      Describe a system or ask about this canvas.
+                      Tell me what to draw or ask about this canvas.
                     </p>
                   </div>
                 </div>
