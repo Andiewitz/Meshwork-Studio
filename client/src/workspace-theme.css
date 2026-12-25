@@ -315,11 +315,6 @@
   border: 1px solid var(--chrome-line);
   container-type: size;
 }
-.cleo-face {
-  --cleo-mint: #9ce3cc;
-  --cleo-outline: #183532;
-  flex: none;
-}
 .cleo-welcome {
   display: grid;
   place-items: center;

@@ -763,7 +763,7 @@ export function WorkspaceLeftSidebar({
 
             {isLoading && (
               <div role="status" className="assistant-progress">
-                <CleoFace size={24} thinking />
+                <CleoFace size={24} phase="thinking" />
                 {agentStatus}
               </div>
             )}

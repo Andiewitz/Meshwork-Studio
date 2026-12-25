@@ -1,0 +1,117 @@
+.cleo-face {
+  --cleo-mint: #9ce3cc;
+  --cleo-outline: #183532;
+  flex: none;
+}
+.cleo-signal,
+.cleo-drops {
+  opacity: 0;
+}
+.cleo-face:not([data-phase="idle"]) :is(.cleo-features, .cleo-details) {
+  opacity: 0;
+}
+.cleo-face:not([data-phase="idle"]) .cleo-signal {
+  opacity: 1;
+}
+.cleo-face[data-phase="answering"] .cleo-signal rect {
+  transform: scaleY(1.7);
+}
+.cleo-face[data-phase="answering"] .cleo-signal rect:nth-child(2) {
+  transform: scaleY(3);
+}
+.cleo-signal rect,
+.cleo-body,
+.cleo-drops circle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cleo-silhouette {
+    transition: d 460ms cubic-bezier(0.18, 0.85, 0.3, 1.35);
+  }
+  .cleo-features,
+  .cleo-details {
+    transition: opacity 180ms ease 150ms;
+  }
+  .cleo-signal {
+    transition: opacity 120ms ease;
+  }
+  .cleo-face:not([data-phase="idle"]) :is(.cleo-features, .cleo-details) {
+    transition-delay: 0ms;
+  }
+  .cleo-face:not([data-phase="idle"]) .cleo-signal {
+    transition-delay: 130ms;
+  }
+  .cleo-face:not([data-phase="idle"]) .cleo-body {
+    animation: cleo-float 1.9s ease-in-out infinite;
+  }
+  .cleo-face:not([data-phase="idle"]) .cleo-drops {
+    opacity: 1;
+  }
+  .cleo-face:not([data-phase="idle"]) .cleo-drops circle {
+    animation: cleo-dissolve 580ms ease-out both;
+  }
+  .cleo-face:not([data-phase="idle"]) .cleo-drops circle:last-child {
+    animation-delay: 90ms;
+  }
+  .cleo-face[data-phase="thinking"] .cleo-signal rect {
+    animation: cleo-dot 1.1s ease-in-out infinite;
+  }
+  .cleo-face[data-phase="answering"] .cleo-signal rect {
+    animation: cleo-speak 540ms ease-in-out infinite alternate;
+  }
+  .cleo-face .cleo-signal rect:nth-child(2) {
+    animation-delay: -160ms;
+  }
+  .cleo-face .cleo-signal rect:last-child {
+    animation-delay: -320ms;
+  }
+}
+@keyframes cleo-dissolve {
+  from {
+    transform: translateY(4px) scale(0.4);
+  }
+  40% {
+    transform: translateY(-12px) scale(1.1);
+  }
+  to {
+    transform: translateY(-23px) scale(0);
+  }
+}
+@keyframes cleo-float {
+  0%,
+  100% {
+    transform: none;
+  }
+  32% {
+    transform: rotate(-7deg) scale(0.94, 1.05);
+  }
+  70% {
+    transform: rotate(6deg) scale(1.04, 0.93);
+  }
+}
+@keyframes cleo-dot {
+  0%,
+  55%,
+  100% {
+    transform: translateY(2px);
+  }
+  25% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes cleo-speak {
+  0% {
+    transform: scaleY(1);
+  }
+  45% {
+    transform: scaleY(3.1);
+  }
+  72% {
+    transform: scaleY(1.4);
+  }
+  100% {
+    transform: scaleY(2.2);
+  }
+}
