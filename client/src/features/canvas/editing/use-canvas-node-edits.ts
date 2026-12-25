@@ -1,11 +1,10 @@
-import { useEditorViewport } from "../navigation/editor-viewport";
 import {
   useCallback,
   type Dispatch,
   type MutableRefObject,
   type SetStateAction,
 } from "react";
-import { useReactFlow, type Edge, type Node } from "@xyflow/react";
+import type { ReactFlowInstance, Edge, Node } from "@xyflow/react";
 import { nodeBrands } from "@/features/canvas/nodes/SystemNode";
 import {
   legacyFallbackBrand,
@@ -32,6 +31,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 
 interface CanvasNodeEditsOptions {
+  fitView: ReactFlowInstance["fitView"];
   /** The graph on screen, and the setters that change it. */
   graph: {
     nodes: Node[];
@@ -63,6 +63,7 @@ interface CanvasNodeEditsOptions {
  * Edge-only changes live in `useCanvasEdgeEdits`.
  */
 export function useCanvasNodeEdits({
+  fitView,
   graph,
   guards,
   selection,
@@ -73,23 +74,21 @@ export function useCanvasNodeEdits({
   const { canEdit, draftConflictRef } = guards;
   const { selectedNodeId, setSelectedNodeId, setSelectedEdgeId } = selection;
   const { toast } = useToast();
-  const { fitView } = useEditorViewport(useReactFlow());
 
   /** Selects one node, centres it, and opens its properties. */
   const focusNode = useCallback(
     (nodeId: string) => {
       const node = nodes.find((n) => n.id === nodeId);
       if (node) {
-        void fitView({
-          nodes: [node],
-          duration: 800,
-          padding: 1.2,
-        });
         setNodes((current) =>
           current.map((item) => ({ ...item, selected: item.id === nodeId })),
         );
         setSelectedNodeId(nodeId);
         setSelectedEdgeId(null);
+        // Measure the space remaining after the inspector opens.
+        requestAnimationFrame(() => {
+          void fitView({ nodes: [node], duration: 350, padding: 1.2 });
+        });
       }
     },
     [nodes, fitView, setNodes, setSelectedNodeId, setSelectedEdgeId],

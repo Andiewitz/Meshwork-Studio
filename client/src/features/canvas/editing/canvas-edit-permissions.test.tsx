@@ -4,11 +4,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import { useCanvasNodeEdits } from "@/features/canvas/editing/use-canvas-node-edits";
 import { useCanvasEdgeEdits } from "@/features/canvas/editing/use-canvas-edge-edits";
 
-vi.mock("@xyflow/react", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@xyflow/react")>()),
-  useReactFlow: () => ({ fitView: vi.fn() }),
-}));
-
 const node = {
   id: "a",
   type: "note",
@@ -39,6 +34,7 @@ it.each([
   let edges!: ReturnType<typeof useCanvasEdgeEdits>;
   function Harness() {
     nodes = useCanvasNodeEdits({
+      fitView: vi.fn(),
       graph: { nodes: [node], edges: [edge], setNodes, setEdges },
       guards,
       selection: {

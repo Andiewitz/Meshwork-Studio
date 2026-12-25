@@ -6,7 +6,7 @@ import {
 import { foldScene, memberChanges } from "@/features/canvas/folds/folds";
 import { useFoldEditor } from "@/features/canvas/folds/use-fold-editor";
 import { CanvasDocumentContext } from "@/features/canvas/editing/CanvasDocument";
-import { Layers } from "lucide-react";
+import { Layers, Minus, Plus } from "lucide-react";
 import { Presentation } from "@/features/workspace/presentation/Presentation";
 import { localizeChanges } from "@/features/canvas/editing/local-selection";
 import { ConnectedStepDialog } from "@/features/workspace/components/ConnectedStepDialog";
@@ -27,6 +27,7 @@ import {
   Background,
   ConnectionMode,
   Controls,
+  ControlButton,
   MiniMap,
   ReactFlowProvider,
   SelectionMode,
@@ -64,6 +65,7 @@ import {
 import { ApiError, formatUserErrorMessage } from "@/lib/error-utils";
 import {
   editorCenter,
+  editorFrame,
   useEditorViewport,
 } from "@/features/canvas/navigation/editor-viewport";
 import { boardLod } from "@/lib/sketch/lod";
@@ -194,6 +196,7 @@ function WorkspaceView() {
     screenToFlowPosition,
     fitView,
     fitBounds,
+    reframe,
     zoomIn,
     zoomOut,
     getViewport,
@@ -366,16 +369,14 @@ function WorkspaceView() {
     let timer: ReturnType<typeof setTimeout>;
     const observer = new ResizeObserver(() => {
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        void fitView({ padding: 0.12, maxZoom: 1.2, duration: 220 });
-      }, 80);
+      timer = setTimeout(reframe, 80);
     });
     observer.observe(frame);
     return () => {
       observer.disconnect();
       clearTimeout(timer);
     };
-  }, [workspaceId, isLoading, isError, fitView]);
+  }, [workspaceId, isLoading, isError, reframe]);
   const canDelete = canDeleteWorkspace(userRole);
 
   // ── Real-time collaboration (cursors & presence) ──
@@ -776,7 +777,7 @@ function WorkspaceView() {
     editable,
     preview: previewFold,
     reveal: ({ bounds }) => {
-      const canvas = canvasWrapperRef.current;
+      const canvas = editorFrame();
       if (!canvas) return;
       const { x, y, zoom } = getViewport();
       const frame = {
@@ -786,10 +787,10 @@ function WorkspaceView() {
         height: bounds.height + 80,
       };
       if (
-        x + frame.x * zoom < 0 ||
-        y + frame.y * zoom < 56 ||
-        x + (frame.x + frame.width) * zoom > canvas.clientWidth ||
-        y + (frame.y + frame.height) * zoom > canvas.clientHeight - 65
+        x + frame.x * zoom < canvas.x ||
+        y + frame.y * zoom < canvas.y ||
+        x + (frame.x + frame.width) * zoom > canvas.x + canvas.width ||
+        y + (frame.y + frame.height) * zoom > canvas.y + canvas.height
       ) {
         void fitBounds(frame, {
           padding: 0.24,
@@ -839,6 +840,7 @@ function WorkspaceView() {
     updateNodeStyle,
     duplicateSelection,
   } = useCanvasNodeEdits({
+    fitView,
     graph: { nodes, edges, setNodes, setEdges },
     guards: { canEdit: editable, draftConflictRef },
     selection: {
@@ -1874,8 +1876,26 @@ function WorkspaceView() {
               <Controls
                 position="bottom-left"
                 showFitView={false}
+                showZoom={false}
                 className="paper workspace-flow-controls overflow-hidden !m-6 !rounded-2xl"
-              />
+              >
+                <ControlButton
+                  title="Zoom in"
+                  aria-label="Zoom in"
+                  disabled={viewportZoom >= 2}
+                  onClick={() => void zoomIn()}
+                >
+                  <Plus />
+                </ControlButton>
+                <ControlButton
+                  title="Zoom out"
+                  aria-label="Zoom out"
+                  disabled={viewportZoom <= 0.05}
+                  onClick={() => void zoomOut()}
+                >
+                  <Minus />
+                </ControlButton>
+              </Controls>
               <MiniMap
                 position="bottom-right"
                 pannable

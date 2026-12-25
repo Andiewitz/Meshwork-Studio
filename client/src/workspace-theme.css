@@ -1201,6 +1201,9 @@
   left: var(--canvas-left);
   bottom: var(--canvas-bottom);
 }
+.workspace-flow-controls .react-flow__controls-interactive {
+  order: 1;
+}
 .workspace-stage .react-flow__panel.bottom.center.workspace-tools {
   left: var(--canvas-center-x);
   bottom: var(--canvas-bottom);
