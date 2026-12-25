@@ -183,7 +183,15 @@
   .halo {
   display: none;
 }
-/* React Flow sits directly on the board grid. */
+/* Only the interactive editor has its own pan and zoom aware grid. */
+.workspace-stage .workspace-canvas.board {
+  background-image: none;
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .workspace-stage .react-flow__background {
+    display: none;
+  }
+}
 .workspace-canvas.board .react-flow {
   background: transparent;
 }

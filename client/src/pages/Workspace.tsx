@@ -24,6 +24,7 @@ import { ActionSearchBar } from "@/components/ui/action-searchbar";
 import { ErrorState } from "@/components/ui/error-state";
 import "@/workspace-theme.css";
 import {
+  Background,
   ConnectionMode,
   Controls,
   MiniMap,
@@ -146,6 +147,8 @@ import { useWorkspaceSettingsForm } from "@/hooks/use-workspace-settings-form";
 import { useWorkspaceShortcuts } from "@/features/canvas/shortcuts/use-workspace-shortcuts";
 
 import {
+  GRID_SIZE_DEFAULT,
+  toBackgroundVariant,
   type BgVariant,
   type EdgeStyle,
   type EdgeType,
@@ -298,7 +301,7 @@ function WorkspaceView() {
   const [drawingMode, setDrawingMode] = useState<
     "select" | "pan" | "annotation" | "infrastructure"
   >("select");
-  const [gridSize, setGridSize] = useState(20);
+  const [gridSize, setGridSize] = useState(GRID_SIZE_DEFAULT);
   const [bgVariant, setBgVariant] = useState<BgVariant>("dots");
   const { theme: workspaceTheme, toggleTheme } = useTheme();
 
@@ -321,6 +324,10 @@ function WorkspaceView() {
     setBoardDetail(boardLod(lodZoomRef.current, nodes.length));
   }, [nodes.length]);
   const { zoom: viewportZoom } = useViewport();
+  // Skip alternate grid marks at low zoom without changing the snap interval.
+  const gridGap =
+    gridSize *
+    2 ** Math.max(0, Math.ceil(Math.log2(12 / (gridSize * viewportZoom))));
   useEffect(() => {
     if (Math.abs(viewportZoom - lodZoomRef.current) > 0.02)
       syncBoardLod(viewportZoom);
@@ -1857,7 +1864,16 @@ function WorkspaceView() {
                 zoomable
                 className="paper workspace-minimap !mr-6 !mb-6 overflow-hidden !rounded-2xl"
               />
-              {/* Sketch board dot grid (R-5) replaces the RF Background layer. */}
+              {bgVariant !== "none" && (
+                <Background
+                  variant={toBackgroundVariant(bgVariant)}
+                  bgColor="transparent"
+                  color="var(--board-dot)"
+                  gap={gridGap}
+                  size={2 / viewportZoom}
+                  offset={bgVariant === "dots" ? 1 / viewportZoom : gridGap / 2}
+                />
+              )}
 
               {/* Collaborator cursors */}
               <CollaboratorCursors collaborators={collaborators} />
