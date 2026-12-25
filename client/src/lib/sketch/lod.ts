@@ -2,8 +2,8 @@
  * Board detail level (LOD) for the Sketch redesign (R-6, plan D7).
  *
  * Sketch `sketch.css` already provides the three grades:
- *   0 full — drop shadows, gradients, two pencil passes, washes, mottle
- *   1 lite — `--d-lite`, no ghosts, no mottle
+ *   0 full — drop shadows, gradients, two pencil passes, washes
+ *   1 lite — `--d-lite`, no ghosts
  *   2 flat — no shadow, flat `--paper-bot` fill, no second pass/wash/meta
  *
  * The design system leaves thresholds undefined. The thresholds below are a

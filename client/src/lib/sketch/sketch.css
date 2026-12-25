@@ -1,8 +1,7 @@
 /* ==========================================================================
    MESHWORK STUDIO — sketch design system v2.1
    Light = graphite on paper. Dark = chalk on charcoal paper.
-   The canvas is a sheet of paper: smooth tonal variation, no grain overlay. Objects and
-   app chrome are paper too: brighter sheets with a pencil (or chalk) outline.
+   The board is a flat dot grid. Nodes and controls use paper surfaces.
    One key light, top-left: sheets cast a layered, tinted shadow.
    ========================================================================== */
 
@@ -25,11 +24,6 @@
   --dur-lift: 260ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
-
-  /* ---------- Textures (each rasterised once, as a tile) ----------
-     --mottle   : large soft tonal clouds, grey-centred, for soft-light blending.
-                  It is the only texture: smooth shades of grey, no speckle, no grain film. */
-  --mottle: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='1000'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.0030' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='2.4 0 0 0 -.7  2.4 0 0 0 -.7  2.4 0 0 0 -.7  0 0 0 0 1'/></filter><rect width='1000' height='1000' filter='url(%23n)'/></svg>");
 }
 
 /* ==========================================================================
@@ -78,15 +72,11 @@
   /* shadows are tinted with the graphite, never pure black */
   --sh: 0.3 0.012 260;
 
-  /* the sheet of paper (board): gradient + blotches + lamp + vignette + mottle */
+  /* board */
   --board-top: oklch(0.952 0.003 250);
   --board-bot: oklch(0.914 0.005 252);
-  --blot-a: oklch(0.84 0.008 255 / 0.22);
-  --blot-b: oklch(1 0 0 / 0.45);
-  --blot-c: oklch(0.86 0.006 250 / 0.18);
-  --lamp: oklch(1 0 0 / 0.5);
-  --board-vignette: oklch(0.3 0.012 260 / 0.1);
-  --mottle-opacity: 0.8;
+  --board-canvas: #fff;
+  --board-dot: rgb(32 42 56 / 16%);
   --dot: oklch(0.55 0.008 255 / 0.34);
   --ghost: oklch(0.3 0.01 260 / 0.075);
 
@@ -145,8 +135,8 @@
 }
 
 /* ==========================================================================
-   THEME: DARK — "Chalk on charcoal". Charcoal drawing paper: neutral grey with
-   mottled tonal variation (smooth, no grain). Chalk is the pencil: clean,
+   THEME: DARK — "Chalk on charcoal". Charcoal drawing paper.
+   Chalk is the pencil: clean,
    slightly glowing. Nearer = lighter.
    ========================================================================== */
 [data-theme="dark"] {
@@ -184,12 +174,8 @@
 
   --board-top: oklch(0.228 0.004 262);
   --board-bot: oklch(0.176 0.004 262);
-  --blot-a: oklch(0.36 0.005 262 / 0.24);
-  --blot-b: oklch(0.09 0.003 262 / 0.2);
-  --blot-c: oklch(0.32 0.005 262 / 0.18);
-  --lamp: oklch(0.46 0.004 262 / 0.14);
-  --board-vignette: oklch(0 0 0 / 0.34);
-  --mottle-opacity: 0.55;
+  --board-canvas: #0a0a0a;
+  --board-dot: rgb(255 255 255 / 14%);
   --dot: oklch(0.1 0.004 262 / 0.6);
   --ghost: oklch(1 0 0 / 0.05);
 
@@ -273,38 +259,15 @@ body {
 }
 
 /* ==========================================================================
-   RECIPE 1 — THE PAPER (the board). Tonal gradient, three soft blotches, a
-   lamp falloff, a vignette, a faint pencil dot grid; then one texture layer:
-   ::before mottling (large soft clouds, soft-light). No grain overlay.
+   RECIPE 1 — Canvas
    ========================================================================== */
 .board {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 12px 12px, var(--dot) 0 1px, transparent 1.5px) 0
-      0 / 24px 24px,
-    radial-gradient(
-      150% 130% at 50% 45%,
-      transparent 55%,
-      var(--board-vignette) 100%
-    ),
-    radial-gradient(46% 40% at 80% 18%, var(--blot-a), transparent 72%),
-    radial-gradient(40% 46% at 14% 78%, var(--blot-b), transparent 72%),
-    radial-gradient(34% 30% at 52% 62%, var(--blot-c), transparent 72%),
-    radial-gradient(90% 60% at 28% 0%, var(--lamp), transparent 70%),
-    linear-gradient(in oklab 180deg, var(--board-top), var(--board-bot));
-}
-.board::before {
-  /* mottling */
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: var(--mottle) 0 0 / 1000px 1000px;
-  mix-blend-mode: soft-light;
-  opacity: var(--mottle-opacity);
+  background-color: var(--board-canvas);
+  background-image: radial-gradient(var(--board-dot) 1px, transparent 1.2px);
+  background-size: 24px 24px;
 }
 .ghosts {
   position: absolute;
@@ -1105,8 +1068,7 @@ button {
 [data-lod="1"] .node:hover .node__paper {
   filter: var(--d-lite);
 }
-[data-lod="1"] .ghosts,
-[data-lod="1"] .board::before {
+[data-lod="1"] .ghosts {
   display: none;
 }
 [data-lod="2"] .node__paper {
@@ -1123,8 +1085,7 @@ button {
 [data-lod="2"] .node__meta {
   display: none;
 }
-[data-lod="2"] .ghosts,
-[data-lod="2"] .board::before {
+[data-lod="2"] .ghosts {
   display: none;
 }
 
@@ -1142,8 +1103,8 @@ button {
   .line {
     stroke-width: 2.8;
   }
-  .board::before {
-    display: none;
+  .board {
+    background-image: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1197,7 +1158,6 @@ button {
     background: Canvas;
     color: CanvasText;
   }
-  .board::before,
   .ghosts,
   .sheet::before,
   .sheet::after {

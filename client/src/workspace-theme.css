@@ -183,13 +183,7 @@
   .halo {
   display: none;
 }
-/* Sketch board (R-5): the .board recipe in sketch.css owns the canvas
-   background (screen-space dot grid, vignette, blotches, lamp, in-oklab
-   gradient, mottle ::before). React Flow's own background layer is made
-   transparent so the recipe shows through; the svg dot Background is
-   dropped in Workspace.tsx (the recipe grid replaces it). Ghosts (R-7)
-   are omitted in commit 2: the demo ghosts layer is decoration-only and
-   LOD 1/2 hide it anyway; recorded in docs/redesign-plan.md. */
+/* React Flow sits directly on the board grid. */
 .workspace-canvas.board .react-flow {
   background: transparent;
 }
