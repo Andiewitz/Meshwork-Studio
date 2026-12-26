@@ -219,6 +219,13 @@ jobs:
           --health-retries 5
     env:
       E2E_CONNECTOR: "1"
+      E2E_ARTIFACTS: "1"
+      CLEO_MCP_PATCHES: "1"
+      CLEO_MCP_ARTIFACTS: "1"
+      CLEO_MCP: "1"
+      CLEO_RETRIEVAL: "1"
+      ARTIFACT_S3_BUCKET: cleo-browser-fixtures
+      S3_ENDPOINT: http://127.0.0.1:58111
       STUDIO_ORIGIN: http://localhost:5000
       CONNECTOR_ORIGIN: http://localhost:5011
       CONNECTOR_APP_URL: http://127.0.0.1:5000
@@ -260,6 +267,8 @@ jobs:
         run: node scripts/ci/write-e2e-auth-env.mjs >> "$GITHUB_ENV"
       - name: Create isolated service databases
         run: node scripts/ci/create-test-databases.mjs
+      - name: Start isolated artifact fixture
+        run: node scripts/ci/artifact-fixture.mjs > "$RUNNER_TEMP/fixture.log" 2>&1 &
       - name: Start isolated Connector Service
         run: |
           npm run migrate -w @meshwork/connector-service

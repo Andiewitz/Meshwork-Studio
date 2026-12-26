@@ -1112,6 +1112,36 @@ test("@authenticated connects a private MCP assistant and reviews destructive ed
   expect((await invoke("create_diagram", spec)).projectId).toBe(projectId);
   const loaded = await invoke("get_diagram", { projectId });
   expect(loaded.components).toHaveLength(2);
+  const base = { projectId, baseRevision: loaded.revision };
+  const flow = await invoke("trace_flow", { ...base, ids: ["service"] });
+  expect(flow.paths[0].edges).toEqual(["save"]);
+  await invoke(
+    "search_project_evidence",
+    { projectId, query: "saveOrder" },
+    true,
+  );
+  await invoke("list_artifacts", { projectId }, true);
+  if (process.env.CLEO_MCP_PATCHES === "1") {
+    const patch = {
+      ...base,
+      components: [{ id: "outbox", label: "Outbox", type: "server" }],
+      connections: [],
+    };
+    const preview = await invoke("preview_patch", patch);
+    expect(preview.diff.nodes.added).toEqual(["outbox"]);
+    const pending = await invoke("propose_patch", {
+      ...patch,
+      digest: preview.digest,
+      requestKey: "outbox-optional",
+    });
+    expect(pending.status).toBe("pending");
+    await page.goto(pending.reviewUrl);
+    await button("Reject").click();
+    await expect(page.getByText("Changes saved.")).toBeVisible();
+    expect((await invoke("get_diagram", { projectId })).revision).toBe(
+      loaded.revision,
+    );
+  }
   expect((await invoke("inspect_diagram", { projectId })).overlaps).toEqual([]);
   expect((await invoke("list_projects", {})).projects).toHaveLength(1);
   const preview = await (
@@ -1203,12 +1233,124 @@ test("@authenticated connects a private MCP assistant and reviews destructive ed
   };
   await invoke("propose_destructive_change", remove, true);
   await page.reload();
+  if (process.env.CLEO_MCP === "1")
+    await page.getByLabel("Share indexed excerpts").check();
+  if (process.env.E2E_ARTIFACTS === "1")
+    await page.getByLabel("Artifacts in Payment flow").selectOption("propose");
   await page.getByLabel("Payment flow", { exact: true }).selectOption("full");
   await button("Save access").click();
   await expect(button("Enable full control")).toBeDisabled();
   await page.getByLabel(/understand the risks/).check();
   await button("Enable full control").click();
   await expect(page.getByText("Changes saved.")).toBeVisible();
+  const appPost = async (path: string, data: object) => {
+    const { csrfToken } = await (
+      await page.request.get("/api/v1/auth/csrf-token")
+    ).json();
+    const response = await page.request.post(path, {
+      headers: { Origin: baseURL, "X-CSRF-Token": csrfToken },
+      data,
+    });
+    expect(response.ok(), await response.text()).toBe(true);
+    return response.json();
+  };
+  const research = "/api/v1/jenkos/workspaces/" + projectId + "/";
+  const run = { baseRevision: update.revision, intent: "explain", sources: [] };
+  if (process.env.CLEO_MCP === "1") {
+    await appPost(research + "sources/publish", {
+      run,
+      source: {
+        id: "save",
+        revision: "fixture",
+        expectedRevision: null,
+        origin: "handler",
+        path: "save.ts",
+        text: "function saveOrder() { return 409 }",
+      },
+    });
+    const results = await invoke("search_project_evidence", {
+      projectId,
+      query: "saveOrder",
+    });
+    expect(results.hits[0].excerpt).toContain("409");
+    const evidence = await (
+      await rpc("resources/read", { uri: results.hits[0].uri })
+    ).json();
+    expect(JSON.parse(evidence.result.contents[0].text).hits[0].id).toBe(
+      results.hits[0].id,
+    );
+  }
+  if (process.env.E2E_ARTIFACTS === "1") {
+    const path = "/api/v1/workspaces/" + projectId + "/artifacts";
+    const id = crypto.randomUUID();
+    const document = {
+      title: "Order design",
+      kind: "markdown",
+      source: "# Save order\nCheck the revision.",
+    };
+    const saved = await appPost(path, {
+      id,
+      expectedHead: null,
+      requestKey: crypto.randomUUID(),
+      document,
+    });
+    const pin = { id, revision: saved.version, kind: "artifact" };
+    const selection = { ...run, sources: [pin] };
+    const matches = await appPost(research + "evidence/search", {
+      run: selection,
+      query: "revision",
+    });
+    expect(matches.hits[0].revision).toBe(pin.revision);
+    const listing = await invoke("list_artifacts", { projectId });
+    const artifact = await (
+      await rpc("resources/read", { uri: listing.items[0].uri })
+    ).json();
+    expect(JSON.parse(artifact.result.contents[0].text).document.source).toBe(
+      document.source,
+    );
+    const draft = {
+      projectId,
+      id,
+      expectedHead: saved.version,
+      requestKey: crypto.randomUUID(),
+      document: { ...document, source: "Proposed queue" },
+    };
+    const pending = await invoke("propose_artifact_revision", draft);
+    expect(pending.pending).toBe(true);
+    expect((await invoke("propose_artifact_revision", draft)).version).toBe(
+      pending.version,
+    );
+    const history = await (await page.request.get(path + "/" + id)).json();
+    expect(history.versions).toHaveLength(1);
+    expect(history.drafts).toHaveLength(1);
+    const accepted = await appPost(path, {
+      id,
+      requestKey: crypto.randomUUID(),
+      expectedHead: saved.version,
+      document: draft.document,
+      acceptDraft: pending.version,
+    });
+    expect(accepted.history.versions).toHaveLength(2);
+    const diff = await invoke("compare_artifact_versions", {
+      projectId,
+      id,
+      from: saved.version,
+      to: accepted.version,
+    });
+    expect(diff.lines[0].after).toBe("Proposed queue");
+    const historical = await appPost(research + "evidence/read", {
+      run: selection,
+      id: matches.hits[0].id,
+    });
+    expect(historical.hits[0].path).toContain("historical");
+    await appPost(research + "sources/promote", {
+      run: { ...run, sources: [{ ...pin, revision: accepted.version }] },
+      expectedRevision: null,
+    });
+    expect((await invoke("get_diagram", { projectId })).revision).toBe(
+      update.revision,
+    );
+  }
   const proposal = await invoke("propose_destructive_change", remove);
   expect(proposal.status).toBe("pending");
   expect((await invoke("get_diagram", { projectId })).components).toHaveLength(
