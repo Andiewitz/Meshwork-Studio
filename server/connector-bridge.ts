@@ -1,3 +1,4 @@
+import { artifactCommand, type ArtifactCommand } from "./shared/artifacts";
 import { timingSafeEqual } from "node:crypto";
 import type { Express } from "express";
 import { z } from "zod";
@@ -6,6 +7,11 @@ import { getCollaboratorProfiles } from "./auth/internal-client";
 import { canvasSnapshotSyncSchema } from "./shared/canvas";
 
 interface Bridge {
+  artifact?: (
+    input: ArtifactCommand,
+    assistant: string,
+    owner: string,
+  ) => Promise<unknown>;
   evidence?: (project: string, query: string, id?: string) => Promise<unknown>;
   projects: (owner: string) => Promise<unknown>;
   get: (
@@ -36,7 +42,8 @@ interface Bridge {
 }
 const command = z.strictObject({
   owner: z.string().min(1),
-  op: z.enum(["list", "read", "save", "notify", "evidence"]),
+  op: z.enum(["list", "read", "save", "notify", "evidence", "artifact"]),
+  artifact: artifactCommand.optional(),
   query: z.string().max(512).optional(),
   evidenceId: z
     .string()
@@ -108,6 +115,23 @@ export function registerConnectorBridge(app: Express, bridge: Bridge) {
       (title && row.userId !== owner)
     )
       return void res.sendStatus(403);
+    if (op === "artifact") {
+      const request = input.data.artifact;
+      if (
+        !request ||
+        !bridge.artifact ||
+        !assistant ||
+        request.args.projectId !== project ||
+        process.env.CLEO_MCP_ARTIFACTS !== "1"
+      )
+        return void res.sendStatus(403);
+      if (request.action === "propose_artifact_revision" && access === "view")
+        return void res.sendStatus(403);
+      const result = await bridge.artifact(request, assistant, owner);
+      if ((await bridge.access(project, owner)) !== access)
+        return void res.sendStatus(403);
+      return void res.json(result);
+    }
     if (op === "evidence") {
       if (
         !bridge.evidence ||

@@ -259,6 +259,7 @@ export async function registerRoutes(
     notifyConnectorReview,
   } = await import("@services/collaboration/websocket");
   registerConnectorBridge(app, {
+    artifact: CanvasService.connectorArtifact,
     evidence: evidence?.connectorRead.bind(evidence),
     projects: WorkspaceService.connectorProjects,
     create: WorkspaceService.createConnectorProject,

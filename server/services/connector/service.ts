@@ -273,6 +273,55 @@ export async function execute(grant: string, name: Action, raw: unknown) {
       "Select this project or enable creation in Settings → MCP / Connectors.",
     );
     if (
+      action === "list_artifacts" ||
+      action === "read_artifact" ||
+      action === "compare_artifact_versions" ||
+      action === "propose_artifact_revision"
+    ) {
+      const permission = g.artifacts?.[requested];
+      check(
+        permission === "read" || permission === "propose",
+        "Grant artifact access in Settings.",
+      );
+      if (action === "propose_artifact_revision")
+        check(
+          permission === "propose" && mode !== "read",
+          "Artifact proposal permission required.",
+        );
+      if (action === "read_artifact" && args.grantVersion !== undefined)
+        check(args.grantVersion === g.version, "Expired artifact reference.");
+      const uri = (id: string, version: string) =>
+        `meshwork://artifact/v1/${requested}/${g.version}/${id}/${version}`;
+      const cursor = (id: string) =>
+        id + "." + hash(JSON.stringify([grant, requested, g.version, id]));
+      if (action === "list_artifacts" && args.cursor) {
+        const [id] = args.cursor.split(".");
+        check(args.cursor === cursor(id), "Expired artifact cursor.");
+        args.cursor = id;
+      }
+      const result = await call<{
+        items?: { id: string; head: string }[];
+        next?: string;
+        version?: string;
+        pending?: boolean;
+      }>(g.owner_id, "artifact", {
+        project: requested,
+        assistant: g.assistant,
+        artifact: { action, args },
+      });
+      if (action === "list_artifacts")
+        return {
+          items: result.items?.map((item) => ({
+            ...item,
+            uri: uri(item.id, item.head),
+          })),
+          nextCursor: result.next ? cursor(result.next) : undefined,
+        };
+      if (action === "read_artifact")
+        return { ...result, uri: uri(args.id, args.version) };
+      return { ...result, url: link(requested) };
+    }
+    if (
       action === "search_project_evidence" ||
       action === "read_project_evidence"
     ) {

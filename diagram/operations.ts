@@ -1,3 +1,4 @@
+import { artifactActions } from "../server/shared/artifacts";
 import { traversal } from "./trace";
 import type { Node, Edge } from "@xyflow/react";
 import { z } from "zod";
@@ -70,6 +71,7 @@ const patch = z.strictObject({
   replaceAll: z.boolean().default(false),
 });
 export const inputs = {
+  ...artifactActions,
   validate_patch: patch,
   preview_patch: patch,
   propose_patch: patch.extend({
@@ -135,6 +137,10 @@ type Effect =
   | "artifact"
   | "artifactProposal";
 export const effects = {
+  list_artifacts: "artifact",
+  read_artifact: "artifact",
+  compare_artifact_versions: "artifact",
+  propose_artifact_revision: "artifactProposal",
   validate_patch: "read",
   preview_patch: "read",
   propose_patch: "review",

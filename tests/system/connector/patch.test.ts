@@ -19,6 +19,9 @@ it.skipIf(!process.env.CLEO_CONNECTOR_TEST_DATABASE_URL)(
       owner = randomUUID(),
       token = randomUUID(),
       key = randomUUID();
+    const artifactId = randomUUID(),
+      head = randomUUID();
+    let drafts = 0;
     let saves = 0;
     let graph: Graph = { nodes: [], edges: [], revision: 1 };
     const bridge = createServer(async (req, res) => {
@@ -27,6 +30,24 @@ it.skipIf(!process.env.CLEO_CONNECTOR_TEST_DATABASE_URL)(
       const input = JSON.parse(body);
       if (input.owner !== owner || req.headers["x-connector-key"] !== key) {
         res.writeHead(403).end();
+        return;
+      }
+      if (input.op === "artifact") {
+        const { action } = input.artifact;
+        if (action === "propose_artifact_revision") drafts++;
+        res.end(
+          JSON.stringify(
+            action === "list_artifacts"
+              ? { items: [{ id: artifactId, head }], next: artifactId }
+              : action === "read_artifact"
+                ? {
+                    id: artifactId,
+                    version: head,
+                    document: { source: "Proposal" },
+                  }
+                : { pending: true },
+          ),
+        );
         return;
       }
       if (input.op === "save") {
@@ -176,6 +197,78 @@ it.skipIf(!process.env.CLEO_CONNECTOR_TEST_DATABASE_URL)(
         (await tool("search_project_evidence", { projectId, query: "Save" }))
           .isError,
       ).toBe(true);
+      const configure = async (version: number, permission?: string) => {
+        const response = await manage({
+          op: "configure",
+          version,
+          projects: { [projectId]: "conservative" },
+          artifacts: permission ? { [projectId]: permission } : {},
+          create: false,
+          acknowledge: false,
+        });
+        expect(response.status).toBe(200);
+      };
+      const draft = {
+        projectId,
+        id: artifactId,
+        expectedHead: head,
+        requestKey: randomUUID(),
+        document: { title: "Review", kind: "markdown", source: "New draft" },
+      };
+      expect((await tool("list_artifacts", { projectId })).isError).toBe(true);
+      await configure(0, "read");
+      const listing = (await tool("list_artifacts", { projectId }))
+        .structuredContent;
+      const uri = listing.items[0].uri;
+      const read = await rpc("resources/read", { uri });
+      expect(JSON.parse(read.contents[0].text).document.source).toBe(
+        "Proposal",
+      );
+      expect((await tool("propose_artifact_revision", draft)).isError).toBe(
+        true,
+      );
+      expect(drafts).toBe(0);
+      await configure(1, "propose");
+      expect(
+        (
+          await tool("list_artifacts", {
+            projectId,
+            cursor: listing.nextCursor,
+          })
+        ).isError,
+      ).toBe(true);
+      expect(
+        (
+          await tool("read_artifact", {
+            projectId,
+            id: artifactId,
+            version: head,
+            grantVersion: 1,
+          })
+        ).isError,
+      ).toBe(true);
+      expect(
+        (await tool("propose_artifact_revision", draft)).structuredContent
+          .pending,
+      ).toBe(true);
+      expect(drafts).toBe(1);
+      await configure(2);
+      expect(
+        (
+          await tool("read_artifact", {
+            projectId,
+            id: artifactId,
+            version: head,
+          })
+        ).isError,
+      ).toBe(true);
+      expect((await tool("propose_artifact_revision", draft)).isError).toBe(
+        true,
+      );
+      expect(
+        (await tool("get_diagram", { projectId })).structuredContent.revision,
+      ).toBe(2);
+      expect(saves).toBe(1);
     } finally {
       worker.kill();
       bridge.close();

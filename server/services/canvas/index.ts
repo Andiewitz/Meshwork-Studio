@@ -1,3 +1,4 @@
+import { connectorArtifact } from "./connector-artifacts";
 import { readArtifact } from "./db/versioned-artifacts";
 import { artifactId } from "@shared/artifacts";
 import type { z } from "zod";
@@ -29,6 +30,7 @@ const log = createChildLogger("canvas-service");
 let tableSetup: Promise<void> | undefined;
 
 export class CanvasService {
+  static connectorArtifact = connectorArtifact;
   static async readRunCanvas(workspaceId: string, includeIds: boolean) {
     if (!includeIds)
       return {

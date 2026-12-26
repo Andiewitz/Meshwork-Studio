@@ -57,3 +57,48 @@ export type ArtifactDocument = z.infer<typeof artifactDocument>;
 export type ArtifactHistory = z.infer<typeof artifactHistory>;
 export type ArtifactVersion = z.infer<typeof artifactVersion>;
 export type ArtifactSave = z.infer<typeof artifactSave>;
+
+export const artifactActions = {
+  list_artifacts: z.strictObject({
+    projectId: z.uuid(),
+    cursor: z.string().max(180).optional(),
+  }),
+  read_artifact: z.strictObject({
+    projectId: z.uuid(),
+    id: artifactId,
+    version: artifactId,
+    grantVersion: z.number().int().optional(),
+  }),
+  compare_artifact_versions: z.strictObject({
+    projectId: z.uuid(),
+    id: artifactId,
+    from: artifactId,
+    to: artifactId,
+  }),
+  propose_artifact_revision: z.strictObject({
+    projectId: z.uuid(),
+    id: artifactId,
+    expectedHead: artifactId,
+    requestKey: z.uuid(),
+    document: artifactDocument.omit({ references: true }),
+  }),
+};
+export const artifactCommand = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("list_artifacts"),
+    args: artifactActions.list_artifacts,
+  }),
+  z.strictObject({
+    action: z.literal("read_artifact"),
+    args: artifactActions.read_artifact,
+  }),
+  z.strictObject({
+    action: z.literal("compare_artifact_versions"),
+    args: artifactActions.compare_artifact_versions,
+  }),
+  z.strictObject({
+    action: z.literal("propose_artifact_revision"),
+    args: artifactActions.propose_artifact_revision,
+  }),
+]);
+export type ArtifactCommand = z.infer<typeof artifactCommand>;
