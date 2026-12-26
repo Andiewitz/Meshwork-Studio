@@ -30,6 +30,12 @@ const viewer = readFileSync("dist/viewer.js", "utf8");
 const uri = "ui://meshwork/diagram-v1.html";
 const mimeType = "text/html;profile=mcp-app";
 const descriptions: Record<Action, string> = {
+  validate_patch:
+    "Validate a proposed drawing at the current revision without saving. Inspect errors and changed IDs.",
+  preview_patch:
+    "Render the proposed drawing without saving. Use its digest with the exact patch for human review.",
+  propose_patch:
+    "Submit a previewed patch for human approval. Reuse the same request key on retry. Never applies directly.",
   trace_flow:
     "Trace directed canvas paths at a saved revision. Paths are diagram observations only.",
   get_subgraph: "Inspect a bounded neighborhood with parents and truncation.",
@@ -178,7 +184,7 @@ function serverFor(grant: string) {
         },
         _meta: {
           securitySchemes: [{ type: "oauth2", scopes: ["diagrams"] }],
-          ...(name === "preview_diagram"
+          ...(name === "preview_diagram" || name === "preview_patch"
             ? { ui: { resourceUri: uri }, "openai/outputTemplate": uri }
             : {}),
         },
@@ -196,7 +202,14 @@ function serverFor(grant: string) {
             ok = true;
             return {
               content: [
-                { type: "text" as const, text: info.title + " — " + info.url },
+                {
+                  type: "text" as const,
+                  text:
+                    info.title +
+                    " — " +
+                    info.url +
+                    ("digest" in info ? " Preview digest " + info.digest : ""),
+                },
                 { type: "image" as const, mimeType: "image/png", data: png },
               ],
               structuredContent: { ...info, ...summarize(graph) },

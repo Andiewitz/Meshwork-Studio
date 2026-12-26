@@ -1,3 +1,4 @@
+import { graphDiff, DiagramError } from "../../../diagram/patch";
 import { traceFlow } from "../../../diagram/trace";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -16,6 +17,7 @@ import {
 import { preview } from "./preview";
 import { consent } from "./oauth";
 import {
+  inputs,
   parseCommand,
   effects,
   draw,
@@ -44,6 +46,7 @@ interface Grant {
 interface Change {
   id: string;
   grant_id: string;
+  grant_version: number;
   project: string;
   request_key: string;
   action: string;
@@ -180,8 +183,8 @@ async function record(
   const {
     rows: [c],
   } = await sql.query<Change>(
-    `insert into connector.changes(id,grant_id,project,request_key,fingerprint,action,status,before_doc,after_doc)
- values($1,$2,$3,$4,$5,$6,$7,$8,$9) returning *`,
+    `insert into connector.changes(id,grant_id,project,request_key,fingerprint,action,status,before_doc,after_doc,grant_version)
+ values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
     [
       randomUUID(),
       g.id,
@@ -192,6 +195,7 @@ async function record(
       pending ? "pending" : "saving",
       prior,
       next,
+      g.version,
     ],
   );
   return c;
@@ -299,12 +303,10 @@ export async function execute(grant: string, name: Action, raw: unknown) {
       if (search && args.cursor)
         check(args.cursor === key, "Expired search cursor.");
       const start = search && args.cursor ? 4 : 0;
-      const hits = pack.hits
-        .slice(start, start + 4)
-        .map((h) => ({
-          ...h,
-          uri: `meshwork://evidence/v1/${requested}/${g.version}/${h.id}`,
-        }));
+      const hits = pack.hits.slice(start, start + 4).map((h) => ({
+        ...h,
+        uri: `meshwork://evidence/v1/${requested}/${g.version}/${h.id}`,
+      }));
       return {
         ...pack,
         hits,
@@ -337,12 +339,64 @@ export async function execute(grant: string, name: Action, raw: unknown) {
       if (action === "preview_diagram") return { ...info, graph };
       return { ...info, ...summarize(graph) };
     }
+    function compile(input: typeof inputs.preview_patch._output) {
+      check(
+        process.env.CLEO_MCP_PATCHES === "1",
+        "Patch previews are disabled.",
+      );
+      check(
+        input.baseRevision === graph.revision,
+        "Canvas changed. Preview again.",
+      );
+      check(
+        !input.components.some((c) => c.fold),
+        "Use parentId instead of generating new folds in previews.",
+      );
+      const next = draw(graph, "propose_destructive_change", {
+        ...input,
+        requestKey: "preview-only",
+      });
+      const digest = hash(JSON.stringify([grant, g.version, input]));
+      return { next, digest };
+    }
+    if (action === "validate_patch" || action === "preview_patch") {
+      try {
+        const { next, digest } = compile(args);
+        const diff = graphDiff(graph, next);
+        const ids = (items: typeof diff.nodes | typeof diff.edges) =>
+          Object.fromEntries(
+            Object.entries(items).map(([key, list]) => [
+              key,
+              list.map((entry: { id: string }) => entry.id),
+            ]),
+          );
+        const info = {
+          valid: true,
+          projectId: requested,
+          title: loaded?.title,
+          url: link(requested),
+          baseRevision: graph.revision,
+          digest,
+          diff: { nodes: ids(diff.nodes), edges: ids(diff.edges) },
+        };
+        return action === "preview_patch" ? { ...info, graph: next } : info;
+      } catch (error) {
+        if (error instanceof DiagramError)
+          return { valid: false, diagnostics: [error.diagnostic] };
+        throw error;
+      }
+    }
     check(
       creating || (loaded?.editable && mode !== "read"),
       "Edit access required",
     );
     const pending = effects[action] === "review";
-    if (pending || effects[action] === "full")
+    if (
+      action === "propose_destructive_change" ||
+      effects[action] === "full" ||
+      (action === "propose_patch" &&
+        (args.removeNodes.length || args.removeEdges.length || args.replaceAll))
+    )
       check(
         mode === "full",
         "Full control is required. Destructive changes also require review.",
@@ -396,7 +450,16 @@ export async function execute(grant: string, name: Action, raw: unknown) {
       creating || graph.revision === args.baseRevision,
       "Canvas changed. Read it again before editing.",
     );
-    const next = draw(graph, action, args);
+    let next: Graph;
+    if (action === "propose_patch") {
+      const { requestKey: _key, digest, ...input } = args;
+      const compiled = compile(input);
+      check(
+        digest === compiled.digest,
+        "Patch or permissions changed. Preview again.",
+      );
+      next = compiled.next;
+    } else next = draw(graph, action, args);
     // Derive safety from the resulting graph as well as the declared operation.
     if (!pending) {
       const nodes = new Map(next.nodes.map((n) => [n.id, n]));
@@ -539,7 +602,7 @@ export async function manage(owner: string, input: unknown) {
         [g.id, a.projects, a.create, a.evidence, a.artifacts],
       );
       await sql.query(
-        "update connector.changes set status='rejected' where grant_id=$1 and status='pending' and not ($2::jsonb @> jsonb_build_object(project,'full'::text))",
+        "update connector.changes set status='rejected' where grant_id=$1 and status='pending' and (action='propose_patch' or not ($2::jsonb @> jsonb_build_object(project,'full'::text)))",
         [g.id, a.projects],
       );
       return { ok: true };
@@ -558,7 +621,11 @@ export async function manage(owner: string, input: unknown) {
     if (pending)
       check(
         !g.revoked &&
-          g.projects[c.project] === "full" &&
+          (c.action === "propose_patch"
+            ? c.grant_version === g.version &&
+              ["full", "conservative"].includes(g.projects[c.project]) &&
+              (a.decision !== "approve" || process.env.CLEO_MCP_PATCHES === "1")
+            : g.projects[c.project] === "full") &&
           Date.now() - c.created.getTime() < 86400000,
         "Review expired",
       );

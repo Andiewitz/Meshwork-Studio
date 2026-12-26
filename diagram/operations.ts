@@ -61,7 +61,21 @@ const walk = z.strictObject({
   baseRevision: edit.baseRevision,
   ...traversal.shape,
 });
+const patch = z.strictObject({
+  ...project,
+  baseRevision: edit.baseRevision,
+  ...drawing,
+  removeNodes: z.array(id).max(5000).default([]),
+  removeEdges: z.array(id).max(10000).default([]),
+  replaceAll: z.boolean().default(false),
+});
 export const inputs = {
+  validate_patch: patch,
+  preview_patch: patch,
+  propose_patch: patch.extend({
+    ...write,
+    digest: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
   trace_flow: walk,
   get_subgraph: walk,
   search_project_evidence: z.strictObject({
@@ -121,6 +135,9 @@ type Effect =
   | "artifact"
   | "artifactProposal";
 export const effects = {
+  validate_patch: "read",
+  preview_patch: "read",
+  propose_patch: "review",
   trace_flow: "read",
   get_subgraph: "read",
   search_project_evidence: "evidence",
