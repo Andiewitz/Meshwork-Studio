@@ -18,6 +18,7 @@ export default tseslint.config(
   {
     ignores: [
       "dist/**",
+      "server/services/connector/dist/**",
       "node_modules/**",
       "coverage/**",
       "*.config.*",
