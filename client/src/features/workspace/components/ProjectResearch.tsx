@@ -56,6 +56,7 @@ export function ProjectResearch({
   prompt,
   model,
   disabled,
+  readOnly = false,
   review,
   graph,
 }: {
@@ -64,6 +65,7 @@ export function ProjectResearch({
   prompt: string;
   model: string;
   disabled: boolean;
+  readOnly?: boolean;
   graph: Graph;
   review: (draft: ResearchResult) => void;
 }) {
@@ -85,12 +87,13 @@ export function ProjectResearch({
   }>();
   const editor = useArtifactEditor(
     workspaceId,
+    readOnly,
     (doc, rebase) => (
       <ArtifactPreview
         doc={doc}
         graph={graph}
         rebase={rebase}
-        disabled={disabled || busy}
+        disabled={disabled || busy || readOnly}
         review={(drawing) => {
           review({
             answer: doc.title,
@@ -213,6 +216,28 @@ export function ProjectResearch({
       .parse(await post("runs", { question, funding: choice.funding, hybrid }));
     setReply(data.result);
   }
+  const replyDocument:
+    import("@shared/artifacts").ArtifactDocument | undefined = reply
+    ? {
+        title: reply.components ? "Diagram proposal" : "Design notes",
+        kind: reply.components ? "diagram" : "markdown",
+        source: reply.components
+          ? JSON.stringify(
+              {
+                components: reply.components,
+                connections: reply.connections ?? [],
+              },
+              null,
+              2,
+            )
+          : reply.answer,
+        baseRevision: reply.revision,
+        references: reply.sources.map(({ id, revision }) => ({
+          id,
+          revision,
+        })),
+      }
+    : undefined;
   return (
     <>
       <button
@@ -421,7 +446,9 @@ export function ProjectResearch({
                 >
                   <option value="explain">Explain</option>
                   <option value="review">Review</option>
-                  <option value="propose">Propose additions</option>
+                  {!readOnly && (
+                    <option value="propose">Propose additions</option>
+                  )}
                 </select>
                 <button
                   className="btn"
@@ -448,42 +475,33 @@ export function ProjectResearch({
               </button>
             )}
             {error && <p role="alert">{error}</p>}
-            {reply && (
+            {reply && replyDocument && (
               <section className="text-sm space-y-2">
                 <ChatMarkdown content={reply.answer} />
-                <div className="paper flex items-center justify-between p-3 gap-2">
+                <div className="paper flex flex-wrap items-center justify-between p-3 gap-2">
                   <strong>
                     {reply.components ? "Diagram proposal" : "Design notes"} ·
                     Draft
                   </strong>
                   <button
                     className="btn"
-                    onClick={() =>
-                      editor.show({
-                        title: reply.components
-                          ? "Diagram proposal"
-                          : "Design notes",
-                        kind: reply.components ? "diagram" : "markdown",
-                        source: reply.components
-                          ? JSON.stringify(
-                              {
-                                components: reply.components,
-                                connections: reply.connections ?? [],
-                              },
-                              null,
-                              2,
-                            )
-                          : reply.answer,
-                        baseRevision: reply.revision,
-                        references: reply.sources.map(({ id, revision }) => ({
-                          id,
-                          revision,
-                        })),
-                      })
-                    }
+                    onClick={() => editor.show(replyDocument)}
                   >
                     Open artifact
                   </button>
+                  {attached &&
+                    editor.canRevise(
+                      attached.id,
+                      attached.revision,
+                      replyDocument.kind,
+                    ) && (
+                      <button
+                        className="btn"
+                        onClick={() => editor.revise(replyDocument)}
+                      >
+                        Revise attached version
+                      </button>
+                    )}
                 </div>
                 {reply.possibleConflict && (
                   <p>
@@ -522,7 +540,7 @@ export function ProjectResearch({
                 {reply.components && (
                   <button
                     className="btn btn--primary"
-                    disabled={busy || disabled}
+                    disabled={busy || disabled || readOnly}
                     onClick={() =>
                       void task(async () => {
                         await post("runs/resolve");

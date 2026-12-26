@@ -861,7 +861,8 @@ export function WorkspaceLeftSidebar({
                 revisionRef={revisionRef}
                 prompt={input}
                 model={selectedModel}
-                disabled={isLoading || planDisabled || saveStatus !== "saved"}
+                disabled={isLoading || saveStatus !== "saved"}
+                readOnly={planDisabled}
                 graph={{ nodes, edges, revision: revisionRef?.current ?? 0 }}
                 review={reviewResearch}
               />

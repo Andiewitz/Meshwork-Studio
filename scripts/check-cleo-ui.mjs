@@ -177,6 +177,10 @@ try {
       await click("Attach v2 to research");
       await page.getByText(/Attached ·/).waitFor();
       await click("Artifacts");
+      await click("Back to research");
+      await click("Ask Cleo");
+      await click("Revise attached version");
+      await page.locator("pre").filter({ hasText: "Durable store" }).waitFor();
       await click("Preview");
       await click("Review before applying");
       assert.equal(

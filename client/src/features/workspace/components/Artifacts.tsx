@@ -81,6 +81,7 @@ function comparison(doc: ArtifactDocument, other?: ArtifactDocument) {
 
 export function useArtifactEditor(
   workspaceId: string,
+  readOnly: boolean,
   diagram: (
     doc: ArtifactDocument,
     rebase?: (revision: number) => void,
@@ -406,7 +407,9 @@ export function useArtifactEditor(
           ) : (
             <button
               className="btn btn--primary"
-              disabled={!dirty || !doc.title.trim() || !doc.source.trim()}
+              disabled={
+                readOnly || !dirty || !doc.title.trim() || !doc.source.trim()
+              }
               onClick={save}
             >
               Save version
@@ -438,5 +441,24 @@ export function useArtifactEditor(
       </fieldset>
     </aside>
   );
-  return { open, show, panel };
+  function canRevise(
+    artifact: string,
+    version: string,
+    kind: ArtifactDocument["kind"],
+  ) {
+    return (
+      !readOnly &&
+      artifact === id &&
+      head?.id === version &&
+      head.document.kind === kind
+    );
+  }
+  function revise(next: ArtifactDocument) {
+    if (!head || busy || !canReplace()) return;
+    reset({ ...next, title: head.document.title }, history);
+    setBase(head.id);
+    setTab("Compare");
+    setOpen(true);
+  }
+  return { open, show, panel, canRevise, revise };
 }
