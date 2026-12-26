@@ -142,7 +142,9 @@ function suggestedPositions(
         node.id,
         strategy === "flow" ? { x: major, y: minor } : { x: minor, y: major },
       );
-      minor += (strategy === "flow" ? size.height : size.width) + GAP;
+      const gap =
+        cyclic && strategy === "flow" && !node.parentId ? GAP * 2 : GAP;
+      minor += (strategy === "flow" ? size.height : size.width) + gap;
       maxMajor = Math.max(
         maxMajor,
         strategy === "flow" ? size.width : size.height,

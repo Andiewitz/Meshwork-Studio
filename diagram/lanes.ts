@@ -45,6 +45,18 @@ export function routeMessages(
         return { ...edge, sourceHandle: side, targetHandle: side + "-target" };
       }
     }
+    if (
+      !used.size &&
+      added.has(edge.id) &&
+      vertical &&
+      edge.sourceHandle === "right" &&
+      edge.targetHandle === "left-target"
+    ) {
+      used.add("direct");
+      return source.position.y < target.position.y
+        ? { ...edge, sourceHandle: "bottom", targetHandle: "top-target" }
+        : { ...edge, sourceHandle: "top", targetHandle: "bottom-target" };
+    }
     used.add(lane);
     return edge;
   });

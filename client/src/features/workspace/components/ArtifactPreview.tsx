@@ -1,5 +1,12 @@
-import { useRef, useState } from "react";
-import { ReactFlow, ReactFlowProvider, Controls } from "@xyflow/react";
+import { useEffect, useRef, useState } from "react";
+import {
+  ReactFlow,
+  ReactFlowProvider,
+  Controls,
+  useReactFlow,
+  getViewportForBounds,
+  useStore,
+} from "@xyflow/react";
 import { toPng } from "html-to-image";
 import type { ArtifactDocument } from "@shared/artifacts";
 import { compileArtifact } from "../../../../../diagram/artifact";
@@ -7,6 +14,31 @@ import { DiagramError, type Graph } from "../../../../../diagram/operations";
 import { nodeTypes } from "@/features/canvas/nodes/node-types";
 import { edgeTypes } from "@/features/canvas/edges/SketchEdge";
 import { exportAsJson } from "../utils/export-canvas";
+
+function FitPreview() {
+  const {
+    getNodes,
+    getNodesBounds,
+    setViewport,
+    viewportInitialized: ready,
+  } = useReactFlow();
+  const root = useStore((state) => state.domNode);
+
+  useEffect(() => {
+    if (!ready || !root) return;
+    const observer = new ResizeObserver(() => {
+      const { clientWidth: width, clientHeight: height } = root;
+      if (!width || !height) return;
+      const bounds = getNodesBounds(getNodes());
+      void setViewport(
+        getViewportForBounds(bounds, width, height, 0.02, 1.12, 0.42),
+      );
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [root, ready, getNodes, getNodesBounds, setViewport]);
+  return null;
+}
 
 export function ArtifactPreview({
   doc,
@@ -82,7 +114,7 @@ export function ArtifactPreview({
           </p>
           <div
             ref={frame}
-            className="paper h-80 overflow-hidden relative [&_.react-flow__node]:!pointer-events-none"
+            className="workspace-canvas paper h-80 overflow-hidden relative [&_.react-flow__node]:!pointer-events-none"
           >
             <ReactFlowProvider>
               <ReactFlow
@@ -97,11 +129,14 @@ export function ArtifactPreview({
                 edgesFocusable={false}
                 elementsSelectable={false}
                 deleteKeyCode={null}
-                fitView
                 minZoom={0.02}
                 proOptions={{ hideAttribution: true }}
               >
-                <Controls showInteractive={false} />
+                <FitPreview />
+                <Controls
+                  showInteractive={false}
+                  fitViewOptions={{ padding: 0.42, maxZoom: 1.12 }}
+                />
               </ReactFlow>
             </ReactFlowProvider>
           </div>

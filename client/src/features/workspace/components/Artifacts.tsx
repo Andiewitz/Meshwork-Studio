@@ -159,7 +159,9 @@ export function useArtifactEditor(
   function reset(next: ArtifactDocument, data?: ArtifactHistory) {
     setHistory(data);
     setId(data?.id ?? crypto.randomUUID());
-    edit(next);
+    setDraft(next);
+    setKey(crypto.randomUUID());
+    setNotice("");
     select("");
     setPending(undefined);
     setBase(data?.versions.at(-2)?.id ?? data?.versions.at(-1)?.id ?? "");
@@ -388,7 +390,9 @@ export function useArtifactEditor(
               className="btn"
               onClick={() => {
                 if (canReplace()) {
-                  edit(picked.document);
+                  setDraft(picked.document);
+                  setKey(crypto.randomUUID());
+                  setNotice("");
                   select("");
                   setPending(
                     history?.drafts.includes(picked) ? picked.id : undefined,

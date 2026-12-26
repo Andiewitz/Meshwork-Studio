@@ -28,3 +28,5 @@ jobs:
       - run: npm run test:system -- tests/system/connector/patch.test.ts
         env:
           CLEO_CONNECTOR_TEST_DATABASE_URL: postgres://postgres:tests@localhost:5432/postgres
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/check-cleo-ui.mjs
