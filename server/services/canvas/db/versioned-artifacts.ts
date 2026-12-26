@@ -114,6 +114,8 @@ export async function appendArtifact(
   author: string,
   input: ArtifactSave,
   proposal = false,
+  reserve: (write: () => Promise<boolean>) => Promise<boolean> = (write) =>
+    write(),
 ) {
   const { id, expectedHead, requestKey, document, acceptDraft } =
     artifactSave.parse(input);
@@ -155,28 +157,35 @@ export async function appendArtifact(
     archive.requests.push({ key: requestKey, fingerprint, version: next.id });
     const body = JSON.stringify(artifactArchive.parse(archive));
     if (Buffer.byteLength(body) > 4000000) throw new ArtifactConflict();
-    try {
-      await s3().send(
-        new PutObjectCommand({
-          Bucket: bucket(),
-          Key: key(workspace, id),
-          Body: body,
-          ContentType: "application/json",
-          ...(etag ? { IfMatch: etag } : { IfNoneMatch: "*" }),
-        }),
-      );
+    // Reserve only after validation and deduplication. A rejected S3
+    // precondition is a known non-write, so release its purge barrier.
+    const committed = await reserve(async () => {
+      try {
+        await s3().send(
+          new PutObjectCommand({
+            Bucket: bucket(),
+            Key: key(workspace, id),
+            Body: body,
+            ContentType: "application/json",
+            ...(etag ? { IfMatch: etag } : { IfNoneMatch: "*" }),
+          }),
+        );
+        return true;
+      } catch (error) {
+        if (
+          !["PreconditionFailed", "ConditionalRequestConflict"].includes(
+            (error as { name: string }).name,
+          )
+        )
+          throw error;
+        return false;
+      }
+    });
+    if (committed)
       return {
         version: next.id,
         history: artifactHistory.strip().parse(archive),
       };
-    } catch (error) {
-      if (
-        !["PreconditionFailed", "ConditionalRequestConflict"].includes(
-          (error as { name: string }).name,
-        )
-      )
-        throw error;
-    }
   }
   throw new ArtifactConflict();
 }

@@ -112,14 +112,24 @@ it("adapts a legacy plan, retries once and rejects competing heads without expos
     requestKey: crypto.randomUUID(),
     document: { ...old.versions[0].document, title: "Alternative" },
   };
-  const first = await appendArtifact("a", "owner", save);
-  expect(await appendArtifact("a", "owner", save)).toEqual(first);
+  const reserve = vi.fn(async (write: () => Promise<boolean>) => write());
+  const first = await appendArtifact("a", "owner", save, false, reserve);
+  expect(await appendArtifact("a", "owner", save, false, reserve)).toEqual(
+    first,
+  );
   expect(writes).toBe(1);
   expect(first.history.versions[1].parent).toBe(id);
   expect(await listArtifacts("a")).toEqual([id]);
   await expect(
-    appendArtifact("a", "owner", { ...save, requestKey: crypto.randomUUID() }),
+    appendArtifact(
+      "a",
+      "owner",
+      { ...save, requestKey: crypto.randomUUID() },
+      false,
+      reserve,
+    ),
   ).rejects.toThrow(ArtifactConflict);
+  expect(reserve).toHaveBeenCalledTimes(1);
   const draft = {
     ...save,
     requestKey: crypto.randomUUID(),

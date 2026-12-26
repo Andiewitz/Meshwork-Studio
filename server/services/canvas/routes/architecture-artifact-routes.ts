@@ -88,8 +88,12 @@ export function registerArchitectureArtifactRoutes(
     const workspace = getRouteParamId(req);
     try {
       if (!process.env.ARTIFACT_S3_BUCKET) throw Error();
-      const result = await canvasStorage.withPlanUpload(workspace, () =>
-        appendArtifact(workspace, req.user!.id, input.data),
+      const result = await appendArtifact(
+        workspace,
+        req.user!.id,
+        input.data,
+        false,
+        (write) => canvasStorage.withPlanUpload(workspace, write),
       );
       res.status(201).json(result);
     } catch (error) {

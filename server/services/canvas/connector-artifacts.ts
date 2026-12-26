@@ -31,18 +31,17 @@ export async function connectorArtifact(
     };
   }
   if (action === "propose_artifact_revision") {
-    const { version } = await canvasStorage.withPlanUpload(project, () =>
-      appendArtifact(
-        project,
-        "MCP " + assistant + " · " + owner,
-        {
-          id: args.id,
-          requestKey: args.requestKey,
-          expectedHead: args.expectedHead,
-          document: { ...args.document, references: [] },
-        },
-        true,
-      ),
+    const { version } = await appendArtifact(
+      project,
+      "MCP " + assistant + " · " + owner,
+      {
+        id: args.id,
+        requestKey: args.requestKey,
+        expectedHead: args.expectedHead,
+        document: { ...args.document, references: [] },
+      },
+      true,
+      (write) => canvasStorage.withPlanUpload(project, write),
     );
     return {
       id: args.id,
