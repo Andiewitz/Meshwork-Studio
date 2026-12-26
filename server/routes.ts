@@ -120,7 +120,9 @@ export async function registerRoutes(
   app.use("/api/", apiLimiter);
 
   // Initialize Canvas Service (handles nodes and edges) - must listen before WorkspaceService for user.deleted
-  let evidence: import("@services/ai").EvidenceStore | undefined;
+  let evidence:
+    | ReturnType<typeof import("@services/ai").AIService.projectEvidence>
+    | undefined;
   CanvasService.initialize(app, {
     async purgeEvidence(ids) {
       if (evidence) await evidence.purge(ids);
@@ -158,8 +160,8 @@ export async function registerRoutes(
       optionalProbes.ai = () => pool.query("SELECT 1");
       const { MIGRATIONS } = await import("@services/ai/db/migrations");
       await ensureSchema("ai", pool, MIGRATIONS);
-      const { AIService, EvidenceStore } = await import("@services/ai");
-      evidence = new EvidenceStore(pool);
+      const { AIService } = await import("@services/ai");
+      evidence = AIService.projectEvidence(pool);
       AIService.initialize(app, {
         evidence,
         isAuthenticated: requireAuth,

@@ -21,7 +21,10 @@ export const publication = z.strictObject({
           path,
         ),
     ),
-  text: z.string().trim().min(1).max(64000),
+  text: z
+    .string()
+    .max(64000)
+    .refine((s) => s.trim().length > 0),
   generation: z.boolean().default(false),
   embedding: z.boolean().default(false),
 });
