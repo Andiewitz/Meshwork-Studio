@@ -69,7 +69,7 @@ function sanitizeModelName(model?: string): string {
   return model.replace(/^models\//, "");
 }
 
-function buildGeminiPayload(request: ChatCompletionRequest, model: string) {
+function buildGeminiPayload(request: GeminiRequest, model: string) {
   const systemMsg = request.messages.find((m) => m.role === "system");
   const contents = request.messages
     .filter((m) => m.role !== "system")
