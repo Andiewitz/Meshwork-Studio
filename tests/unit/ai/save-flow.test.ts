@@ -6,7 +6,7 @@ import {
 } from "@/features/workspace/agent/tools/canvas-tool-executor";
 import fixture from "./fixtures/save-flow.json";
 
-const save: EditCanvasToolArgs = {
+const save = {
   action: "add",
   nodes: [
     { id: "browser", type: "app", label: "Studio editor" },
@@ -39,14 +39,14 @@ const save: EditCanvasToolArgs = {
       label: "409 current revision",
     },
   ],
-};
+} satisfies EditCanvasToolArgs;
 
 describe("Cleo save-flow baseline", () => {
   it("pins each expected connection to accessible evidence and keeps distractors separate", () => {
     const sources = new Map(
       fixture.sources.map((source) => [source.id, source]),
     );
-    for (const edge of save.edges!) {
+    for (const edge of save.edges) {
       const ids =
         fixture.expectedEvidence[
           edge.id as keyof typeof fixture.expectedEvidence
@@ -75,15 +75,15 @@ describe("Cleo save-flow baseline", () => {
       ...save,
       action: "replace_all",
     });
-    expect(result.edges).toMatchObject(save.edges!);
+    expect(result.edges).toMatchObject(save.edges);
   });
 
-  it.fails("keeps both responses on incremental edits", () => {
+  it("keeps both responses on incremental edits", () => {
     const result = executeEditCanvas([], [], save);
-    expect(result.edges).toMatchObject(save.edges!);
+    expect(result.edges).toMatchObject(save.edges);
   });
 
-  it.fails("rolls back a whole batch on an unknown endpoint", () => {
+  it("rolls back a whole batch on an unknown endpoint", () => {
     const result = executeCanvasToolCalls(
       [],
       [],
@@ -98,7 +98,7 @@ describe("Cleo save-flow baseline", () => {
     expect(result).toMatchObject({ applied: false, nodes: [], edges: [] });
   });
 
-  it.fails("does not create a missing update target", () => {
+  it("does not create a missing update target", () => {
     const result = executeEditCanvas([], [], {
       action: "update",
       nodes: [{ id: "missing", type: "server" }],
@@ -106,7 +106,7 @@ describe("Cleo save-flow baseline", () => {
     expect(result).toMatchObject({ applied: false, nodes: [] });
   });
 
-  it.fails("replaying a stable-ID diagram is a no-op", () => {
+  it("replaying a stable-ID diagram is a no-op", () => {
     const first = executeEditCanvas([], [], save);
     const replay = executeEditCanvas(first.nodes, first.edges, save);
     expect(replay).toMatchObject({
@@ -114,5 +114,77 @@ describe("Cleo save-flow baseline", () => {
       nodes: first.nodes,
       edges: first.edges,
     });
+  });
+
+  it("distinguishes anonymous messages by meaning and ignores exact repeats", () => {
+    const edge = { source: "canvas", target: "browser", label: "response" };
+    const result = executeEditCanvas([], [], {
+      ...save,
+      edges: [
+        { ...edge, dataExchanged: "saved" },
+        { ...edge, dataExchanged: "conflict" },
+        { ...edge, dataExchanged: "saved" },
+      ],
+    });
+    expect(result.edges.map((e) => e.data?.dataExchanged)).toEqual([
+      "saved",
+      "conflict",
+    ]);
+    expect(result.counts).toMatchObject({ addedNodes: 3, addedEdges: 2 });
+  });
+
+  it("rejects conflicting connection IDs and invalid replacements without losing the original", () => {
+    const first = executeEditCanvas([], [], save);
+    for (const op of [
+      { action: "add", edges: [{ ...save.edges[0], label: "different" }] },
+      {
+        action: "replace_all",
+        nodes: save.nodes,
+        edges: [{ source: "store", target: "missing" }],
+      },
+      {
+        action: "update",
+        nodes: [{ id: "canvas", type: "server", parentId: "missing" }],
+      },
+    ] satisfies EditCanvasToolArgs[]) {
+      const result = executeEditCanvas(first.nodes, first.edges, op);
+      expect(result.error).toBeTruthy();
+      expect(result.nodes).toBe(first.nodes);
+      expect(result.edges).toBe(first.edges);
+      expect(Object.values(result.counts).every((n) => n === 0)).toBe(true);
+    }
+  });
+
+  it("counts net changes across replays and cascading deletes", () => {
+    const first = executeEditCanvas([], [], save);
+    const result = executeCanvasToolCalls(first.nodes, first.edges, [
+      save,
+      { action: "delete", deleteNodeIds: ["canvas"] },
+      { action: "update", nodes: [{ ...save.nodes[0], label: "Editor" }] },
+    ]);
+    expect(result.counts).toEqual({
+      addedNodes: 0,
+      changedNodes: 1,
+      removedNodes: 1,
+      addedEdges: 0,
+      changedEdges: 0,
+      removedEdges: 4,
+    });
+    expect(result.applied).toBe(true);
+  });
+
+  it("reuses a remapped ID without overwriting an unrelated local node", () => {
+    const local = {
+      id: "canvas",
+      type: "note",
+      data: { label: "Keep" },
+      position: { x: 0, y: 0 },
+    };
+    const first = executeEditCanvas([local], [], save);
+    expect(first.edges[0].target).toBe("canvas-ai-2");
+    const replay = executeEditCanvas(first.nodes, first.edges, save);
+    expect(replay.error).toBeUndefined();
+    expect(replay.applied).toBe(false);
+    expect(replay.nodes[0]).toBe(local);
   });
 });

@@ -5,6 +5,7 @@ import {
 } from "./tools/architecture-tools";
 import { agentSelection, GEMINI_FALLBACK_HEADER } from "@shared/ai-catalog";
 import type { Node, Edge } from "@xyflow/react";
+import { canvasReceipt } from "./tools/canvas-receipt";
 import { compactHistory } from "./compact-history";
 import { secureFetch } from "@/lib/secure-fetch";
 import { NODE_DEFINITIONS } from "@/features/canvas/nodes/node-registry";
@@ -537,10 +538,7 @@ export async function runJenkosAgent({
           args,
           viewportCenter,
         );
-        if (!result.applied)
-          throw new Error(
-            "The AI could not complete its canvas changes. No changes were applied.",
-          );
+        if (result.error) throw new Error(result.summary);
         if (selectionScope)
           assertSelectionResult(
             workingNodes,
@@ -549,21 +547,34 @@ export async function runJenkosAgent({
             result.edges,
             selectionScope,
           );
-        if (result.applied) {
-          workingNodes = result.nodes;
-          workingEdges = result.edges;
-        }
-        canvasResult = result;
+        workingNodes = result.nodes;
+        workingEdges = result.edges;
         executedToolCalls.push({
           id: tc.id,
           name: tc.function.name,
           args,
           result,
         });
-
-        if (!textContent && args.explanation) {
-          textContent = args.explanation;
-        }
+      }
+    }
+    if (executedToolCalls.length) {
+      canvasResult = canvasReceipt(
+        currentNodes,
+        currentEdges,
+        workingNodes,
+        workingEdges,
+      );
+      if (!canvasResult.applied) {
+        textContent = canvasResult.summary;
+      } else if (!textContent.trim()) {
+        textContent = [
+          canvasResult.summary,
+          ...executedToolCalls
+            .filter((call) => call.result?.applied)
+            .map((call) => call.args.explanation),
+        ]
+          .filter(Boolean)
+          .join("\n\n");
       }
     }
   }
@@ -603,6 +614,7 @@ export async function runJenkosAgent({
     }
   }
 
+  if (canvasResult?.error) throw new Error(canvasResult.summary);
   if (!textContent.trim() && !canvasResult?.applied) {
     throw new Error("The AI returned no usable response. Please try again.");
   }

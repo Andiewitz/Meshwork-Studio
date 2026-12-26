@@ -460,6 +460,51 @@ describe("Jenkos Agent & Architecture Generation Pipeline", () => {
       ]);
       expect(response.canvasResult?.edges).toHaveLength(1);
       expect(response.message.toolCalls).toHaveLength(2);
+      expect(response.canvasResult?.counts).toMatchObject({
+        addedNodes: 2,
+        addedEdges: 1,
+      });
+      expect(response.message.content).toContain("added 2 nodes, added 1 edge");
+    });
+
+    it("reports an identical edit as unchanged even when the model claims success", async () => {
+      const args = {
+        action: "add" as const,
+        nodes: [{ id: "api", type: "server", label: "API" }],
+      };
+      const first = executeEditCanvas([], [], args);
+      mockedSecureFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: "I added a server.",
+                tool_calls: [
+                  {
+                    id: "repeat",
+                    type: "function",
+                    function: {
+                      name: "edit_canvas",
+                      arguments: JSON.stringify(args),
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      } as Response);
+      const response = await runJenkosAgent({
+        userPrompt: "Retry",
+        history: [],
+        currentNodes: first.nodes,
+        currentEdges: first.edges,
+        viewportCenter,
+      });
+      expect(response.message.appliedToCanvas).toBe(false);
+      expect(response.message.content).toBe("No canvas changes were needed.");
+      expect(response.canvasResult?.nodes).toBe(first.nodes);
     });
 
     it("reports an empty AI response instead of claiming analysis succeeded", async () => {

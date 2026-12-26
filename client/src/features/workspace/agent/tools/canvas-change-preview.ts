@@ -55,6 +55,7 @@ export function describeCanvasChanges(
         .filter(
           (value) =>
             old.has(value.id) &&
+            old.get(value.id) !== value &&
             JSON.stringify(old.get(value.id)) !== JSON.stringify(value),
         )
         .map(item),

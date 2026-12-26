@@ -1,12 +1,16 @@
 # Cleo and MCP · Grounded architecture sprint
 
-**Proposed against `1014f80` on main.** This is a source audit and implementation plan. No model calls or benchmarks were run. All numerical gates below are proposed targets.
+**In progress · 02 of 16 core steps complete.** The original audit used `1014f80` on main. Numerical gates remain proposed targets. Local tests use deterministic tool inputs without paid model calls.
 
 **Since the audit** the workspace added [local context compaction](../client/src/features/workspace/agent/compact-history.ts) in `b8859b3` and now sends connection kinds. These changes reduce prompt size. Project retrieval and citation checks remain planned. The [Artifacts follow-up](#artifacts) adds five commits after the initial sprint.
 
 ## Implementation log
 
 **01 · Baseline at `5d0a0f3`.** [Save-flow cases](../tests/unit/ai/save-flow.test.ts) use [pinned evidence](../tests/unit/ai/fixtures/save-flow.json) from `1014f80` plus a synthetic stale decision and a restricted project. Full generation kept all four edges. Incremental generation kept three and dropped the 409 response. A later missing endpoint left the earlier graph in place. Updating an absent node created it. Replaying the same three stable IDs created three more nodes. These are local executor observations. Evidence retrieval and access enforcement have no baseline implementation yet.
+
+**02 · Atomic edits and change counts.** The four baseline regressions now pass. The Studio executor preserves both response IDs, rejects unknown endpoints and missing update targets, and reports zero changes on a stable-ID replay. Receipts use the same before and after comparison as the review panel, including cascading deletes and multiple calls. This verifies the graph data. Visual separation of parallel arrows remains part of 11.
+
+**Up next.** Step 03 moves patch compilation into `diagram/` for Studio and MCP. Step 04 establishes workspace and source permissions before ingestion. The corpus above supplies test data only. No project content is indexed or sent to an embedding provider by these changes.
 
 ## What should work by the demo
 
@@ -31,7 +35,7 @@ flowchart LR
 
 This is a focused view of two outcomes after access checks. The [API contract](../server/shared/routes.ts#L197), [response branches](../server/services/canvas/routes/canvas-routes.ts#L166) and [error mapping](../server/lib/error-codes.ts#L60) support the two return arrows. The expected graph has four distinct edges. Both responses share endpoints. Losing either one fails the fixture even if the prose is perfect. A busy writer and an incomplete write have their own error branches. Do not label every simultaneous save as a stale revision.
 
-## Critical audit
+## Critical audit at `1014f80`
 
 | Priority            | What the code does today                                                                                                                                                                                                                                                                                                                                                                                      | Failure visible to the user                                                                                                                                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

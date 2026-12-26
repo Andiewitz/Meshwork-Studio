@@ -1,4 +1,11 @@
 import type { Node, Edge } from "@xyflow/react";
+import { canvasSnapshotSyncSchema } from "@shared/canvas";
+import {
+  canvasReceipt,
+  rejectCanvasEdit,
+  type CanvasExecutionResult,
+} from "./canvas-receipt";
+export type { CanvasExecutionResult } from "./canvas-receipt";
 import {
   validateAndRepairCanvas,
   createGeneratedEdge,
@@ -61,21 +68,45 @@ export interface EditCanvasToolArgs {
   explanation?: string;
 }
 
-export interface CanvasExecutionResult {
-  nodes: Node[];
-  edges: Edge[];
-  summary: string;
-  applied: boolean;
+// An explicit ID identifies a relationship. Without one, compare the
+// directed message, including its meaning, rather than just its endpoints.
+function messageKey(edge: Edge) {
+  return JSON.stringify([
+    edge.source,
+    edge.target,
+    edge.label ?? edge.data?.label ?? "",
+    edge.data?.connectionKind ?? "sync",
+    edge.data?.relationshipType,
+    edge.data?.protocol,
+    edge.data?.dataExchanged,
+  ]);
 }
 
-function uniqueNodeId(id: string, usedIds: Set<string>): string {
-  let suffix = 2;
-  let candidate = `${id}-ai-${suffix}`;
-  while (usedIds.has(candidate)) {
-    suffix += 1;
-    candidate = `${id}-ai-${suffix}`;
-  }
-  return candidate;
+function matchesAddition(node: Node, input: EditCanvasNodeInput) {
+  const { type, originalType } = resolveNodeType(input.type);
+  return (
+    node.type === type &&
+    node.data.originalType === originalType &&
+    node.data.label === (input.label || type) &&
+    node.parentId === input.parentId &&
+    (!input.position ||
+      (node.position.x === input.position.x &&
+        node.position.y === input.position.y)) &&
+    (
+      [
+        "description",
+        "provider",
+        "technology",
+        "accentColor",
+        "note",
+        "tags",
+      ] as const
+    ).every(
+      (key) =>
+        input[key] === undefined ||
+        JSON.stringify(input[key]) === JSON.stringify(node.data[key]),
+    )
+  );
 }
 
 function requestedDimension(value: unknown, minimum: number): number {
@@ -331,10 +362,48 @@ export function executeEditCanvas(
   args: EditCanvasToolArgs,
   viewportCenter: { x: number; y: number } = { x: 300, y: 200 },
 ): CanvasExecutionResult {
+  const reject = (reason: string) =>
+    rejectCanvasEdit(currentNodes, currentEdges, reason);
+  const finish = (nodes: Node[], edges: Edge[]) => {
+    const check = canvasSnapshotSyncSchema.safeParse({
+      nodes,
+      edges,
+      baseRevision: 0,
+    });
+    if (!check.success) return reject(check.error.issues[0].message);
+    return canvasReceipt(
+      currentNodes,
+      currentEdges,
+      nodes,
+      edges,
+      args.explanation,
+    );
+  };
   const action =
-    args.action || (currentNodes.length === 0 ? "replace_all" : "add");
-  const rawNodes = args.nodes || [];
-  const rawEdges = args.edges || [];
+    args?.action ?? (currentNodes.length === 0 ? "replace_all" : "add");
+  if (
+    !args ||
+    !["replace_all", "add", "update", "delete", "reorganize"].includes(action)
+  )
+    return reject("Invalid canvas operation.");
+  const rawNodes = args.nodes ?? [];
+  const rawEdges = args.edges ?? [];
+  if (
+    !Array.isArray(rawNodes) ||
+    !Array.isArray(rawEdges) ||
+    !Array.isArray(args.deleteNodeIds ?? []) ||
+    !Array.isArray(args.deleteEdgeIds ?? []) ||
+    rawNodes.some((n) => typeof n?.type !== "string" || !n.type.trim()) ||
+    rawEdges.some(
+      (e) => typeof e?.source !== "string" || typeof e?.target !== "string",
+    )
+  )
+    return reject("Invalid canvas items.");
+  const ids = rawNodes.flatMap((n) => (n.id === undefined ? [] : [n.id]));
+  if (ids.some((id) => !id) || new Set(ids).size !== ids.length)
+    return reject("Expected unique, nonempty node IDs.");
+  if (action === "delete" && (rawNodes.length || rawEdges.length))
+    return reject("Use deleteNodeIds or deleteEdgeIds to remove items.");
   const deleteNodeIds = expandNodeSubtreeIds(
     currentNodes,
     args.deleteNodeIds || [],
@@ -387,15 +456,17 @@ export function executeEditCanvas(
       })),
     };
 
+    // Legacy import repairs dangling connections and duplicate IDs silently.
+    // A tool call must preserve every requested object or fail as a whole.
     const repaired = validateAndRepairCanvas(rawPayload);
-    if (!repaired) {
-      return {
-        nodes: currentNodes,
-        edges: currentEdges,
-        summary: "Could not format valid canvas components.",
-        applied: false,
-      };
-    }
+    if (
+      !repaired ||
+      repaired.edges.length !== rawEdges.length ||
+      repaired.nodes.some((n, i) => n.id !== rawPayload.nodes[i].id)
+    )
+      return reject(
+        "The replacement contains duplicate nodes or missing endpoints.",
+      );
 
     const automaticChildIds = new Set(
       rawNodes.flatMap((node, index) =>
@@ -415,14 +486,7 @@ export function executeEditCanvas(
       edges.push(separateGeneratedReturn(routed, edges, nodes));
     }
 
-    return {
-      nodes,
-      edges,
-      summary:
-        args.explanation ||
-        `Created new architecture with ${nodes.length} nodes and ${edges.length} edges.`,
-      applied: true,
-    };
+    return finish(nodes, edges);
   }
 
   // 2. Incremental Mutations (add, update, delete)
@@ -444,22 +508,42 @@ export function executeEditCanvas(
   const existingNodeMap = new Map(workingNodes.map((n) => [n.id, n]));
   const idRemap = new Map<string, string>();
   const automaticChildIds = new Set<string>();
-  const usedIds = new Set(existingNodeMap.keys());
+  if (
+    (action === "update" || action === "reorganize") &&
+    rawNodes.some((n) => !n.id || !existingNodeMap.has(n.id))
+  )
+    return reject("An update must reference an existing node.");
 
-  // `add` must never silently turn into an overwrite. Preserve the existing
-  // node and remap references in this AI operation to a deterministic new ID.
+  // Replays reuse identical additions. A different object with the same ID
+  // keeps its own identity and references, without overwriting local work.
+  const requestedIds = new Set(ids);
+  const replayed = new Set<string>();
   if (action === "add") {
     for (const incoming of rawNodes) {
-      if (!incoming.id || !usedIds.has(incoming.id)) {
-        if (incoming.id) usedIds.add(incoming.id);
-        continue;
+      if (!incoming.id) continue;
+      let candidate = incoming.id;
+      let suffix = 2;
+      while (existingNodeMap.has(candidate)) {
+        if (matchesAddition(existingNodeMap.get(candidate)!, incoming)) {
+          replayed.add(incoming.id);
+          break;
+        }
+        do {
+          candidate = `${incoming.id}-ai-${suffix++}`;
+        } while (requestedIds.has(candidate));
       }
-
-      const remappedId = uniqueNodeId(incoming.id, usedIds);
-      idRemap.set(incoming.id, remappedId);
-      usedIds.add(remappedId);
+      if (candidate !== incoming.id) idRemap.set(incoming.id, candidate);
     }
   }
+
+  // Reusing a child of a different container would connect the wrong subtree.
+  if (
+    rawNodes.some(
+      (n) =>
+        n.id && replayed.has(n.id) && n.parentId && idRemap.has(n.parentId),
+    )
+  )
+    return reject("A reused child belongs to a different parent.");
 
   // Calculate placement baseline for newly added nodes avoiding collision
   const maxX = workingNodes
@@ -478,6 +562,7 @@ export function executeEditCanvas(
   );
 
   rawNodes.forEach((incoming, index) => {
+    if (incoming.id && replayed.has(incoming.id)) return;
     const id = incoming.id
       ? (idRemap.get(incoming.id) ?? incoming.id)
       : undefined;
@@ -567,55 +652,38 @@ export function executeEditCanvas(
     automaticChildIds,
   );
   for (const node of workingNodes) existingNodeMap.set(node.id, node);
-  const validNodeIds = new Set(workingNodes.map((n) => n.id));
-
-  // C. Process Edges
-  const existingEdgeKeys = new Set(
-    workingEdges.map((e) => `${e.source}->${e.target}`),
-  );
-
-  rawEdges.forEach((incoming, idx) => {
+  const byEdgeId = new Map(workingEdges.map((edge) => [edge.id, edge]));
+  const messages = new Set(workingEdges.map(messageKey));
+  for (const incoming of rawEdges) {
     const source = idRemap.get(incoming.source) ?? incoming.source;
     const target = idRemap.get(incoming.target) ?? incoming.target;
-    if (!validNodeIds.has(source) || !validNodeIds.has(target)) {
-      return;
+    const from = existingNodeMap.get(source);
+    const to = existingNodeMap.get(target);
+    if (!from || !to)
+      return reject("Both endpoints of a connection must exist.");
+    const id = incoming.id ?? `edge-${Date.now()}-${byEdgeId.size}`;
+    const edge = createGeneratedEdge(
+      { ...incoming, source, target },
+      id,
+      from,
+      to,
+      workingNodes,
+    );
+    const key = messageKey(edge);
+    const existing = byEdgeId.get(id);
+    if (existing) {
+      if (messageKey(existing) !== key)
+        return reject("A connection ID refers to two different messages.");
+      continue;
     }
-
-    const key = `${source}->${target}`;
-    if (!existingEdgeKeys.has(key)) {
-      existingEdgeKeys.add(key);
-      const edgeId = incoming.id || `edge-${Date.now()}-${idx}`;
-      const sNode = existingNodeMap.get(source);
-      const tNode = existingNodeMap.get(target);
-      if (sNode && tNode) {
-        const edge = createGeneratedEdge(
-          { ...incoming, source, target },
-          edgeId,
-          sNode,
-          tNode,
-          workingNodes,
-        );
-        workingEdges.push(
-          separateGeneratedReturn(edge, workingEdges, workingNodes),
-        );
-      }
-    }
-  });
-
-  const addedCount = rawNodes.length;
-  const deletedCount = deleteNodeIds.size;
-  const edgeCount = rawEdges.length;
-
-  const summary =
-    args.explanation ||
-    `Updated canvas: ${addedCount > 0 ? `+${addedCount} nodes ` : ""}${deletedCount > 0 ? `-${deletedCount} nodes ` : ""}${edgeCount > 0 ? `+${edgeCount} edges` : ""}`.trim();
-
-  return {
-    nodes: workingNodes,
-    edges: workingEdges,
-    summary,
-    applied: true,
-  };
+    if (!incoming.id && messages.has(key)) continue;
+    messages.add(key);
+    byEdgeId.set(id, edge);
+    workingEdges.push(
+      separateGeneratedReturn(edge, workingEdges, workingNodes),
+    );
+  }
+  return finish(workingNodes, workingEdges);
 }
 
 /** Replays native AI operations against the latest canvas as one transaction. */
@@ -627,21 +695,12 @@ export function executeCanvasToolCalls(
 ): CanvasExecutionResult {
   let nodes = currentNodes;
   let edges = currentEdges;
-  let latest: CanvasExecutionResult = {
-    nodes,
-    edges,
-    summary: "No canvas changes requested.",
-    applied: false,
-  };
-
   for (const operation of operations) {
     const result = executeEditCanvas(nodes, edges, operation, viewportCenter);
-    latest = result;
-    if (!result.applied)
-      return { ...result, nodes: currentNodes, edges: currentEdges };
+    if (result.error)
+      return rejectCanvasEdit(currentNodes, currentEdges, result.error);
     nodes = result.nodes;
     edges = result.edges;
   }
-
-  return { ...latest, nodes, edges, applied: latest.applied };
+  return canvasReceipt(currentNodes, currentEdges, nodes, edges);
 }

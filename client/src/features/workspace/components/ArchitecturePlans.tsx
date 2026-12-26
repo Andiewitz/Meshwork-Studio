@@ -173,7 +173,7 @@ export function ArchitecturePlans({
         ],
         center,
       );
-      if (!result.applied) throw new Error("The plan could not be applied.");
+      if (!result.applied) throw new Error(result.summary);
       onBeforeApply();
       setNodes(result.nodes);
       setEdges(result.edges);
