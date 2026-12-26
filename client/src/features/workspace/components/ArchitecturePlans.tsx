@@ -33,25 +33,26 @@ export function ArchitecturePlans({
   prompt,
   model,
   disabled,
-  onBeforeApply,
-  onApplied,
+  review,
 }: {
   workspaceId: string;
   revisionRef?: { readonly current: number };
   prompt: string;
   model: string;
   disabled: boolean;
-  onBeforeApply: () => void;
-  onApplied: (
+  review: (
     result: ReturnType<typeof compileArchitecturePlan>,
     oldNodes: Node[],
     oldEdges: Edge[],
   ) => void;
 }) {
   const flow = useEditorViewport(useReactFlow());
-  const { screenToFlowPosition, fitView } = flow;
-  const { nodes, edges, getNodes, getEdges, setNodes, setEdges } =
-    useCanvasDocument({ ...flow, nodes: useNodes(), edges: useEdges() });
+  const { screenToFlowPosition } = flow;
+  const { nodes, edges, getNodes, getEdges } = useCanvasDocument({
+    ...flow,
+    nodes: useNodes(),
+    edges: useEdges(),
+  });
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fallbackModel, setFallbackModel] = useState<string>();
@@ -166,13 +167,8 @@ export function ArchitecturePlans({
         screenToFlowPosition(editorCenter()),
       );
       if (!result.applied) throw new Error(result.summary);
-      onBeforeApply();
-      setNodes(result.nodes);
-      setEdges(result.edges);
-      onApplied(result, currentNodes, currentEdges);
-      setArtifact(null);
+      review(result, currentNodes, currentEdges);
       setOpen(false);
-      setTimeout(() => fitView({ duration: 500, padding: 0.2 }), 100);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not apply the plan.",
@@ -279,7 +275,7 @@ export function ArchitecturePlans({
                 disabled={stale || busy || disabled}
                 className="btn btn--primary"
               >
-                Apply to canvas
+                Review canvas changes
               </button>
             </div>
           )}

@@ -1,3 +1,6 @@
+import { ProjectResearch, type ResearchResult } from "./ProjectResearch";
+import { draw } from "../../../../../diagram/operations";
+import { canvasReceipt } from "../agent/tools/canvas-receipt";
 import {
   editorCenter,
   useEditorViewport,
@@ -136,6 +139,7 @@ export interface WorkspaceLeftSidebarProps {
   onToggleExpand: () => void;
   workspaceId: string;
   revisionRef?: { readonly current: number };
+  saveStatus?: string;
   planDisabled: boolean;
   onBeforePlanApply: (snapshot?: { nodes: Node[]; edges: Edge[] }) => void;
   onPlanApplied: (
@@ -153,6 +157,7 @@ export function WorkspaceLeftSidebar({
   onToggleExpand,
   workspaceId,
   revisionRef,
+  saveStatus,
   planDisabled,
   onBeforePlanApply,
   onPlanApplied,
@@ -201,6 +206,52 @@ export function WorkspaceLeftSidebar({
   const { nodes, edges, getNodes, getEdges, setNodes, setEdges } =
     useCanvasDocument({ ...flow, nodes: useNodes(), edges: useEdges() });
 
+  function review(
+    result: ReturnType<typeof executeCanvasToolCalls>,
+    beforeNodes: Node[],
+    beforeEdges: Edge[],
+  ) {
+    if (!result.applied) throw Error(result.summary);
+    setPreviewError("");
+    setPendingChange({
+      workspaceId,
+      baseRevision: revisionRef?.current ?? 0,
+      base: JSON.stringify({ nodes: beforeNodes, edges: beforeEdges }),
+      result,
+      preview: describeCanvasChanges(
+        beforeNodes,
+        beforeEdges,
+        result.nodes,
+        result.edges,
+      ),
+      message: {
+        role: "assistant",
+        id: crypto.randomUUID(),
+        content: result.summary,
+      },
+      scope: "canvas",
+    });
+  }
+  function reviewResearch(draft: ResearchResult) {
+    const before = {
+      nodes: getNodes(),
+      edges: getEdges(),
+      revision: revisionRef?.current ?? 0,
+    };
+    if (draft.revision !== before.revision || saveStatus !== "saved")
+      throw Error("Sync the board and request a fresh proposal.");
+    const graph = draw(before, "create_diagram", {
+      title: "Draft",
+      requestKey: "studio-preview",
+      components: draft.components,
+      connections: draft.connections,
+    });
+    review(
+      canvasReceipt(before.nodes, before.edges, graph.nodes, graph.edges),
+      before.nodes,
+      before.edges,
+    );
+  }
   const cancelPreview = () => {
     setPendingChange(null);
     setPreviewError("");
@@ -765,7 +816,13 @@ export function WorkspaceLeftSidebar({
                         )}
                         {msg.appliedToCanvas && (
                           <div className="assistant-receipt">
-                            <Check size={14} aria-hidden /> Applied to canvas
+                            <Check size={14} aria-hidden /> Applied locally ·{" "}
+                            {saveStatus === "saved"
+                              ? "Board saved at revision " +
+                                revisionRef?.current
+                              : saveStatus === "saving"
+                                ? "Saving…"
+                                : "Sync pending"}
                           </div>
                         )}
                       </StreamingText>
@@ -797,6 +854,16 @@ export function WorkspaceLeftSidebar({
 
         <div className="assistant-composer-wrap">
           <div className="assistant-tools">
+            {import.meta.env.VITE_CLEO_RETRIEVAL === "1" && (
+              <ProjectResearch
+                workspaceId={workspaceId}
+                revisionRef={revisionRef}
+                prompt={input}
+                model={selectedModel}
+                disabled={isLoading || planDisabled || saveStatus !== "saved"}
+                review={reviewResearch}
+              />
+            )}
             <button
               type="button"
               disabled={isLoading}
@@ -958,8 +1025,7 @@ export function WorkspaceLeftSidebar({
                     prompt={input}
                     model={selectedModel}
                     disabled={isLoading || planDisabled}
-                    onBeforeApply={onBeforePlanApply}
-                    onApplied={onPlanApplied}
+                    review={review}
                   />
                 )}
                 {isLoading ? (

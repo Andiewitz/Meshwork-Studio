@@ -1661,6 +1661,7 @@ function WorkspaceView() {
               onToggleWidth={() => setIsChatExpanded((expanded) => !expanded)}
               workspaceId={workspaceId}
               revisionRef={canvasSaveState.canvasRevisionRef}
+              saveStatus={saveStatus}
               planDisabled={!editable}
               onBeforePlanApply={takeSnapshot}
               onPlanApplied={(result, oldNodes, oldEdges) =>
