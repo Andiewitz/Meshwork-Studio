@@ -86,4 +86,34 @@ export const MIGRATIONS: Migration[] = [
  CREATE INDEX IF NOT EXISTS message_history_page ON messages(conversation_id,created_at DESC,id DESC);
 `,
   },
+  {
+    version: "0031_project_evidence",
+    up: `
+      CREATE TABLE cleo_sources (
+        workspace_id text NOT NULL, id text NOT NULL, owner_id text NOT NULL,
+        revision text NOT NULL, origin text NOT NULL, path text NOT NULL, digest text NOT NULL,
+        parser integer NOT NULL, published_at timestamptz NOT NULL DEFAULT now(),
+        revoked boolean NOT NULL DEFAULT false, generation boolean NOT NULL DEFAULT false,
+        embedding boolean NOT NULL DEFAULT false,
+        PRIMARY KEY(workspace_id,id)
+      );
+      CREATE INDEX cleo_sources_owner ON cleo_sources(owner_id);
+      CREATE TABLE cleo_revisions (
+        workspace_id text NOT NULL, source_id text NOT NULL, revision text NOT NULL,
+        digest text NOT NULL, PRIMARY KEY(workspace_id,source_id,revision),
+        FOREIGN KEY(workspace_id,source_id) REFERENCES cleo_sources ON DELETE CASCADE
+      );
+      CREATE TABLE cleo_chunks (
+        workspace_id text NOT NULL, source_id text NOT NULL, revision text NOT NULL,
+        id text NOT NULL, heading text NOT NULL, first_line int NOT NULL, last_line int NOT NULL,
+        excerpt text NOT NULL, identifiers text[] NOT NULL,
+        document tsvector GENERATED ALWAYS AS (to_tsvector('simple', heading || ' ' || excerpt)) STORED,
+        PRIMARY KEY(workspace_id,id),
+        FOREIGN KEY(workspace_id,source_id,revision) REFERENCES cleo_revisions ON DELETE CASCADE
+      );
+      CREATE INDEX cleo_chunks_search ON cleo_chunks USING gin(document);
+      CREATE INDEX cleo_chunks_symbols ON cleo_chunks USING gin(identifiers);
+      CREATE INDEX cleo_chunks_source ON cleo_chunks(workspace_id,source_id,revision);
+    `,
+  },
 ];

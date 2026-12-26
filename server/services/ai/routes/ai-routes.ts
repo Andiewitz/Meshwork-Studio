@@ -6,6 +6,7 @@ import { Router, Request, Response } from "express";
 import { createChildLogger } from "@server/lib/logger";
 import { fail } from "@server/lib/error-envelope";
 import { logTraceback } from "@server/lib/traceback";
+import { registerProjectRoutes } from "./project-routes";
 import { registerRunRoutes } from "./run-routes";
 import { registerKeyRoutes } from "./key-routes";
 import { registerConversationRoutes } from "./conversation-routes";
@@ -87,6 +88,7 @@ export function createAIRoutes(context: AIRouteDependencies) {
 
   registerKeyRoutes(router, context);
   registerRunRoutes(router, context);
+  registerProjectRoutes(router, context);
 
   // Proxy chat completion request
   router.post(

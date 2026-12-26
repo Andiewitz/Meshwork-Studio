@@ -434,6 +434,9 @@ export async function deleteAllUserAiData(
   tx?: DrizzleTx,
 ): Promise<void> {
   const execute = async (client: DrizzleTx) => {
+    await client.execute(
+      sql`DELETE FROM cleo_sources WHERE owner_id=${userId}`,
+    );
     await client.delete(userApiKeys).where(eq(userApiKeys.userId, userId));
     await client.delete(conversations).where(eq(conversations.userId, userId));
     await client.delete(memories).where(eq(memories.userId, userId));

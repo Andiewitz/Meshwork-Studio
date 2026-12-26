@@ -4,6 +4,7 @@ import { createChildLogger } from "@server/lib/logger";
 import type { AIRouteDependencies } from "./dependencies";
 import { deleteAllUserAiData } from "./db/storage";
 
+export { EvidenceStore } from "./evidence/store";
 const log = createChildLogger("ai-service");
 
 /**

@@ -108,6 +108,7 @@ export class CanvasService {
         try {
           await canvasStorage.deleteWorkspaces([id]);
           await purgePlans(id);
+          await context.purgeEvidence?.([id]);
           await invalidateCanvas(id);
           log.info(
             { workspaceId: id, operationId },
@@ -164,6 +165,7 @@ export class CanvasService {
         try {
           await canvasStorage.deleteWorkspaces(ids);
           await Promise.all(ids.map(purgePlans));
+          await context.purgeEvidence?.(ids);
           await Promise.all(ids.map((id) => invalidateCanvas(id)));
           log.info(
             { count: ids.length, operationId },

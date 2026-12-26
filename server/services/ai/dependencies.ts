@@ -40,6 +40,7 @@ export interface RunReaders {
 
 export interface AIRouteDependencies {
   runs?: RunReaders;
+  evidence?: import("./evidence/store").EvidenceStore;
   isAuthenticated: RequestHandler;
   eventBus?: Pick<EventBus, "registerRequired">;
 }

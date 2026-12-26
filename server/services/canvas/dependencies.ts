@@ -10,5 +10,6 @@ export interface CanvasRouteDependencies {
 }
 
 export interface CanvasDependencies extends CanvasRouteDependencies {
+  purgeEvidence?: (ids: string[]) => Promise<void>;
   eventBus: Pick<EventBus, "registerRequired">;
 }

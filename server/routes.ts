@@ -120,7 +120,13 @@ export async function registerRoutes(
   app.use("/api/", apiLimiter);
 
   // Initialize Canvas Service (handles nodes and edges) - must listen before WorkspaceService for user.deleted
+  let evidence: import("@services/ai").EvidenceStore | undefined;
   CanvasService.initialize(app, {
+    async purgeEvidence(ids) {
+      if (evidence) await evidence.purge(ids);
+      else if (process.env.CLEO_RETRIEVAL === "1")
+        throw new Error("Evidence cleanup unavailable");
+    },
     isAuthenticated: requireAuth,
     workspaces,
     directAccess,
@@ -152,8 +158,10 @@ export async function registerRoutes(
       optionalProbes.ai = () => pool.query("SELECT 1");
       const { MIGRATIONS } = await import("@services/ai/db/migrations");
       await ensureSchema("ai", pool, MIGRATIONS);
-      const { AIService } = await import("@services/ai");
+      const { AIService, EvidenceStore } = await import("@services/ai");
+      evidence = new EvidenceStore(pool);
       AIService.initialize(app, {
+        evidence,
         isAuthenticated: requireAuth,
         eventBus,
         runs: {
@@ -167,9 +175,10 @@ export async function registerRoutes(
           },
           canvas: CanvasService.readRunCanvas,
           async source(workspaceId, ref) {
-            // Indexed evidence is unavailable until the ingestion service
-            // can verify its publication state and visibility.
-            if (ref.kind !== "plan") return null;
+            if (ref.kind === "evidence")
+              return process.env.CLEO_RETRIEVAL === "1" && evidence
+                ? evidence.grant(workspaceId, ref.id)
+                : null;
             return CanvasService.readPlanSource(workspaceId, ref.id);
           },
         },
