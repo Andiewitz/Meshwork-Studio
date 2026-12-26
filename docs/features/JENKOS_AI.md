@@ -220,3 +220,11 @@ GET /api/ai/providers
 | `FALLBACK_NOT_CONFIGURED` | 503  | `OPENROUTER_API_KEY` env var not set          | Set it in server configuration                       |
 | `PROVIDER_ERROR`          | 502  | Upstream provider rejected the request        | Check the provider's status page                     |
 | `RATE_LIMIT_EXCEEDED`     | 429  | Too many requests                             | Wait for cooldown, or add BYOK key for higher limits |
+
+## Project research pilot
+
+Apply the normal AI migrations through `0031_project_evidence` and the idempotent connector `schema.sql` on their respective databases. Start with `CLEO_RETRIEVAL=1` on Studio and rebuild with `VITE_CLEO_RETRIEVAL=1`. Only publish reviewed, project-visible excerpts. Redaction is best effort. For semantic ranking install pgvector, run `scripts/cleo-vectors.sql` on the AI database and configure a trusted HTTPS embeddings endpoint and pinned 768-dimensional model. Source and query opt-ins control disclosure to this service.
+
+Enable `CLEO_RUNS` for Gemini and then `CLEO_PROPOSALS` for reviewed additions. Each model turn consumes quota. Enable `CLEO_MCP` on Studio for connector evidence and `CLEO_MCP_PATCHES` on the connector for patch previews and reviewed proposals. Set each to 1 only in the intended environment. Connector evidence also needs an explicit project grant. Clients should retain the exact normalized preview inputs, digest and a stable request key, and check change status after human review.
+
+To roll back, disable proposals and MCP patches first. Reject pending reviews, revoke connector grants and stop runs and retrieval. Disable the client flag and rebuild. Keep existing schemas during rollback. Revoke individual sources to purge searchable content. Rebuild from approved source revisions before reopening access. See the [evaluation record](../../plans/JENKOS-RAG-AND-MCP.md) for remaining release gates.

@@ -24,3 +24,7 @@ jobs:
           CLEO_TEST_DATABASE_URL: postgres://postgres:tests@localhost:5432/postgres
           CLEO_TEST_VECTOR: "1"
       - run: npm run test:run -- tests/unit/ai tests/integration/ai/run-access.test.ts tests/unit/workspace/trace-flow.test.ts tests/unit/workspace/connector-diagram.test.ts
+      - run: npm run build -w @meshwork/connector-service
+      - run: npm run test:system -- tests/system/connector/patch.test.ts
+        env:
+          CLEO_CONNECTOR_TEST_DATABASE_URL: postgres://postgres:tests@localhost:5432/postgres

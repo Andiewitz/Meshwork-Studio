@@ -1,8 +1,8 @@
 # Cleo and MCP · Grounded architecture sprint
 
-**In progress · 04 of 16 core steps complete.** The original audit used `1014f80` on main. Numerical gates remain proposed targets. Local tests use deterministic tool inputs without paid model calls.
+**Private beta implementation · live release gates open.** The original audit used `1014f80` on main. Numerical gates remain proposed targets. Local tests use deterministic tool inputs without paid model calls.
 
-**Since the audit** the workspace added [local context compaction](../client/src/features/workspace/agent/compact-history.ts) in `b8859b3` and now sends connection kinds. These changes reduce prompt size. Project retrieval and citation checks remain planned. The [Artifacts follow-up](#artifacts) adds five commits after the initial sprint.
+**Since the audit** the workspace added [local context compaction](../client/src/features/workspace/agent/compact-history.ts) in `b8859b3` and now sends connection kinds. These changes reduce prompt size. Project retrieval and citation checks are opt-in. The [Artifacts follow-up](#artifacts) adds five commits after the initial sprint.
 
 ## Implementation log
 
@@ -14,7 +14,11 @@
 
 **04 · Run access.** The [workspace run preflight](../server/services/ai/routes/run-routes.ts) checks active, verified identity, direct grants, access epoch, pinned source metadata and the live saved canvas. [HTTP tests](../tests/integration/ai/run-access.test.ts) use injected readers. Viewers can request explanation and review. Owners and editors can also request proposals. This endpoint has no write or provider capability. It accepts explicitly referenced saved plans and denies indexed evidence until a publication reader is available.
 
-**Up next.** Step 05 adds versioned ingestion and publication checks. Step 06 adds bounded graph traversal. The corpus above supplies test data only. No project content is indexed or sent to an embedding provider by these changes.
+**05–12 · Project research.** Reviewed excerpts are versioned in AI PostgreSQL. Graph traversal and exact text search work without a vector provider. The optional embedding job runs inline on a bounded set during search. Gemini tool replay, one repair and a shared Studio preview exercise the proposal path. Ordinary chat remains separate.
+
+**13–16 · Connector and evaluation.** MCP uses explicit tool effects and additional per-project permissions. The [HTTP test](../tests/system/connector/patch.test.ts) starts the built service with a real token table and a synthetic Studio bridge. The transcript is reproducible with the [CI workflow](../.github/workflows/cleo-evidence.yml). A preview at revision 1 returns a PNG and zero change records. Two matching submissions return one pending ID. Two approvals yield one success and one saved revision 2. The old preview fails and evidence without a grant is denied.
+
+**Evaluation record.** Incremental save-flow edges increased from 3/4 to 4/4 and duplicate additions fell from 3 to 0. The [database fixture](../tests/system/ai/evidence.test.ts) checks an exact handler hit, rejected forged revision, lexical fallback and a synthetic vector match for “collision” to the 409 response. These small fixtures measure correctness only. No paid traffic was used. Run results report turns, tool calls, repairs and token totals (estimated when absent). Model price, cost per accepted proposal, held-out recall, latency under load, real provider continuation, live Studio/OAuth walkthrough and independent human readability sign-off are outstanding release gates. Keep flags off for production.
 
 ## What should work by the demo
 
