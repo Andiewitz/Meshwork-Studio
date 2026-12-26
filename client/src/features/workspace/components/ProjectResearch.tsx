@@ -1,3 +1,5 @@
+import { ArtifactPreview } from "./ArtifactPreview";
+import type { Graph } from "../../../../../diagram/operations";
 import { useArtifactEditor } from "./Artifacts";
 import { useState, useRef, useEffect } from "react";
 import { z } from "zod";
@@ -55,15 +57,16 @@ export function ProjectResearch({
   model,
   disabled,
   review,
+  graph,
 }: {
   workspaceId: string;
   revisionRef?: { readonly current: number };
   prompt: string;
   model: string;
   disabled: boolean;
+  graph: Graph;
   review: (draft: ResearchResult) => void;
 }) {
-  const editor = useArtifactEditor(workspaceId);
   const [open, setOpen] = useState(false),
     [owner, setOwner] = useState(false);
   const [items, setItems] = useState<z.infer<typeof source>[]>([]);
@@ -75,6 +78,24 @@ export function ProjectResearch({
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [hybrid, setHybrid] = useState(false);
+  const editor = useArtifactEditor(workspaceId, (doc, rebase) => (
+    <ArtifactPreview
+      doc={doc}
+      graph={graph}
+      rebase={rebase}
+      disabled={disabled || busy}
+      review={(drawing) => {
+        review({
+          answer: doc.title,
+          claims: [],
+          sources: [],
+          revision: graph.revision,
+          ...drawing,
+        });
+        setOpen(false);
+      }}
+    />
+  ));
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   const pins = items

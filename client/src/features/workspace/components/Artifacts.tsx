@@ -79,7 +79,13 @@ function comparison(doc: ArtifactDocument, other?: ArtifactDocument) {
   );
 }
 
-export function useArtifactEditor(workspaceId: string) {
+export function useArtifactEditor(
+  workspaceId: string,
+  diagram: (
+    doc: ArtifactDocument,
+    rebase?: (revision: number) => void,
+  ) => React.ReactNode,
+) {
   const path =
     "/api/v1/workspaces/" + encodeURIComponent(workspaceId) + "/artifacts";
   const [open, setOpen] = useState(false),
@@ -328,6 +334,11 @@ export function useArtifactEditor(workspaceId: string) {
               {comparison(doc, versions.find((v) => v.id === base)?.document)}
             </pre>
           </>
+        ) : doc.kind === "diagram" ? (
+          diagram(
+            doc,
+            picked ? undefined : (revision) => edit({ baseRevision: revision }),
+          )
         ) : doc.kind === "markdown" ? (
           <ChatMarkdown content={doc.source} />
         ) : (

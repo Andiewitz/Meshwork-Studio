@@ -862,6 +862,7 @@ export function WorkspaceLeftSidebar({
                 prompt={input}
                 model={selectedModel}
                 disabled={isLoading || planDisabled || saveStatus !== "saved"}
+                graph={{ nodes, edges, revision: revisionRef?.current ?? 0 }}
                 review={reviewResearch}
               />
             )}

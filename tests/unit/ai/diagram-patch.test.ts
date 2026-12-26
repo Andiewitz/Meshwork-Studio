@@ -205,3 +205,21 @@ describe("versioned diagram patches", () => {
     expect(result.graph.edges[0]).toBe(old.edges[0]);
   });
 });
+
+import { compileArtifact } from "../../../diagram/artifact";
+import { canvasSnapshotSyncSchema } from "@shared/canvas";
+it("previews an artifact without mutation and preserves parallel outcomes in native JSON", () => {
+  const source = JSON.stringify({ components, connections });
+  const original = JSON.stringify(base);
+  expect(() => compileArtifact(base, source, 6)).toThrow(DiagramError);
+  const { next } = compileArtifact(base, source, 7);
+  expect(JSON.stringify(base)).toBe(original);
+  const saved = canvasSnapshotSyncSchema.parse(
+    JSON.parse(
+      JSON.stringify({ nodes: next.nodes, edges: next.edges, baseRevision: 7 }),
+    ),
+  );
+  expect(saved.edges.map((e) => e.id)).toEqual(["write", "ok", "conflict"]);
+  expect(saved.nodes[0].position).toEqual(base.nodes[0].position);
+  expect(() => compileArtifact(next, source, 7)).toThrow(DiagramError);
+});

@@ -16,7 +16,7 @@ import {
   prefix,
   s3,
 } from "./architecture-artifacts";
-import { inputs } from "../../../../diagram/operations";
+import { artifactDrawing } from "../../../../diagram/artifact";
 import { z } from "zod";
 type Archive = z.infer<typeof artifactArchive>;
 export class ArtifactConflict extends Error {}
@@ -118,19 +118,7 @@ export async function appendArtifact(
   const { id, expectedHead, requestKey, document, acceptDraft } =
     artifactSave.parse(input);
   if (document.kind === "diagram") {
-    const drawing = z.strictObject({
-      components: inputs.create_diagram.shape.components,
-      connections: inputs.create_diagram.shape.connections,
-      details: z
-        .object({
-          title: z.string(),
-          summary: z.string(),
-          assumptions: z.array(z.string()),
-          risks: z.array(z.string()),
-        })
-        .optional(),
-    });
-    drawing.parse(JSON.parse(document.source));
+    artifactDrawing.parse(JSON.parse(document.source));
   }
   const fingerprint = hash([
     author,
