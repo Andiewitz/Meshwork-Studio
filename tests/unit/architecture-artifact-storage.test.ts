@@ -73,6 +73,7 @@ describe("architecture artifact object storage", () => {
 
 import {
   appendArtifact,
+  artifactPage,
   readArtifact,
   ArtifactConflict,
   listArtifacts,
@@ -106,11 +107,16 @@ it("adapts a legacy plan, retries once and rejects competing heads without expos
   const old = (await readArtifact("a", id))!;
   expect(JSON.stringify(old)).not.toMatch(/Plan it|baseSnapshot|prompt/);
   expect(writes).toBe(0);
+  expect((await artifactPage("a")).items[0].folder).toBe("plans");
   const save = {
     id,
     expectedHead: id,
     requestKey: crypto.randomUUID(),
-    document: { ...old.versions[0].document, title: "Alternative" },
+    document: {
+      ...old.versions[0].document,
+      title: "Alternative",
+      folder: "documents" as const,
+    },
   };
   const reserve = vi.fn(async (write: () => Promise<boolean>) => write());
   const first = await appendArtifact("a", "owner", save, false, reserve);
@@ -120,6 +126,8 @@ it("adapts a legacy plan, retries once and rejects competing heads without expos
   expect(writes).toBe(1);
   expect(first.history.versions[1].parent).toBe(id);
   expect(await listArtifacts("a")).toEqual([id]);
+  expect((await artifactPage("a")).items[0].folder).toBe("documents");
+  expect(first.history.versions[0].document.folder).toBeUndefined();
   await expect(
     appendArtifact(
       "a",

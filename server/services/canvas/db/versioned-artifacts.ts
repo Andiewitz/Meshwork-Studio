@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import {
   artifactId,
+  folderFor,
   artifactArchive,
   artifactHistory,
   artifactSave,
@@ -206,6 +207,8 @@ export async function artifactPage(workspace: string, after?: string) {
               id,
               title: head.document.title,
               kind: head.document.kind,
+              folder: folderFor(head.document),
+              language: head.document.language,
               head: head.id,
               versions: history!.versions.length,
               drafts: history!.drafts.length,

@@ -10,7 +10,10 @@ export const artifactId = z.union([
 ]);
 const text = z.string().trim().min(1).max(200);
 const reference = z.strictObject({ id: text, revision: text });
+export const artifactFolder = z.enum(["plans", "documents", "instructions"]);
+export type ArtifactFolder = z.infer<typeof artifactFolder>;
 export const artifactDocument = z.strictObject({
+  folder: artifactFolder.optional(),
   title: text,
   kind: z.enum(["diagram", "markdown", "code"]),
   language: z
@@ -54,6 +57,16 @@ export const artifactArchive = artifactHistory.extend({
     .max(100),
 });
 export type ArtifactDocument = z.infer<typeof artifactDocument>;
+// Older plans and notes keep their original shape and content hash on disk.
+export function folderFor(
+  doc: Pick<ArtifactDocument, "title" | "kind" | "folder">,
+): ArtifactFolder {
+  if (doc.folder) return doc.folder;
+  if (doc.kind === "diagram" || /\bplan(s)?\b/i.test(doc.title)) return "plans";
+  if (/^(instructions?|agents|guidelines)(\b|_)/i.test(doc.title))
+    return "instructions";
+  return "documents";
+}
 export type ArtifactHistory = z.infer<typeof artifactHistory>;
 export type ArtifactVersion = z.infer<typeof artifactVersion>;
 export type ArtifactSave = z.infer<typeof artifactSave>;
