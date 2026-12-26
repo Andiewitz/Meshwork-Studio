@@ -1,3 +1,4 @@
+import { artifactPublication } from "../evidence/artifact";
 import { research } from "../research";
 import { BudgetExceeded, ToolFailure } from "../run-loop";
 import { resolveProviderForRequest } from "../resolver";
@@ -162,6 +163,33 @@ export function registerProjectRoutes(
     },
   );
   route(
+    "sources/promote",
+    z.strictObject({ run, expectedRevision: z.string().max(128).nullable() }),
+    async ({ run, input, check }) => {
+      const [ref] = run.input.sources;
+      if (
+        run.role !== "owner" ||
+        run.input.sources.length !== 1 ||
+        ref.kind !== "artifact"
+      )
+        throw new RunDenied();
+      const pinned = await context.runs!.artifact?.(
+        run.workspaceId,
+        ref.id,
+        ref.revision,
+      );
+      if (!pinned || pinned.head !== ref.revision) throw new RunConflict();
+      return context.evidence!.publish(
+        run.workspaceId,
+        run.userId,
+        artifactPublication(ref.id, pinned.version, input.expectedRevision),
+        async () => {
+          await check();
+        },
+      );
+    },
+  );
+  route(
     "sources/revoke",
     z.strictObject({
       run,
@@ -189,7 +217,11 @@ export function registerProjectRoutes(
         run.workspaceId,
         run.input.sources,
         input.query,
-        { hybrid: input.hybrid },
+        {
+          artifact: context.runs!.artifact,
+          canvasRevision: run.canvas.revision,
+          hybrid: input.hybrid,
+        },
       );
       if (!input.trace) return evidence;
       const graph = await context.runs!.drawing!(run.workspaceId);
@@ -206,7 +238,11 @@ export function registerProjectRoutes(
         run.workspaceId,
         run.input.sources,
         "",
-        { id: input.id },
+        {
+          artifact: context.runs!.artifact,
+          canvasRevision: run.canvas.revision,
+          id: input.id,
+        },
       ),
   );
   route(
@@ -259,7 +295,12 @@ export function registerProjectRoutes(
               run.workspaceId,
               run.input.sources,
               query,
-              { generation: true, hybrid: input.hybrid },
+              {
+                artifact: context.runs!.artifact,
+                canvasRevision: run.canvas.revision,
+                generation: true,
+                hybrid: input.hybrid,
+              },
             );
           },
           complete: async (request) => {

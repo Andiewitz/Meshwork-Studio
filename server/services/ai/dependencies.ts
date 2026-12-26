@@ -6,12 +6,20 @@ import type {
   WorkspaceSummaryReader,
 } from "@services/workspace/public";
 export interface SourceRef {
-  kind: "plan" | "evidence";
+  kind: "plan" | "evidence" | "artifact";
   id: string;
   revision: string;
 }
 
 export interface RunReaders {
+  artifact?(
+    workspaceId: string,
+    id: string,
+    revision: string,
+  ): Promise<{
+    version: import("@shared/artifacts").ArtifactVersion;
+    head: string;
+  } | null>;
   drawing?(
     workspaceId: string,
   ): Promise<import("../../../diagram/patch").Graph>;

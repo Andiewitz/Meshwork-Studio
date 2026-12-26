@@ -8,7 +8,7 @@ const id = z
   .max(200)
   .refine((value) => value.trim() === value);
 const source = z.strictObject({
-  kind: z.enum(["plan", "evidence"]),
+  kind: z.enum(["plan", "evidence", "artifact"]),
   id,
   revision: id,
 });
@@ -16,7 +16,11 @@ const source = z.strictObject({
 export const workspaceRunRequest = z.strictObject({
   intent: z.enum(["explain", "review", "propose"]),
   baseRevision: z.number().int().nonnegative(),
-  sources: z.array(source).max(8).default([]),
+  sources: z
+    .array(source)
+    .max(8)
+    .refine((list) => list.filter((v) => v.kind === "artifact").length <= 2)
+    .default([]),
   selection: z
     .strictObject({
       nodeIds: z.array(id).max(100),

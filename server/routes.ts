@@ -180,7 +180,17 @@ export async function registerRoutes(
             (await CanvasService.readConnectorDiagram(
               id,
             )) as unknown as import("../diagram/patch").Graph,
+          artifact: CanvasService.pinnedArtifact,
           async source(workspaceId, ref) {
+            if (ref.kind === "artifact")
+              return process.env.CLEO_RETRIEVAL === "1" &&
+                (await CanvasService.pinnedArtifact(
+                  workspaceId,
+                  ref.id,
+                  ref.revision,
+                ))
+                ? { workspaceId, ...ref, visibility: "workspace" as const }
+                : null;
             if (ref.kind === "evidence")
               return process.env.CLEO_RETRIEVAL === "1" && evidence
                 ? evidence.grant(workspaceId, ref.id)

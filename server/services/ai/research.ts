@@ -24,7 +24,7 @@ const claim = z.strictObject({
 });
 const answer = z.strictObject({
   answer: z.string().min(1).max(5000),
-  claims: z.array(claim).min(1).max(40),
+  claims: z.array(claim).min(1).max(64),
 });
 const proposal = answer.extend({
   components: inputs.update_diagram.shape.components.max(20),
@@ -96,7 +96,9 @@ export async function research(args: {
       }
       if (
         c.certainty === "observed" &&
-        !hits.some((h) => h.origin !== "manifest" && h.origin !== "artifact")
+        !hits.some(
+          (h) => !["manifest", "artifact", "decision"].includes(h.origin),
+        )
       )
         throw new ToolFailure(
           "Observed implementation needs direct evidence. Mark unsupported claims unknown or proposed.",
@@ -191,13 +193,11 @@ export async function research(args: {
       (v) => finish(v, v),
       true,
     );
-  const overview = graph.nodes
-    .slice(0, 60)
-    .map((n) => ({
-      id: n.id,
-      type: n.type,
-      label: String(n.data.label ?? "").slice(0, 120),
-    }));
+  const overview = graph.nodes.slice(0, 60).map((n) => ({
+    id: n.id,
+    type: n.type,
+    label: String(n.data.label ?? "").slice(0, 120),
+  }));
   return runLoop(
     [
       {

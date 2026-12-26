@@ -1,3 +1,5 @@
+import { readArtifact } from "./db/versioned-artifacts";
+import { artifactId } from "@shared/artifacts";
 import type { z } from "zod";
 import type { canvasSnapshotSyncSchema } from "@shared/canvas";
 import type { Express } from "express";
@@ -40,6 +42,22 @@ export class CanvasService {
       nodes: graph.nodes.map(({ id }) => ({ id })),
       edges: graph.edges.map(({ id }) => ({ id })),
     };
+  }
+  static async pinnedArtifact(
+    workspaceId: string,
+    id: string,
+    revision: string,
+  ) {
+    if (
+      !artifactId.safeParse(id).success ||
+      !artifactId.safeParse(revision).success
+    )
+      return null;
+    const history = await readArtifact(workspaceId, id);
+    const version = history?.versions.find((v) => v.id === revision);
+    return version && history
+      ? { version, head: history.versions.at(-1)!.id }
+      : null;
   }
   static async readPlanSource(workspaceId: string, id: string) {
     const plan = await architectureArtifacts.get(workspaceId, id);

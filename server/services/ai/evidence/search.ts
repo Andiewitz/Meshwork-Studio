@@ -1,3 +1,4 @@
+import { artifactHits } from "./artifact";
 import { configuredEmbedder, fuse, semantic, type Embedder } from "./semantic";
 import { z } from "zod";
 import type { SourceRef } from "../dependencies";
@@ -25,6 +26,8 @@ export async function searchEvidence(
   refs: SourceRef[],
   query: string,
   options: {
+    artifact?: import("../dependencies").RunReaders["artifact"];
+    canvasRevision?: number;
     generation?: boolean;
     id?: string;
     hybrid?: boolean;
@@ -55,7 +58,24 @@ export async function searchEvidence(
       options.id ?? null,
     ],
   );
-  if (options.id && !rows.length) throw new RunDenied();
+  const artifacts = await artifactHits(
+    workspace,
+    refs,
+    query,
+    options.artifact,
+    options.canvasRevision,
+    options.id,
+  );
+  function combine(matches: Hit[]) {
+    if (!artifacts.length) return matches;
+    return [
+      ...matches.slice(0, 3),
+      ...artifacts.slice(0, 3),
+      ...matches.slice(3),
+      ...artifacts.slice(3),
+    ];
+  }
+  if (options.id && !rows.length && !artifacts.length) throw new RunDenied();
   if (options.hybrid && pins.length && !options.id) {
     const embedder = options.embedder ?? configuredEmbedder();
     if (embedder)
@@ -68,13 +88,13 @@ export async function searchEvidence(
           !!options.generation,
           embedder,
         );
-        if (matches.length) return pack(fuse(rows, matches), "hybrid");
+        if (matches.length) return pack(combine(fuse(rows, matches)), "hybrid");
       } catch {
         /* Missing pgvector or provider. Keep lexical matches. */
       }
-    return pack(rows, "lexical-fallback");
+    return pack(combine(rows), "lexical-fallback");
   }
-  return pack(rows);
+  return pack(combine(rows));
 }
 
 export function pack(rows: Hit[], mode = "lexical") {
@@ -99,7 +119,9 @@ export function pack(rows: Hit[], mode = "lexical") {
     hits,
     truncated: hits.length < rows.length,
     possibleConflict: stores.size > 1,
-    insufficient: !hits.some((h) => h.origin !== "manifest"),
+    insufficient: !hits.some(
+      (h) => !["manifest", "artifact", "decision"].includes(h.origin),
+    ),
   };
 }
 

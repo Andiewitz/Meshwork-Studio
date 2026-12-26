@@ -78,29 +78,62 @@ export function ProjectResearch({
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [hybrid, setHybrid] = useState(false);
-  const editor = useArtifactEditor(workspaceId, (doc, rebase) => (
-    <ArtifactPreview
-      doc={doc}
-      graph={graph}
-      rebase={rebase}
-      disabled={disabled || busy}
-      review={(drawing) => {
-        review({
-          answer: doc.title,
-          claims: [],
-          sources: [],
-          revision: graph.revision,
-          ...drawing,
-        });
-        setOpen(false);
-      }}
-    />
-  ));
+  const [attached, attach] = useState<{
+    id: string;
+    revision: string;
+    title: string;
+  }>();
+  const editor = useArtifactEditor(
+    workspaceId,
+    (doc, rebase) => (
+      <ArtifactPreview
+        doc={doc}
+        graph={graph}
+        rebase={rebase}
+        disabled={disabled || busy}
+        review={(drawing) => {
+          review({
+            answer: doc.title,
+            claims: [],
+            sources: [],
+            revision: graph.revision,
+            ...drawing,
+          });
+          setOpen(false);
+        }}
+      />
+    ),
+    (id, revision, title) => {
+      attach({ id, revision, title });
+      setSelected((list) => list.slice(0, 7));
+      setHits([]);
+      setReply(undefined);
+    },
+    owner
+      ? async (id, revision) => {
+          await post(
+            "sources/promote",
+            {
+              expectedRevision:
+                items.find((i) => i.id === "decision-" + id)?.revision ?? null,
+            },
+            [{ id, revision, kind: "artifact" }],
+          );
+          await refresh();
+        }
+      : undefined,
+  );
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   const pins = items
     .filter((item) => selected.includes(item.id))
     .map(({ id, revision }) => ({ id, revision, kind: "evidence" }));
+  if (attached)
+    pins.push({
+      id: attached.id,
+      revision: attached.revision,
+      kind: "artifact",
+    });
   const post = async (path: string, body: object = {}, sources = pins) => {
     const response = await secureFetch(
       "/api/v1/jenkos/workspaces/" +
@@ -222,18 +255,31 @@ export function ProjectResearch({
             <DialogDescription>
               Choose up to eight revisions. Search stays in Meshwork unless you
               enable semantic search. Asking Cleo sends the question, diagram
-              overview and approved excerpts to Gemini.
+              overview, attached artifact and approved excerpts to Gemini.
             </DialogDescription>
             <fieldset disabled={busy} className="space-y-2 text-sm">
+              {attached && (
+                <p className="break-all">
+                  Attached · {attached.title} · {attached.revision.slice(0, 12)}{" "}
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      attach(undefined);
+                      setReply(undefined);
+                      setHits([]);
+                    }}
+                  >
+                    Detach
+                  </button>
+                </p>
+              )}
               {items.map((item) => (
                 <div key={item.id} className="flex gap-2 items-center">
                   <label className="flex-1 break-all">
                     <input
                       type="checkbox"
                       checked={selected.includes(item.id)}
-                      disabled={
-                        selected.length >= 8 && !selected.includes(item.id)
-                      }
+                      disabled={pins.length >= 8 && !selected.includes(item.id)}
                       onChange={(e) => {
                         setSelected(
                           e.target.checked

@@ -85,6 +85,8 @@ export function useArtifactEditor(
     doc: ArtifactDocument,
     rebase?: (revision: number) => void,
   ) => React.ReactNode,
+  pin: (id: string, revision: string, title: string) => void,
+  promote?: (id: string, revision: string) => Promise<void>,
 ) {
   const path =
     "/api/v1/workspaces/" + encodeURIComponent(workspaceId) + "/artifacts";
@@ -110,6 +112,11 @@ export function useArtifactEditor(
   const dirty = head
     ? JSON.stringify(head.document) !== JSON.stringify(draft)
     : !!draft.source;
+  const saved = picked
+    ? versions.find((v) => v.id === picked.id)
+    : dirty
+      ? undefined
+      : head;
   const canReplace = () =>
     !dirty || window.confirm("Discard the unsaved draft?");
   async function task(fn: () => Promise<void>) {
@@ -347,6 +354,35 @@ export function useArtifactEditor(
           </pre>
         )}
         <div className="flex gap-2 flex-wrap">
+          {saved && (
+            <button
+              className="btn"
+              onClick={() => {
+                pin(id, saved.id, doc.title);
+                setOpen(false);
+              }}
+            >
+              Attach v{versions.indexOf(saved) + 1} to research
+            </button>
+          )}
+          {saved && saved === head && promote && (
+            <button
+              className="btn"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    "Publish this version as a project decision? Anyone with evidence access can search the text, including authorized connectors. This replaces the previously promoted version.",
+                  )
+                )
+                  void task(async () => {
+                    await promote(id, saved.id);
+                    setNotice("Decision published for project search.");
+                  });
+              }}
+            >
+              Publish decision
+            </button>
+          )}
           {picked ? (
             <button
               className="btn"
