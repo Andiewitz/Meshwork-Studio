@@ -24,7 +24,7 @@ export interface ArchitectureArtifactStore {
 }
 
 let client: S3Client | undefined;
-function s3() {
+export function s3() {
   if (!client) {
     const endpoint = process.env.S3_ENDPOINT;
     client = new S3Client({
@@ -53,12 +53,12 @@ export function closeArchitectureArtifacts() {
   client?.destroy();
   client = undefined;
 }
-function bucket() {
+export function bucket() {
   if (!process.env.ARTIFACT_S3_BUCKET)
     throw new Error("Architecture plan storage is not configured.");
   return process.env.ARTIFACT_S3_BUCKET;
 }
-function prefix(workspaceId: string) {
+export function prefix(workspaceId: string) {
   return `projects/${encodeURIComponent(workspaceId)}/plans/`;
 }
 const idPattern =
@@ -68,7 +68,7 @@ function key(workspaceId: string, id: string) {
   return `${prefix(workspaceId)}${id}.json`;
 }
 
-async function keys(workspaceId: string) {
+export async function keys(workspaceId: string) {
   const result: string[] = [];
   let token: string | undefined;
   do {

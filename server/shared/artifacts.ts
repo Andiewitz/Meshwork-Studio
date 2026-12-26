@@ -1,0 +1,59 @@
+import { z } from "zod";
+
+export const artifactId = z.union([
+  z.uuid(),
+  z
+    .string()
+    .regex(
+      /^\d{13}-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i,
+    ),
+]);
+const text = z.string().trim().min(1).max(200);
+const reference = z.strictObject({ id: text, revision: text });
+export const artifactDocument = z.strictObject({
+  title: text,
+  kind: z.enum(["diagram", "markdown", "code"]),
+  language: z
+    .string()
+    .regex(/^[\w.+-]{1,40}$/)
+    .optional(),
+  source: z.string().min(1).max(100000),
+  baseRevision: z.number().int().nonnegative().optional(),
+  references: z.array(reference).max(32).default([]),
+});
+export const artifactSave = z.strictObject({
+  id: artifactId,
+  expectedHead: artifactId.nullable(),
+  requestKey: z.uuid(),
+  document: artifactDocument,
+  acceptDraft: z.uuid().optional(),
+});
+export const artifactVersion = z.strictObject({
+  id: artifactId,
+  parent: artifactId.nullable(),
+  author: text,
+  schemaVersion: z.literal(1),
+  createdAt: z.iso.datetime(),
+  contentHash: z.string().regex(/^[a-f0-9]{64}$/),
+  document: artifactDocument,
+});
+export const artifactHistory = z.strictObject({
+  id: artifactId,
+  versions: z.array(artifactVersion).min(1).max(50),
+  drafts: z.array(artifactVersion).max(10),
+});
+export const artifactArchive = artifactHistory.extend({
+  requests: z
+    .array(
+      z.strictObject({
+        key: z.string(),
+        fingerprint: z.string(),
+        version: artifactId,
+      }),
+    )
+    .max(100),
+});
+export type ArtifactDocument = z.infer<typeof artifactDocument>;
+export type ArtifactHistory = z.infer<typeof artifactHistory>;
+export type ArtifactVersion = z.infer<typeof artifactVersion>;
+export type ArtifactSave = z.infer<typeof artifactSave>;

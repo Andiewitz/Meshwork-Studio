@@ -128,6 +128,7 @@ export async function captureObjects(
 }
 
 import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { artifactArchive } from "../server/shared/artifacts";
 import { createArchitectureArtifactSchema } from "../server/shared/architecture-plan";
 import type pg from "pg";
 
@@ -176,7 +177,10 @@ export async function restoreObjects(directory: string, count: number) {
       )
         throw Error("Invalid recovery object");
       if (plan)
-        createArchitectureArtifactSchema.parse(JSON.parse(Body.toString()));
+        (Key.includes("/plans/versions-")
+          ? artifactArchive
+          : createArchitectureArtifactSchema
+        ).parse(JSON.parse(Body.toString()));
       await client.send(
         new PutObjectCommand({
           Bucket,

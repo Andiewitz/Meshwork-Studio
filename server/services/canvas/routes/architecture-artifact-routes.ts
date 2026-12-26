@@ -1,3 +1,11 @@
+import { artifactSave, artifactId } from "@shared/artifacts";
+import {
+  ArtifactConflict,
+  appendArtifact,
+  listArtifacts,
+  readArtifact,
+} from "../db/versioned-artifacts";
+import { z } from "zod";
 import type { Express, Request, Response } from "express";
 import { canvasStorage } from "../db/storage";
 import { csrfProtect } from "../../../auth";
@@ -40,6 +48,63 @@ export function registerArchitectureArtifactRoutes(
     }
     return true;
   }
+  const versions = "/api/v1/workspaces/:id/artifacts";
+  app.get(versions, context.isAuthenticated, async (req, res) => {
+    if (!(await authorize(req, res, false))) return;
+    res.set("Cache-Control", "no-store");
+    try {
+      res.json(await listArtifacts(getRouteParamId(req)));
+    } catch {
+      fail(req, res, "SERVICE_UNAVAILABLE", "Artifact storage unavailable.");
+    }
+  });
+  app.get(
+    versions + "/:artifact",
+    context.isAuthenticated,
+    async (req, res) => {
+      if (!(await authorize(req, res, false))) return;
+      res.set("Cache-Control", "no-store");
+      const id = artifactId.safeParse(getRouteParamId(req, "artifact"));
+      if (!id.success) return fail(req, res, "NOT_FOUND", "Unknown artifact.");
+      try {
+        const history = await readArtifact(getRouteParamId(req), id.data);
+        if (!history) return fail(req, res, "NOT_FOUND", "Unknown artifact.");
+        res.json(history);
+      } catch {
+        fail(req, res, "SERVICE_UNAVAILABLE", "Artifact storage unavailable.");
+      }
+    },
+  );
+  app.post(versions, csrfProtect, context.isAuthenticated, async (req, res) => {
+    if (!(await authorize(req, res, true))) return;
+    const input = artifactSave.safeParse(req.body);
+    if (!input.success)
+      return fail(req, res, "VALIDATION_FAILED", "Invalid artifact.");
+    const workspace = getRouteParamId(req);
+    try {
+      if (!process.env.ARTIFACT_S3_BUCKET) throw Error();
+      const result = await canvasStorage.withPlanUpload(workspace, () =>
+        appendArtifact(workspace, req.user!.id, input.data),
+      );
+      res.status(201).json(result);
+    } catch (error) {
+      if (error instanceof ArtifactConflict)
+        return fail(
+          req,
+          res,
+          "CONFLICT",
+          "Artifact changed or reached its limit. Save a copy or reopen.",
+        );
+      if (error instanceof SyntaxError || error instanceof z.ZodError)
+        return fail(
+          req,
+          res,
+          "VALIDATION_FAILED",
+          "Invalid artifact content or version limit reached.",
+        );
+      fail(req, res, "SERVICE_UNAVAILABLE", "Artifact storage unavailable.");
+    }
+  });
   app.get(path, context.isAuthenticated, async (req, res) => {
     if (!(await authorize(req, res, false))) return;
     try {

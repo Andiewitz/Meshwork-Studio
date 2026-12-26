@@ -1,0 +1,194 @@
+import { createHash, randomUUID } from "node:crypto";
+import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  artifactId,
+  artifactArchive,
+  artifactHistory,
+  artifactSave,
+  type ArtifactDocument,
+  type ArtifactSave,
+  type ArtifactVersion,
+} from "@shared/artifacts";
+import {
+  architectureArtifacts,
+  bucket,
+  keys,
+  prefix,
+  s3,
+} from "./architecture-artifacts";
+import { inputs } from "../../../../diagram/operations";
+import { z } from "zod";
+type Archive = z.infer<typeof artifactArchive>;
+export class ArtifactConflict extends Error {}
+const hash = (value: unknown) =>
+  createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const key = (workspace: string, id: string) =>
+  prefix(workspace) + "versions-" + artifactId.parse(id) + ".json";
+const version = (
+  document: ArtifactDocument,
+  parent: string | null,
+  author: string,
+  id: string = randomUUID(),
+  createdAt = new Date().toISOString(),
+): ArtifactVersion => ({
+  id,
+  parent,
+  author,
+  document,
+  createdAt,
+  schemaVersion: 1,
+  contentHash: hash(document),
+});
+async function load(
+  workspace: string,
+  id: string,
+): Promise<{ archive: Archive; etag?: string }> {
+  try {
+    const result = await s3().send(
+      new GetObjectCommand({ Bucket: bucket(), Key: key(workspace, id) }),
+    );
+    if (!result.Body || !result.ETag || (result.ContentLength ?? 0) > 4000000)
+      throw Error("Incomplete artifact");
+    const archive = artifactArchive.parse(
+      JSON.parse(await result.Body.transformToString()),
+    );
+    if (archive.id !== id) throw Error("Artifact mismatch");
+    return { archive, etag: result.ETag };
+  } catch (error) {
+    if ((error as { name?: string }).name !== "NoSuchKey") throw error;
+  }
+  const archive: Archive = { id, versions: [], drafts: [], requests: [] };
+  if (id.length > 36) {
+    const old = await architectureArtifacts.get(workspace, id);
+    if (!old) throw new ArtifactConflict();
+    const { components, connections, ...details } = old.plan;
+    const source = JSON.stringify(
+      {
+        components,
+        connections: connections.map((edge, i) => ({
+          ...edge,
+          id: edge.id ?? "legacy-edge-" + i,
+        })),
+        details,
+      },
+      null,
+      2,
+    );
+    archive.versions.push(
+      version(
+        {
+          kind: "diagram",
+          title: old.plan.title,
+          baseRevision: old.baseRevision,
+          source,
+          references: [],
+        },
+        null,
+        "Legacy plan",
+        id,
+        old.createdAt,
+      ),
+    );
+  }
+  return { archive };
+}
+export async function readArtifact(workspace: string, id: string) {
+  const { archive } = await load(workspace, id);
+  return archive.versions.length
+    ? artifactHistory.strip().parse(archive)
+    : null;
+}
+export async function listArtifacts(workspace: string) {
+  const ids = new Set<string>();
+  for (const name of await keys(workspace)) {
+    const id = name
+      .slice(prefix(workspace).length)
+      .replace(/^versions-/, "")
+      .replace(/\.json$/, "");
+    if (artifactId.safeParse(id).success) ids.add(id);
+  }
+  return [...ids].sort();
+}
+export async function appendArtifact(
+  workspace: string,
+  author: string,
+  input: ArtifactSave,
+  proposal = false,
+) {
+  const { id, expectedHead, requestKey, document, acceptDraft } =
+    artifactSave.parse(input);
+  if (document.kind === "diagram") {
+    const drawing = z.strictObject({
+      components: inputs.create_diagram.shape.components,
+      connections: inputs.create_diagram.shape.connections,
+      details: z
+        .object({
+          title: z.string(),
+          summary: z.string(),
+          assumptions: z.array(z.string()),
+          risks: z.array(z.string()),
+        })
+        .optional(),
+    });
+    drawing.parse(JSON.parse(document.source));
+  }
+  const fingerprint = hash([
+    author,
+    expectedHead,
+    document,
+    proposal,
+    acceptDraft,
+  ]);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { archive, etag } = await load(workspace, id);
+    const previous = archive.requests.find((r) => r.key === requestKey);
+    if (previous) {
+      if (previous.fingerprint !== fingerprint) throw new ArtifactConflict();
+      return {
+        version: previous.version,
+        history: artifactHistory.strip().parse(archive),
+      };
+    }
+    const head = archive.versions.at(-1)?.id ?? null;
+    if (expectedHead !== head || (proposal && (!head || acceptDraft)))
+      throw new ArtifactConflict();
+    if (
+      acceptDraft &&
+      !archive.drafts.some((d) => d.id === acceptDraft && d.parent === head)
+    )
+      throw new ArtifactConflict();
+    const next = version(document, head, author);
+    if (proposal) archive.drafts.push(next);
+    else {
+      archive.versions.push(next);
+      // Drafts based on a superseded head cannot be promoted.
+      archive.drafts = [];
+    }
+    archive.requests.push({ key: requestKey, fingerprint, version: next.id });
+    const body = JSON.stringify(artifactArchive.parse(archive));
+    if (Buffer.byteLength(body) > 4000000) throw new ArtifactConflict();
+    try {
+      await s3().send(
+        new PutObjectCommand({
+          Bucket: bucket(),
+          Key: key(workspace, id),
+          Body: body,
+          ContentType: "application/json",
+          ...(etag ? { IfMatch: etag } : { IfNoneMatch: "*" }),
+        }),
+      );
+      return {
+        version: next.id,
+        history: artifactHistory.strip().parse(archive),
+      };
+    } catch (error) {
+      if (
+        !["PreconditionFailed", "ConditionalRequestConflict"].includes(
+          (error as { name: string }).name,
+        )
+      )
+        throw error;
+    }
+  }
+  throw new ArtifactConflict();
+}
