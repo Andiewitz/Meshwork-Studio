@@ -158,13 +158,19 @@ export function registerProjectRoutes(
   );
   route(
     "evidence/search",
-    z.strictObject({ run, query: querySchema, trace: traversal.optional() }),
+    z.strictObject({
+      run,
+      query: querySchema,
+      hybrid: z.boolean().optional(),
+      trace: traversal.optional(),
+    }),
     async ({ run, input }) => {
       const evidence = await searchEvidence(
         context.evidence!,
         run.workspaceId,
         run.input.sources,
         input.query,
+        { hybrid: input.hybrid },
       );
       if (!input.trace) return evidence;
       const graph = await context.runs!.drawing!(run.workspaceId);

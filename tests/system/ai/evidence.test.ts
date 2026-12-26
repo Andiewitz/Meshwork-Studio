@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { searchEvidence, verifyCitations } from "@services/ai/evidence/search";
 import { it, expect } from "vitest";
 import pg from "pg";
@@ -17,6 +18,7 @@ it.skipIf(!process.env.CLEO_TEST_DATABASE_URL)(
       for (const migration of MIGRATIONS) await pool.query(migration.up);
       const store = new EvidenceStore(pool);
       const input = publication.parse({
+        embedding: true,
         id: "doc",
         origin: "handler",
         path: "save.ts",
@@ -56,6 +58,28 @@ it.skipIf(!process.env.CLEO_TEST_DATABASE_URL)(
           })
         ).hits,
       ).toHaveLength(0);
+      const embedder = {
+        model: "fixture-v1",
+        embed: async (texts: string[]) =>
+          texts.map((t) =>
+            Array.from(
+              { length: 768 },
+              (_, i) => +(i === (/409|stale|collision/.test(t) ? 1 : 0)),
+            ),
+          ),
+      };
+      const hybrid = () =>
+        searchEvidence(store, "studio", pins, "collision", {
+          embedder,
+          hybrid: true,
+        });
+      expect((await hybrid()).mode).toBe("lexical-fallback");
+      if (process.env.CLEO_TEST_VECTOR === "1") {
+        await pool.query(readFileSync("scripts/cleo-vectors.sql", "utf8"));
+        const ranked = await hybrid();
+        expect(ranked.mode).toBe("hybrid");
+        expect(ranked.hits[0].excerpt).toContain("409");
+      }
       const results = await Promise.allSettled([
         save("b", "a"),
         save("c", "a"),

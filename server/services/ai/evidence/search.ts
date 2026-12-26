@@ -1,3 +1,4 @@
+import { configuredEmbedder, fuse, semantic, type Embedder } from "./semantic";
 import { z } from "zod";
 import type { SourceRef } from "../dependencies";
 import { identifiers, type EvidenceStore } from "./store";
@@ -23,7 +24,12 @@ export async function searchEvidence(
   workspace: string,
   refs: SourceRef[],
   query: string,
-  options: { generation?: boolean; id?: string } = {},
+  options: {
+    generation?: boolean;
+    id?: string;
+    hybrid?: boolean;
+    embedder?: Embedder;
+  } = {},
 ) {
   const pins = refs.filter((s) => s.kind === "evidence");
   const terms = identifiers(query);
@@ -50,6 +56,24 @@ export async function searchEvidence(
     ],
   );
   if (options.id && !rows.length) throw new RunDenied();
+  if (options.hybrid && pins.length && !options.id) {
+    const embedder = options.embedder ?? configuredEmbedder();
+    if (embedder)
+      try {
+        const matches = await semantic(
+          store,
+          workspace,
+          pins,
+          query,
+          !!options.generation,
+          embedder,
+        );
+        if (matches.length) return pack(fuse(rows, matches), "hybrid");
+      } catch {
+        /* Missing pgvector or provider. Keep lexical matches. */
+      }
+    return pack(rows, "lexical-fallback");
+  }
   return pack(rows);
 }
 
