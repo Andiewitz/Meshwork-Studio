@@ -76,11 +76,25 @@ describe("Cleo save-flow baseline", () => {
       action: "replace_all",
     });
     expect(result.edges).toMatchObject(save.edges);
+    expect(
+      new Set(
+        result.edges
+          .filter((e) => e.target === "browser")
+          .map((e) => e.sourceHandle),
+      ).size,
+    ).toBe(2);
   });
 
   it("keeps both responses on incremental edits", () => {
     const result = executeEditCanvas([], [], save);
     expect(result.edges).toMatchObject(save.edges);
+    expect(
+      new Set(
+        result.edges
+          .filter((e) => e.target === "browser")
+          .map((e) => e.sourceHandle),
+      ).size,
+    ).toBe(2);
   });
 
   it("rolls back a whole batch on an unknown endpoint", () => {

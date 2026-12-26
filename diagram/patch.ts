@@ -1,3 +1,4 @@
+import { routeMessages } from "./lanes";
 import type { Edge, Node } from "@xyflow/react";
 import { canvasSnapshotSyncSchema } from "../server/shared/canvas";
 import { CONTAINER_TYPES, resolveNodeType } from "./node-registry";
@@ -163,6 +164,7 @@ export function compilePatch(
   const nodeScope = new Set(scope?.nodeIds);
   const edgeScope = new Set(scope?.edgeIds);
   const removed = new Set<string>();
+  const connected = new Set<string>();
   for (const change of patch.operations) {
     const id =
       "node" in change
@@ -212,6 +214,7 @@ export function compilePatch(
         removed.add(id);
         break;
       case "connect":
+        connected.add(id);
         edges.set(id, canonicalEdge(change.edge));
         break;
       case "disconnect":
@@ -229,6 +232,8 @@ export function compilePatch(
     edges: [...edges.values()],
     revision: before.revision,
   };
+  if (connected.size)
+    graph.edges = routeMessages(graph.nodes, graph.edges, connected);
   const changes = graphDiff(before, graph);
   const touched = new Set(
     [...changes.nodes.added, ...changes.nodes.changed].map((n) => n.id),

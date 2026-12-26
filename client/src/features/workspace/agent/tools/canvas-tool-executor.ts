@@ -244,6 +244,7 @@ function computeTieredLayout(
   nodes: EditCanvasNodeInput[],
   origin: { x: number; y: number },
   minLeft?: number,
+  messages: EditCanvasEdgeInput[] = [],
 ): Map<number, { x: number; y: number }> {
   const tierBuckets = new Map<number, number[]>([
     [0, []],
@@ -260,7 +261,11 @@ function computeTieredLayout(
 
   const positions = new Map<number, { x: number; y: number }>();
   const VERTICAL_GAP = 64;
-  const HORIZONTAL_GAP = 120;
+  const HORIZONTAL_GAP = messages.reduce(
+    (space, edge) =>
+      Math.max(space, Math.min(360, (edge.label?.length ?? 0) * 7 + 36)),
+    120,
+  );
   const childrenByParent = new Map<string, number[]>();
   nodes.forEach((node, index) => {
     if (!node.parentId || node.position) return;
@@ -457,7 +462,12 @@ export function executeEditCanvas(
     return reject("Use existing deletion targets.");
   // 1. Full Replacement Action
   if (action === "replace_all") {
-    const layoutPositions = computeTieredLayout(rawNodes, viewportCenter);
+    const layoutPositions = computeTieredLayout(
+      rawNodes,
+      viewportCenter,
+      undefined,
+      rawEdges,
+    );
 
     const rawPayload = {
       nodes: rawNodes.map((n, idx) => ({
@@ -604,6 +614,7 @@ export function executeEditCanvas(
       y: viewportCenter.y,
     },
     workingNodes.length ? maxX + 120 : undefined,
+    rawEdges,
   );
 
   rawNodes.forEach((incoming, index) => {
