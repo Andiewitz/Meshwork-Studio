@@ -1,6 +1,7 @@
-import { useState, memo, useMemo } from "react";
+import { useState, memo, useMemo, useRef } from "react";
 import {
   ChevronRight,
+  Upload,
   FileJson,
   FileText,
   Folder,
@@ -54,12 +55,45 @@ export function FileIcon({ kind }: { kind: ArtifactDocument["kind"] }) {
   return <Icon size={17} className={"file-glyph " + kind} aria-hidden />;
 }
 
+// Import into a draft only. A JSON reference must never execute as a diagram.
+export async function readLocalFile(file: File): Promise<ArtifactDocument> {
+  const title = file.name.trim();
+  const ext = title.split(".").at(-1)?.toLowerCase();
+  if (!ext || !["md", "markdown", "txt", "json"].includes(ext))
+    throw Error("Choose a Markdown, text or JSON file.");
+  if (title.length > 200)
+    throw Error("File names can contain up to 200 characters.");
+  const limit = "Choose a file with at most 100,000 characters.";
+  if (file.size > 400000) throw Error(limit);
+  const source = await file.text();
+  if (source.length > 100000) throw Error(limit);
+  if (!source.trim()) throw Error("This file is empty.");
+  if (source.includes("\0")) throw Error("Choose a UTF-8 text file.");
+  if (ext === "json") {
+    try {
+      JSON.parse(source);
+    } catch {
+      throw Error("This file contains invalid JSON.");
+    }
+  }
+  const kind = ext === "md" || ext === "markdown" ? "markdown" : "code";
+  return {
+    title,
+    source,
+    kind,
+    folder: folderFor({ title, kind }),
+    references: [],
+  };
+}
+
 export function FileTree({
   items,
   active,
   readOnly,
   onFile,
   onNew,
+  onImport,
+  notice,
   busy,
   more,
   dirty,
@@ -69,10 +103,13 @@ export function FileTree({
   readOnly: boolean;
   onFile: (id: string) => void;
   onNew: (folder: ArtifactFolder) => void;
+  onImport: (file: File) => void;
+  notice: string;
   busy: boolean;
   more?: () => void;
   dirty?: string;
 }) {
+  const picker = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [collapsed, toggle] = useState<
     Partial<Record<ArtifactFolder, boolean>>
@@ -90,7 +127,7 @@ export function FileTree({
       className="file-row"
       key={id}
       aria-current={active === id ? "page" : undefined}
-      disabled={busy}
+      disabled={busy && id !== "root"}
       onClick={() => onFile(id)}
       title={name}
     >
@@ -188,6 +225,41 @@ export function FileTree({
           </button>
         )}
       </div>
+      {notice && (
+        <p className="tree-notice" role="status">
+          {notice}
+        </p>
+      )}
+      {!readOnly && (
+        <>
+          <input
+            ref={picker}
+            hidden
+            type="file"
+            accept=".md,.markdown,.txt,.json"
+            aria-label="Choose a file"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) {
+                setQuery("");
+                toggle({});
+                onImport(file);
+              }
+            }}
+          />
+          <button
+            type="button"
+            disabled={busy}
+            className="file-action file-import"
+            onClick={() => picker.current?.click()}
+            title="Import Markdown, text or JSON"
+          >
+            <Upload size={16} />
+            Import file
+          </button>
+        </>
+      )}
     </nav>
   );
 }
@@ -251,19 +323,25 @@ export const TextReader = memo(function TextReader({
   );
 });
 export function DocumentReader({ doc }: { doc: ArtifactDocument }) {
+  const json = doc.kind === "diagram" || /\.json$/i.test(filename(doc));
+  const source = useMemo(() => {
+    if (json) {
+      try {
+        return JSON.stringify(JSON.parse(doc.source), null, 2);
+      } catch {
+        /* Keep incomplete edits readable. */
+      }
+    }
+    return doc.source;
+  }, [doc.source, json]);
   if (doc.kind === "markdown")
     return (
       <article className="file-prose">
         {!/^\s*#\s/.test(doc.source) && (
-          <h1>{doc.title.replace(/\.md$/i, "")}</h1>
+          <h1>{doc.title.replace(/\.m(?:d|arkdown)$/i, "")}</h1>
         )}
         <ChatMarkdown content={doc.source} />
       </article>
     );
-  return (
-    <TextReader
-      source={doc.source}
-      json={doc.kind === "diagram" || filename(doc).endsWith(".json")}
-    />
-  );
+  return <TextReader source={source} json={json} />;
 }

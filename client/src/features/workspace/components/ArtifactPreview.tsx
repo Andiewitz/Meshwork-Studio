@@ -68,6 +68,7 @@ export function ArtifactPreview({
   try {
     details = artifactDrawing
       .pick({ details: true })
+      .strip()
       .parse(JSON.parse(doc.source)).details;
     compiled = compileArtifact(
       stale ? { nodes: [], edges: [], revision: graph.revision } : graph,

@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   FileIcon,
+  readLocalFile,
   FileTree,
   TextReader,
   DocumentReader,
@@ -302,6 +303,15 @@ export function useArtifactEditor(
         active={root ? "root" : id}
         onFile={openFile}
         onNew={create}
+        notice={notice}
+        onImport={(file) => {
+          if (busy || !canReplace()) return;
+          void task(async () => {
+            const next = await readLocalFile(file);
+            reset(next);
+            setNotice("Local draft · Save to share with this project");
+          });
+        }}
         busy={busy}
         more={nextPage ? () => list(nextPage) : undefined}
         dirty={dirty ? id : undefined}

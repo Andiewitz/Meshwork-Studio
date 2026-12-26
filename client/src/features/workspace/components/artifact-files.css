@@ -451,3 +451,20 @@
 .files-heading h2:focus {
   outline: none;
 }
+.file-tree .file-import {
+  margin: 10px 3px 0;
+  border: 1px solid var(--chrome-line);
+  background: var(--chrome-card);
+  min-height: 40px;
+}
+.tree-notice {
+  display: none;
+}
+@media (max-width: 720px) {
+  .tree-notice {
+    display: block;
+    font-size: 14px;
+    padding: 8px;
+    overflow-wrap: anywhere;
+  }
+}

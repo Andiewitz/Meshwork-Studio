@@ -23,7 +23,8 @@ import "./app-chrome-theme.css";
 import "./workspace-theme.css";
 import "@xyflow/react/dist/style.css";
 import {ProjectResearch} from "./features/workspace/components/ProjectResearch"
-createRoot(document.getElementById("root")!).render(<div className="paper p-4"><ProjectResearch workspaceId="${project}" rootCanvas={()=>({title:"Order processing",nodes:[
+const viewer = new URLSearchParams(location.search).has("viewer")
+createRoot(document.getElementById("root")!).render(<div className="paper p-4 assistant-tools"><ProjectResearch researchEnabled={!viewer} readOnly={viewer} workspaceId="${project}" rootCanvas={()=>({title:"Order processing",nodes:[
 {id:"orders-api",type:"server",position:{x:80,y:140},data:{label:"Orders API"}},
 {id:"store",type:"database",position:{x:400,y:140},data:{label:"Order store"}}],edges:[{id:"write",source:"orders-api",target:"store"}]})} graph={{nodes:[],edges:[],revision:3}} revisionRef={{current:3}} prompt="How does a save conflict work?" model="gemini-4-helium" disabled={false} review={result=>window.review=result}/></div>)
 `;
@@ -156,7 +157,7 @@ If another person saved first, the API returns \`409 Conflict\`. Keep the local 
     try {
       const shot = async (name) => {
         if (process.env.CLEO_SCREENSHOTS)
-          await page.screenshot({
+          await page.getByRole("dialog").screenshot({
             animations: "disabled",
             path:
               process.env.CLEO_SCREENSHOTS + "/" + name + "-" + width + ".png",
@@ -218,7 +219,7 @@ If another person saved first, the API returns \`409 Conflict\`. Keep the local 
       const body = page.getByRole("textbox", { name: "File contents" });
       await body.fill("Use **short names**.");
       await click("Save file");
-      await page.getByText("File saved.").waitFor();
+      await page.getByText("File saved.").filter({ visible: true }).waitFor();
       await browse();
       await click("root.json");
       await browse();
@@ -227,6 +228,37 @@ If another person saved first, the API returns \`409 Conflict\`. Keep the local 
       await browse();
       await click("Naming rules.md");
       await page.getByText("short names", { exact: true }).waitFor();
+      await browse();
+      const importFile = async (name, source) => {
+        const [picker] = await Promise.all([
+          page.waitForEvent("filechooser"),
+          click("Import file"),
+        ]);
+        await picker.setFiles({
+          name,
+          mimeType: "text/plain",
+          buffer: Buffer.from(source),
+        });
+      };
+      await importFile("bad.json", "[");
+      await page
+        .getByText("This file contains invalid JSON.")
+        .filter({ visible: true })
+        .waitFor();
+      const beforeImport = files.size;
+      const config = '{"version":1,"region":"local"}';
+      await importFile("config.json", config);
+      await page.getByText('"region"', { exact: true }).waitFor();
+      assert.equal(files.size, beforeImport);
+      await click("Edit file");
+      assert.equal(await body.inputValue(), config);
+      await page.getByLabel("Folder", { exact: true }).selectOption("plans");
+      await click("Save file");
+      await page.getByText("File saved.").filter({ visible: true }).waitFor();
+      assert.equal(
+        [...files.values()].at(-1).versions[0].document.folder,
+        "plans",
+      );
       await click("Close");
       await click("Project sources");
       await click("Ask Cleo");
@@ -301,7 +333,7 @@ If another person saved first, the API returns \`409 Conflict\`. Keep the local 
       await click("Artifacts");
       assert.match(await area.inputValue(), /Durable store/);
       await click("Save file");
-      await page.getByText("File saved.").waitFor();
+      await page.getByText("File saved.").filter({ visible: true }).waitFor();
       await click("File options");
       await page.getByRole("menuitem", { name: "Compare versions" }).click();
       await page.locator("pre").filter({ hasText: "Durable store" }).waitFor();
@@ -318,6 +350,30 @@ If another person saved first, the API returns \`409 Conflict\`. Keep the local 
         await page.evaluate(() => window.review.connections.length),
         3,
       );
+      await page.goto(server.resolvedUrls.local[0] + "?viewer");
+      await click("Artifacts");
+      assert.equal(
+        await page.locator('[aria-label="Project sources"]').count(),
+        0,
+      );
+      assert.equal(
+        await page
+          .getByRole("button", { name: /New file in|Import file/ })
+          .count(),
+        0,
+      );
+      await click("Naming rules.md");
+      await page.getByText("short names", { exact: true }).waitFor();
+      assert.equal(
+        await page
+          .getByRole("button", { name: /Edit file|Attach to Cleo|Save file/ })
+          .count(),
+        0,
+      );
+      await click("File options");
+      await page.getByRole("menuitem", { name: "Source" }).click();
+      await page.getByText("Use **short names**.", { exact: true }).waitFor();
+      assert.equal(await page.locator(".file-reader textarea").count(), 0);
       assert.deepEqual(errors, []);
       console.log("passed", width);
     } catch (error) {
