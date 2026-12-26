@@ -1,3 +1,8 @@
+import { research } from "../research";
+import { BudgetExceeded, ToolFailure } from "../run-loop";
+import { resolveProviderForRequest } from "../resolver";
+import { createGeminiChatCompletion } from "../providers/gemini";
+import { allowFunding } from "../rate-limit/rate-limit";
 import { searchEvidence, querySchema } from "../evidence/search";
 import { traceFlow, traversal } from "../../../../diagram/trace";
 import type { Router, Request, Response } from "express";
@@ -90,6 +95,20 @@ export function registerProjectRoutes(
           res.json(data);
         } catch (error) {
           if (res.headersSent || res.destroyed) return;
+          if (error instanceof BudgetExceeded)
+            return fail(
+              req,
+              res,
+              "RATE_LIMITED",
+              "Cleo reached the run budget. Narrow the request.",
+            );
+          if (error instanceof ToolFailure)
+            return fail(
+              req,
+              res,
+              "UNPROCESSABLE_ENTITY",
+              "The proposal failed validation. No changes were made.",
+            );
           if (error instanceof RunDenied)
             return fail(
               req,
@@ -189,5 +208,77 @@ export function registerProjectRoutes(
         "",
         { id: input.id },
       ),
+  );
+  route(
+    "runs",
+    z.strictObject({
+      run,
+      question: z.string().trim().min(1).max(4000),
+      funding: z.enum(["app", "byok"]),
+      hybrid: z.boolean().default(false),
+    }),
+    async ({ input, run, check, req, res }) => {
+      if (
+        process.env.CLEO_RUNS !== "1" ||
+        (run.input.intent === "propose" &&
+          process.env.CLEO_PROPOSALS !== "1") ||
+        run.input.selection
+      )
+        throw new RunDenied();
+      const scope = new AbortController();
+      const signal = AbortSignal.any([
+        scope.signal,
+        AbortSignal.timeout(30000),
+      ]);
+      const cancel = () => scope.abort();
+      res.once("close", cancel);
+      try {
+        const provider = await resolveProviderForRequest(
+          run.userId,
+          "gemini",
+          "gemini-4-helium",
+          input.funding,
+        );
+        if (
+          provider.provider !== "gemini" ||
+          provider.model !== "gemini-4-helium"
+        )
+          throw new RunDenied();
+        const graph = await context.runs!.drawing!(run.workspaceId);
+        if (graph.revision !== run.input.baseRevision) throw new RunConflict();
+        return await research({
+          graph,
+          question: input.question,
+          intent: run.input.intent,
+          signal,
+          search: async (query) => {
+            signal.throwIfAborted();
+            await check();
+            return searchEvidence(
+              context.evidence!,
+              run.workspaceId,
+              run.input.sources,
+              query,
+              { generation: true, hybrid: input.hybrid },
+            );
+          },
+          complete: async (request) => {
+            await check();
+            signal.throwIfAborted();
+            if (!(await allowFunding(req, res, provider.source)))
+              throw new BudgetExceeded();
+            return createGeminiChatCompletion(provider.apiKey, {
+              ...request,
+              model: provider.model,
+              pinnedRun: true,
+              temperature: 0.1,
+              tool_choice: "required",
+            });
+          },
+        });
+      } finally {
+        res.off("close", cancel);
+      }
+    },
   );
 }
