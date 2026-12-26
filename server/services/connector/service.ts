@@ -1,3 +1,4 @@
+import { traceFlow } from "../../../diagram/trace";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { PoolClient } from "pg";
@@ -267,8 +268,60 @@ export async function execute(grant: string, name: Action, raw: unknown) {
       creating ? g.allow_create : mode,
       "Select this project or enable creation in Settings → MCP / Connectors.",
     );
+    if (
+      action === "search_project_evidence" ||
+      action === "read_project_evidence"
+    ) {
+      check(
+        g.evidence?.includes(requested),
+        "Grant evidence access in connector settings.",
+      );
+      if (action === "read_project_evidence" && args.grantVersion !== undefined)
+        check(args.grantVersion === g.version, "Expired source reference.");
+      const search = action === "search_project_evidence";
+      const pack = await call<{ hits: { id: string }[]; truncated: boolean }>(
+        g.owner_id,
+        "evidence",
+        {
+          project: requested,
+          ...(search ? { query: args.query } : { evidenceId: args.evidenceId }),
+        },
+      );
+      const key = hash(
+        JSON.stringify([
+          grant,
+          g.version,
+          requested,
+          search ? args.query : null,
+          pack.hits.map((h) => h.id),
+        ]),
+      );
+      if (search && args.cursor)
+        check(args.cursor === key, "Expired search cursor.");
+      const start = search && args.cursor ? 4 : 0;
+      const hits = pack.hits
+        .slice(start, start + 4)
+        .map((h) => ({
+          ...h,
+          uri: `meshwork://evidence/v1/${requested}/${g.version}/${h.id}`,
+        }));
+      return {
+        ...pack,
+        hits,
+        nextCursor: pack.hits.length > start + 4 ? key : undefined,
+        grantVersion: g.version,
+      };
+    }
     const loaded = creating ? undefined : await read(g.owner_id, requested);
     const graph = loaded?.graph ?? { nodes: [], edges: [], revision: 0 };
+    if (action === "trace_flow" || action === "get_subgraph") {
+      const { baseRevision, projectId, ...walk } = args;
+      check(
+        baseRevision === graph.revision,
+        "Canvas changed. Read it again before tracing.",
+      );
+      return { projectId, ...traceFlow(graph, walk) };
+    }
     if (
       action === "get_diagram" ||
       action === "inspect_diagram" ||

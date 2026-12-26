@@ -1052,7 +1052,16 @@ test("@authenticated connects a private MCP assistant and reviews destructive ed
   ).json();
   expect(init.result.serverInfo.name).toBe("meshwork");
   const tools = await (await rpc("tools/list")).json();
-  expect(tools.result.tools).toHaveLength(10);
+  expect(tools.result.tools.map((t: { name: string }) => t.name)).toEqual(
+    expect.arrayContaining([
+      "list_projects",
+      "get_diagram",
+      "trace_flow",
+      "get_subgraph",
+      "search_project_evidence",
+      "read_project_evidence",
+    ]),
+  );
   const invoke = async (name: string, args: object, blocked = false) => {
     const result = await (
       await rpc("tools/call", { name, arguments: args })

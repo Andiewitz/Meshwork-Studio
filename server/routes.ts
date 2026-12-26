@@ -247,6 +247,7 @@ export async function registerRoutes(
     notifyConnectorReview,
   } = await import("@services/collaboration/websocket");
   registerConnectorBridge(app, {
+    evidence: evidence?.connectorRead.bind(evidence),
     projects: WorkspaceService.connectorProjects,
     create: WorkspaceService.createConnectorProject,
     get: (id) => workspaceStorage.getWorkspace(id),

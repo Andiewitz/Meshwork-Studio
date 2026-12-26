@@ -6,6 +6,7 @@ import { getCollaboratorProfiles } from "./auth/internal-client";
 import { canvasSnapshotSyncSchema } from "./shared/canvas";
 
 interface Bridge {
+  evidence?: (project: string, query: string, id?: string) => Promise<unknown>;
   projects: (owner: string) => Promise<unknown>;
   get: (
     project: string,
@@ -35,7 +36,12 @@ interface Bridge {
 }
 const command = z.strictObject({
   owner: z.string().min(1),
-  op: z.enum(["list", "read", "save", "notify"]),
+  op: z.enum(["list", "read", "save", "notify", "evidence"]),
+  query: z.string().max(512).optional(),
+  evidenceId: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
   review: z.uuid().optional(),
   project: z.uuid().optional(),
   title: z.string().trim().min(1).max(160).optional(),
@@ -102,6 +108,22 @@ export function registerConnectorBridge(app: Express, bridge: Bridge) {
       (title && row.userId !== owner)
     )
       return void res.sendStatus(403);
+    if (op === "evidence") {
+      if (
+        !bridge.evidence ||
+        process.env.CLEO_MCP !== "1" ||
+        process.env.CLEO_RETRIEVAL !== "1"
+      )
+        return void res.sendStatus(503);
+      const result = await bridge.evidence(
+        project,
+        input.data.query ?? "",
+        input.data.evidenceId,
+      );
+      if ((await bridge.access(project, owner)) !== access)
+        return void res.sendStatus(403);
+      return void res.json(result);
+    }
     if (op === "read")
       return void res.json({
         title: row.title,

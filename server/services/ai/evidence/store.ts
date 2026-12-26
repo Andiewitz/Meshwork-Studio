@@ -262,4 +262,13 @@ export class EvidenceStore {
       }
     }
   }
+  async connectorRead(workspaceId: string, query: string, id?: string) {
+    const { searchEvidence } = await import("./search");
+    const refs = (await this.list(workspaceId)).map((row) => ({
+      kind: "evidence" as const,
+      id: String(row.id),
+      revision: String(row.revision),
+    }));
+    return searchEvidence(this, workspaceId, refs, query, { id });
+  }
 }

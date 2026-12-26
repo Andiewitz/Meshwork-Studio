@@ -1,3 +1,4 @@
+import { traversal } from "./trace";
 import type { Node, Edge } from "@xyflow/react";
 import { z } from "zod";
 import { arrangeCanvas } from "./canvas-layout";
@@ -55,7 +56,24 @@ const drawing = {
   components: z.array(component).max(100),
   connections: z.array(connection).max(200),
 };
+const walk = z.strictObject({
+  ...project,
+  baseRevision: edit.baseRevision,
+  ...traversal.shape,
+});
 export const inputs = {
+  trace_flow: walk,
+  get_subgraph: walk,
+  search_project_evidence: z.strictObject({
+    ...project,
+    query: z.string().trim().min(1).max(512),
+    cursor: z.string().max(128).optional(),
+  }),
+  read_project_evidence: z.strictObject({
+    ...project,
+    evidenceId: z.string().regex(/^[a-f0-9]{64}$/),
+    grantVersion: z.number().int().optional(),
+  }),
   list_projects: z.strictObject({}),
   get_component_catalog: z.strictObject({}),
   get_diagram: z.strictObject(project),
@@ -103,6 +121,10 @@ type Effect =
   | "artifact"
   | "artifactProposal";
 export const effects = {
+  trace_flow: "read",
+  get_subgraph: "read",
+  search_project_evidence: "evidence",
+  read_project_evidence: "evidence",
   list_projects: "list",
   get_component_catalog: "catalog",
   get_diagram: "read",
