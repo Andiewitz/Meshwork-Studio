@@ -19,6 +19,9 @@ export interface ToolCall {
 }
 
 export interface ChatMessage {
+  /** Only used by the server-owned continuation loop. */
+  geminiParts?: Record<string, unknown>[];
+  nativeCallId?: string;
   role: "user" | "assistant" | "system" | "tool";
   content?: string | null;
   name?: string;

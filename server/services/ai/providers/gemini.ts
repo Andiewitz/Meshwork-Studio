@@ -21,12 +21,13 @@ export interface GeminiError extends Error {
 }
 
 interface GeminiRequest extends ChatCompletionRequest {
+  pinnedRun?: boolean;
   onThrottledFallback?: (model: string) => void;
 }
 
 interface GeminiPart {
   text?: string;
-  functionCall?: { name: string; args?: unknown };
+  functionCall?: { name: string; args?: unknown; id?: string };
 }
 
 interface GeminiCandidate {
@@ -75,6 +76,8 @@ function buildGeminiPayload(request: ChatCompletionRequest, model: string) {
     .map((m) => {
       const parts: Record<string, unknown>[] = [];
 
+      if (request.pinnedRun && m.role === "assistant" && m.geminiParts)
+        return { role: "model", parts: m.geminiParts };
       if (m.role === "tool") {
         let responseObj: unknown = { output: m.content };
         try {
@@ -85,6 +88,9 @@ function buildGeminiPayload(request: ChatCompletionRequest, model: string) {
         parts.push({
           functionResponse: {
             name: m.name || "tool_result",
+            ...(request.pinnedRun && m.nativeCallId
+              ? { id: m.nativeCallId }
+              : {}),
             response: responseObj,
           },
         });
@@ -127,6 +133,18 @@ function buildGeminiPayload(request: ChatCompletionRequest, model: string) {
       };
     });
 
+  if (request.pinnedRun) {
+    // Gemini requires all parallel function results in a single user turn.
+    for (let i = contents.length - 1; i > 0; i--) {
+      if (
+        contents[i].parts[0]?.functionResponse &&
+        contents[i - 1].parts[0]?.functionResponse
+      ) {
+        contents[i - 1].parts.push(...contents[i].parts);
+        contents.splice(i, 1);
+      }
+    }
+  }
   const payload: Record<string, unknown> = {
     contents:
       contents.length > 0
@@ -157,7 +175,9 @@ function buildGeminiPayload(request: ChatCompletionRequest, model: string) {
         function_declarations: request.tools.map((t) => ({
           name: t.function.name,
           description: t.function.description,
-          parameters: t.function.parameters,
+          ...(request.pinnedRun
+            ? { parametersJsonSchema: t.function.parameters }
+            : { parameters: t.function.parameters }),
         })),
       },
     ];
@@ -195,10 +215,9 @@ export async function createGeminiChatCompletion(
   request: GeminiRequest,
 ): Promise<object> {
   const initialModel = sanitizeModelName(request.model);
-  const modelsToTry = [
-    initialModel,
-    ...BACKUP_GEMINI_MODELS.filter((m) => m !== initialModel),
-  ];
+  const modelsToTry = request.pinnedRun
+    ? [initialModel]
+    : [initialModel, ...BACKUP_GEMINI_MODELS.filter((m) => m !== initialModel)];
 
   let lastError: Error | null = null;
   let throttled = false;
@@ -231,7 +250,7 @@ export async function createGeminiChatCompletion(
 
           // If rate-limited or transient, retry or fall back to next model
           if (response.status === 429 || response.status === 503) {
-            if (attempt < MAX_RETRIES) {
+            if (!request.pinnedRun && attempt < MAX_RETRIES) {
               await sleep(BASE_RETRY_DELAY_MS * (attempt + 1));
               continue;
             }
@@ -268,7 +287,10 @@ export async function createGeminiChatCompletion(
           } => p.functionCall !== undefined,
         );
         const toolCalls = functionCallParts.map((p, idx: number) => ({
-          id: `call_${Date.now()}_${idx}`,
+          id: p.functionCall.id ?? `call_${Date.now()}_${idx}`,
+          ...(request.pinnedRun && p.functionCall.id
+            ? { nativeId: p.functionCall.id }
+            : {}),
           type: "function",
           function: {
             name: p.functionCall.name,
@@ -300,6 +322,7 @@ export async function createGeminiChatCompletion(
           message.searchEntry = grounding?.searchEntryPoint?.renderedContent;
         } else if (toolCalls.length > 0) {
           message.tool_calls = toolCalls;
+          if (request.pinnedRun) message.geminiParts = parts;
         }
 
         if (throttled && model !== initialModel)
