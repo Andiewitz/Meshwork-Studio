@@ -144,6 +144,7 @@ try {
       assert.equal(await page.locator(".react-flow__edge").count(), 3);
       if (process.env.CLEO_SCREENSHOTS)
         await page.screenshot({
+          animations: "disabled",
           path: process.env.CLEO_SCREENSHOTS + "/cleo-" + width + ".png",
         });
       const [file] = await Promise.all([

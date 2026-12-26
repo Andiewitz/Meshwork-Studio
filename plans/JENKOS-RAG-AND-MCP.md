@@ -1,8 +1,8 @@
 # Cleo and MCP · Grounded architecture sprint
 
-**Private beta implementation · live release gates open.** The original audit used `1014f80` on main. Numerical gates remain proposed targets. Local tests use deterministic tool inputs without paid model calls.
+**Steps 01–21 implemented for private beta · production gates open.** The original audit used `1014f80` on main. Numerical gates remain proposed targets. Local tests use deterministic tool inputs without paid model calls.
 
-**Since the audit** the workspace added [local context compaction](../client/src/features/workspace/agent/compact-history.ts) in `b8859b3` and now sends connection kinds. These changes reduce prompt size. Project retrieval and citation checks are opt-in. The [Artifacts follow-up](#artifacts) adds five commits after the initial sprint.
+**Since the audit** the workspace added [local context compaction](../client/src/features/workspace/agent/compact-history.ts) in `b8859b3` and now sends connection kinds. These changes reduce prompt size. Project retrieval and citation checks are opt-in. The [Artifacts follow-up](#artifacts) covers versioned drafts, scoped retrieval and connector access.
 
 ## Implementation log
 
@@ -18,7 +18,13 @@
 
 **13–16 · Connector and evaluation.** MCP uses explicit tool effects and additional per-project permissions. The [HTTP test](../tests/system/connector/patch.test.ts) starts the built service with a real token table and a synthetic Studio bridge. The transcript is reproducible with the [CI workflow](../.github/workflows/cleo-evidence.yml). A preview at revision 1 returns a PNG and zero change records. Two matching submissions return one pending ID. Two approvals yield one success and one saved revision 2. The old preview fails and evidence without a grant is denied.
 
-**Evaluation record.** Incremental save-flow edges increased from 3/4 to 4/4 and duplicate additions fell from 3 to 0. The [database fixture](../tests/system/ai/evidence.test.ts) checks an exact handler hit, rejected forged revision, lexical fallback and a synthetic vector match for “collision” to the 409 response. These small fixtures measure correctness only. No paid traffic was used. Run results report turns, tool calls, repairs and token totals (estimated when absent). Model price, cost per accepted proposal, held-out recall, latency under load, real provider continuation, live Studio/OAuth walkthrough and independent human readability sign-off are outstanding release gates. Keep flags off for production.
+**Evaluation record.** Incremental save-flow edges increased from 3/4 to 4/4 and duplicate additions fell from 3 to 0. The [database fixture](../tests/system/ai/evidence.test.ts) checks an exact handler hit, rejected forged revision, lexical fallback and a synthetic vector match for “collision” to the 409 response. These small fixtures measure correctness only. No paid traffic was used. Run results report turns, tool calls, repairs and token totals (estimated when absent). Model price, cost per accepted proposal, held-out recall, latency under load, real provider continuation, production S3 recovery and independent human readability sign-off are outstanding release gates. Keep flags off for production.
+
+**17–21 · Versioned artifacts.** Project research opens beside an editable artifact on desktop and switches to a sheet at phone widths. Saved versions live under the existing project plan prefix. Attachments are kept separately from chat summaries and read from Canvas on each request. Only a project owner can promote a version into the shared evidence index. MCP can read or submit drafts under a separate grant. Saving a version and applying an addition to the board are separate actions.
+
+**Browser verification.** The [Chromium fixture](../scripts/check-cleo-ui.mjs) uses synthetic model and storage responses. At 1366 and 390 pixels it checks label bounds and overlap, native JSON export, two saves, draft retention, version comparison, attachment and follow-up review. The [authenticated journey](../tests/e2e/project-journey.spec.ts) runs Studio, the identity service, MCP, PostgreSQL, Redis and DynamoDB Local with an [in-memory S3 fixture](../scripts/ci/artifact-fixture.mjs). It covers authorization, an actual MCP viewer, tracing, a rejected patch, evidence and artifact resource reads, duplicate draft submissions, Studio acceptance, historical citation resolution, explicit promotion, stale review, restore, token refresh and disconnect. The ordinary Cleo browser test uses a synthetic provider response.
+
+**Current scope.** Studio research runs on the saved board and supports reviewed additions. A selection-scoped generation request is denied. The graph compiler and existing edit tools remain available separately. The pilot does not crawl repositories or run generated code. The browser keeps unsaved drafts in memory only. The current conflict warning recognizes different named storage systems. A matched citation establishes provenance, and its meaning still requires review. See [operator notes](../docs/features/JENKOS_AI.md#project-research-pilot).
 
 ## What should work by the demo
 
@@ -176,7 +182,7 @@ The first commit defines the scoring rules before tuning. Use a development set 
 
 ## Artifacts
 
-**Proposed after commit 16.** The initial sprint budget excludes this work. The first demo should let someone ask Cleo for a save-flow diagram, open the result beside chat, request a second version with a queue, compare the two and keep the original as a reference. A follow-up question in a new chat should be able to cite the exact version the user selected.
+**Follow-up to step 16.** The initial sprint budget excludes this work. The first demo should let someone ask Cleo for a save-flow diagram, open the result beside chat, request a second version with a queue, compare the two and keep the original as a reference. A follow-up question in a new chat should be able to cite the exact version the user selected.
 
 ### User experience
 
