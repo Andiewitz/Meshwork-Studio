@@ -856,6 +856,7 @@ export function WorkspaceLeftSidebar({
           <div className="assistant-tools">
             {import.meta.env.VITE_CLEO_RETRIEVAL === "1" && (
               <ProjectResearch
+                key={workspaceId}
                 workspaceId={workspaceId}
                 revisionRef={revisionRef}
                 prompt={input}

@@ -192,3 +192,34 @@ export async function appendArtifact(
   }
   throw new ArtifactConflict();
 }
+
+export async function artifactPage(workspace: string, after?: string) {
+  const ids = await listArtifacts(workspace);
+  const start = after ? ids.indexOf(after) + 1 : 0;
+  if (after && !start) throw new ArtifactConflict();
+  const selected = ids.slice(start, start + 12);
+  const items = [];
+  for (let i = 0; i < selected.length; i += 3) {
+    const batch = await Promise.all(
+      selected.slice(i, i + 3).map(async (id) => {
+        const history = await readArtifact(workspace, id);
+        const head = history?.versions.at(-1);
+        return head
+          ? {
+              id,
+              title: head.document.title,
+              kind: head.document.kind,
+              head: head.id,
+              versions: history!.versions.length,
+              drafts: history!.drafts.length,
+            }
+          : null;
+      }),
+    );
+    items.push(...batch.filter((item) => item !== null));
+  }
+  return {
+    items,
+    next: start + selected.length < ids.length ? selected.at(-1) : undefined,
+  };
+}

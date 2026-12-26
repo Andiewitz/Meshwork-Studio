@@ -2,7 +2,7 @@ import { artifactSave, artifactId } from "@shared/artifacts";
 import {
   ArtifactConflict,
   appendArtifact,
-  listArtifacts,
+  artifactPage,
   readArtifact,
 } from "../db/versioned-artifacts";
 import { z } from "zod";
@@ -53,7 +53,12 @@ export function registerArchitectureArtifactRoutes(
     if (!(await authorize(req, res, false))) return;
     res.set("Cache-Control", "no-store");
     try {
-      res.json(await listArtifacts(getRouteParamId(req)));
+      res.json(
+        await artifactPage(
+          getRouteParamId(req),
+          artifactId.optional().parse(req.query.after),
+        ),
+      );
     } catch {
       fail(req, res, "SERVICE_UNAVAILABLE", "Artifact storage unavailable.");
     }
