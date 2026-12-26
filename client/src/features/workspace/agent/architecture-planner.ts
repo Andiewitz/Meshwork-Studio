@@ -1,9 +1,11 @@
 import { agentSelection, GEMINI_FALLBACK_HEADER } from "@shared/ai-catalog";
+import { executeCanvasToolCalls } from "./tools/canvas-tool-executor";
 import type { Edge, Node } from "@xyflow/react";
 import { secureFetch } from "@/lib/secure-fetch";
 import {
   architecturePlanSchema,
   type ArchitecturePlan,
+  type CreateArchitectureArtifact,
 } from "@shared/architecture-plan";
 import { formatCanvasContext } from "./jenkos-agent";
 import {
@@ -92,6 +94,34 @@ export function validatePlanGraph(plan: ArchitecturePlan, nodes: Node[]): void {
     )
       throw new Error("A proposed connection has an invalid endpoint.");
   }
+}
+
+/** Older artifacts only have a fingerprint. New ones also pin the saved revision. */
+export function compileArchitecturePlan(
+  artifact: CreateArchitectureArtifact,
+  nodes: Node[],
+  edges: Edge[],
+  revision: number,
+  center?: { x: number; y: number },
+) {
+  if (artifact.baseSnapshot !== canvasFingerprint(nodes, edges))
+    throw new Error(
+      "The canvas changed since this plan was created. Create a fresh plan before applying it.",
+    );
+  validatePlanGraph(artifact.plan, nodes);
+  return executeCanvasToolCalls(
+    nodes,
+    edges,
+    [
+      {
+        action: "add",
+        nodes: artifact.plan.components,
+        edges: artifact.plan.connections,
+      },
+    ],
+    center,
+    { revision, baseRevision: artifact.baseRevision ?? revision },
+  );
 }
 
 const text = { type: "string" };

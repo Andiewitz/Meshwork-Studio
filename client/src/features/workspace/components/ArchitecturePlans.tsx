@@ -24,12 +24,12 @@ import {
 import {
   canvasFingerprint,
   generateArchitecturePlan,
-  validatePlanGraph,
+  compileArchitecturePlan,
 } from "../agent/architecture-planner";
-import { executeCanvasToolCalls } from "../agent/tools/canvas-tool-executor";
 
 export function ArchitecturePlans({
   workspaceId,
+  revisionRef,
   prompt,
   model,
   disabled,
@@ -37,12 +37,13 @@ export function ArchitecturePlans({
   onApplied,
 }: {
   workspaceId: string;
+  revisionRef?: { readonly current: number };
   prompt: string;
   model: string;
   disabled: boolean;
   onBeforeApply: () => void;
   onApplied: (
-    result: ReturnType<typeof executeCanvasToolCalls>,
+    result: ReturnType<typeof compileArchitecturePlan>,
     oldNodes: Node[],
     oldEdges: Edge[],
   ) => void;
@@ -60,7 +61,10 @@ export function ArchitecturePlans({
   const [saved, setSaved] = useState<{ id: string; createdAt: string }[]>([]);
   const path = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/architecture-plans`;
   const stale = Boolean(
-    artifact && artifact.baseSnapshot !== canvasFingerprint(nodes, edges),
+    artifact &&
+    ((artifact.baseRevision !== undefined &&
+      artifact.baseRevision !== revisionRef?.current) ||
+      artifact.baseSnapshot !== canvasFingerprint(nodes, edges)),
   );
   async function readResponse(response: Response) {
     const data = await response.json();
@@ -98,6 +102,7 @@ export function ArchitecturePlans({
     try {
       const currentNodes = getNodes();
       const currentEdges = getEdges();
+      const baseRevision = revisionRef?.current;
       const baseSnapshot = canvasFingerprint(currentNodes, currentEdges);
       if (baseSnapshot.length > 500000)
         throw new Error("This canvas is too large to create a plan.");
@@ -108,7 +113,7 @@ export function ArchitecturePlans({
         currentEdges,
       );
       setFallbackModel(result.fallbackModel);
-      const value = { prompt, baseSnapshot, plan: result.plan };
+      const value = { prompt, baseRevision, baseSnapshot, plan: result.plan };
       setDraft(value);
       await save(value);
     } catch (err) {
@@ -153,25 +158,12 @@ export function ArchitecturePlans({
     const currentNodes = getNodes();
     const currentEdges = getEdges();
     try {
-      if (
-        artifact.baseSnapshot !== canvasFingerprint(currentNodes, currentEdges)
-      )
-        throw new Error(
-          "The canvas changed since this plan was created. Create a fresh plan before applying it.",
-        );
-      validatePlanGraph(artifact.plan, currentNodes);
-      const center = screenToFlowPosition(editorCenter());
-      const result = executeCanvasToolCalls(
+      const result = compileArchitecturePlan(
+        artifact,
         currentNodes,
         currentEdges,
-        [
-          {
-            action: "add",
-            nodes: artifact.plan.components,
-            edges: artifact.plan.connections,
-          },
-        ],
-        center,
+        revisionRef?.current ?? 0,
+        screenToFlowPosition(editorCenter()),
       );
       if (!result.applied) throw new Error(result.summary);
       onBeforeApply();

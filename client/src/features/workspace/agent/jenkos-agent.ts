@@ -284,6 +284,8 @@ VIEWPORT CENTER: x=${viewportCenter.x}, y=${viewportCenter.y}.`;
 }
 
 export interface SendAgentPromptOptions {
+  baseRevision?: number;
+  revisionRef?: { readonly current: number };
   signal?: AbortSignal;
   userPrompt: string;
   history: JenkosAgentMessage[];
@@ -391,6 +393,8 @@ function adaptLegacyCanvasEdges(value: unknown): EditCanvasToolArgs["edges"] {
  * Runs the Cleo agent loop against the AI Service
  */
 export async function runJenkosAgent({
+  baseRevision = 0,
+  revisionRef,
   signal,
   userPrompt,
   history,
@@ -510,6 +514,11 @@ export async function runJenkosAgent({
       throw Error("The assistant returned invalid questions. Please retry.");
     }
   }
+  const editContext = {
+    baseRevision,
+    revision: revisionRef?.current ?? baseRevision,
+    selection: selectionScope,
+  };
   let canvasResult: CanvasExecutionResult | undefined;
   const executedToolCalls: JenkosAgentMessage["toolCalls"] = [];
 
@@ -537,6 +546,7 @@ export async function runJenkosAgent({
           workingEdges,
           args,
           viewportCenter,
+          editContext,
         );
         if (result.error) throw new Error(result.summary);
         if (selectionScope)
@@ -600,6 +610,7 @@ export async function runJenkosAgent({
               explanation: "Generated full architecture diagram.",
             },
             viewportCenter,
+            editContext,
           );
           textContent = textContent
             .replace(/```(?:json)?\n[\s\S]*?\n```/g, "")

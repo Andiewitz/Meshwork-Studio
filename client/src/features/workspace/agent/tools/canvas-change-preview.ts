@@ -1,3 +1,4 @@
+import { graphDiff } from "../../../../../../diagram/patch";
 import type { Edge, Node } from "@xyflow/react";
 import type { EditCanvasToolArgs } from "./canvas-tool-executor";
 
@@ -41,29 +42,23 @@ export function describeCanvasChanges(
   );
   const labelEdge = (edge: Edge) =>
     `${names.get(edge.source) ?? edge.source} → ${names.get(edge.target) ?? edge.target}${edge.label ? ` (${String(edge.label)})` : ""}`;
-  function diff<T extends { id: string }>(
-    before: T[],
-    after: T[],
+  const changes = graphDiff(
+    { nodes: beforeNodes, edges: beforeEdges },
+    { nodes: afterNodes, edges: afterEdges },
+  );
+  function labelChanges<T extends { id: string }>(
+    items: { added: T[]; changed: T[]; removed: T[] },
     label: (item: T) => string,
   ) {
-    const old = new Map(before.map((item) => [item.id, item]));
-    const next = new Map(after.map((item) => [item.id, item]));
     const item = (value: T) => ({ id: value.id, label: label(value) });
     return {
-      added: after.filter((value) => !old.has(value.id)).map(item),
-      changed: after
-        .filter(
-          (value) =>
-            old.has(value.id) &&
-            old.get(value.id) !== value &&
-            JSON.stringify(old.get(value.id)) !== JSON.stringify(value),
-        )
-        .map(item),
-      removed: before.filter((value) => !next.has(value.id)).map(item),
+      added: items.added.map(item),
+      changed: items.changed.map(item),
+      removed: items.removed.map(item),
     };
   }
-  const n = diff(beforeNodes, afterNodes, labelNodeWithContent);
-  const e = diff(beforeEdges, afterEdges, labelEdge);
+  const n = labelChanges(changes.nodes, labelNodeWithContent);
+  const e = labelChanges(changes.edges, labelEdge);
   const total =
     n.added.length +
     n.changed.length +

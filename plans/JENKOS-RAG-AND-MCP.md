@@ -1,6 +1,6 @@
 # Cleo and MCP · Grounded architecture sprint
 
-**In progress · 02 of 16 core steps complete.** The original audit used `1014f80` on main. Numerical gates remain proposed targets. Local tests use deterministic tool inputs without paid model calls.
+**In progress · 03 of 16 core steps complete.** The original audit used `1014f80` on main. Numerical gates remain proposed targets. Local tests use deterministic tool inputs without paid model calls.
 
 **Since the audit** the workspace added [local context compaction](../client/src/features/workspace/agent/compact-history.ts) in `b8859b3` and now sends connection kinds. These changes reduce prompt size. Project retrieval and citation checks remain planned. The [Artifacts follow-up](#artifacts) adds five commits after the initial sprint.
 
@@ -10,7 +10,9 @@
 
 **02 · Atomic edits and change counts.** The four baseline regressions now pass. The Studio executor preserves both response IDs, rejects unknown endpoints and missing update targets, and reports zero changes on a stable-ID replay. Receipts use the same before and after comparison as the review panel, including cascading deletes and multiple calls. This verifies the graph data. Visual separation of parallel arrows remains part of 11.
 
-**Up next.** Step 03 moves patch compilation into `diagram/` for Studio and MCP. Step 04 establishes workspace and source permissions before ingestion. The corpus above supplies test data only. No project content is indexed or sent to an embedding provider by these changes.
+**03 · Revision-bound diagram patches.** Chat, saved plans and the connector use [the shared compiler](../diagram/patch.ts) for typed operations, graph checks, scope constraints and diffs. [Parity tests](../tests/unit/ai/diagram-patch.test.ts) compare directed messages and component identities. Studio and MCP retain their rendering and layout adapters. New saved plans record their base revision. Legacy plans still compare the complete saved fingerprint.
+
+**Up next.** Step 04 establishes workspace and source permissions before ingestion. The corpus above supplies test data only. No project content is indexed or sent to an embedding provider by these changes.
 
 ## What should work by the demo
 

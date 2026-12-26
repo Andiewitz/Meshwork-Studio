@@ -24,6 +24,7 @@ export const architecturePlanSchema = z
     connections: z
       .array(
         z.object({
+          id: id.optional(),
           source: id,
           target: id,
           label: z.string().trim().max(200).optional(),
@@ -49,6 +50,7 @@ export type ArchitecturePlan = z.infer<typeof architecturePlanSchema>;
 
 export const createArchitectureArtifactSchema = z.object({
   prompt: z.string().trim().min(1).max(4000),
+  baseRevision: z.number().int().nonnegative().optional(),
   baseSnapshot: z.string().max(500_000),
   plan: architecturePlanSchema,
 });

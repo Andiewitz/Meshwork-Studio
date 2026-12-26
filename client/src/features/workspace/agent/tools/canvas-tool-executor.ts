@@ -1,5 +1,16 @@
 import type { Node, Edge } from "@xyflow/react";
-import { canvasSnapshotSyncSchema } from "@shared/canvas";
+import {
+  compilePatch,
+  patchFromDrawing,
+  DiagramError,
+  type PatchScope,
+} from "../../../../../../diagram/patch";
+
+export interface EditContext {
+  baseRevision: number;
+  revision: number;
+  selection?: PatchScope;
+}
 import {
   canvasReceipt,
   rejectCanvasEdit,
@@ -361,23 +372,35 @@ export function executeEditCanvas(
   currentEdges: Edge[],
   args: EditCanvasToolArgs,
   viewportCenter: { x: number; y: number } = { x: 300, y: 200 },
+  context: EditContext = { baseRevision: 0, revision: 0 },
 ): CanvasExecutionResult {
   const reject = (reason: string) =>
     rejectCanvasEdit(currentNodes, currentEdges, reason);
   const finish = (nodes: Node[], edges: Edge[]) => {
-    const check = canvasSnapshotSyncSchema.safeParse({
-      nodes,
-      edges,
-      baseRevision: 0,
-    });
-    if (!check.success) return reject(check.error.issues[0].message);
-    return canvasReceipt(
-      currentNodes,
-      currentEdges,
-      nodes,
-      edges,
-      args.explanation,
-    );
+    const before = {
+      nodes: currentNodes,
+      edges: currentEdges,
+      revision: context.revision,
+    };
+    try {
+      const patch = patchFromDrawing(
+        before,
+        { nodes, edges },
+        context.baseRevision,
+        action === "replace_all" ? "replace" : "edit",
+      );
+      const { graph } = compilePatch(before, patch, context.selection);
+      return canvasReceipt(
+        currentNodes,
+        currentEdges,
+        graph.nodes,
+        graph.edges,
+        args.explanation,
+      );
+    } catch (error) {
+      if (error instanceof DiagramError) return reject(error.message);
+      throw error;
+    }
   };
   const action =
     args?.action ?? (currentNodes.length === 0 ? "replace_all" : "add");
@@ -395,10 +418,26 @@ export function executeEditCanvas(
     !Array.isArray(args.deleteEdgeIds ?? []) ||
     rawNodes.some((n) => typeof n?.type !== "string" || !n.type.trim()) ||
     rawEdges.some(
-      (e) => typeof e?.source !== "string" || typeof e?.target !== "string",
+      (e) =>
+        typeof e?.source !== "string" ||
+        typeof e?.target !== "string" ||
+        (e.kind !== undefined &&
+          !["sync", "primary", "async"].includes(e.kind)),
     )
   )
     return reject("Invalid canvas items.");
+  // Allocate stable IDs in input order without colliding with explicit IDs.
+  const reserved = new Set(
+    [...currentNodes, ...currentEdges, ...rawNodes, ...rawEdges].map(
+      (item) => item.id,
+    ),
+  );
+  const allocate = (prefix: string, index: number) => {
+    let candidate = prefix + "-" + (index + 1);
+    while (reserved.has(candidate)) candidate = prefix + "-" + (++index + 1);
+    reserved.add(candidate);
+    return candidate;
+  };
   const ids = rawNodes.flatMap((n) => (n.id === undefined ? [] : [n.id]));
   if (ids.some((id) => !id) || new Set(ids).size !== ids.length)
     return reject("Expected unique, nonempty node IDs.");
@@ -410,6 +449,12 @@ export function executeEditCanvas(
   );
   const deleteEdgeIds = new Set(args.deleteEdgeIds || []);
 
+  if (
+    action !== "replace_all" &&
+    (args.deleteNodeIds?.some((id) => !currentNodes.some((n) => n.id === id)) ||
+      args.deleteEdgeIds?.some((id) => !currentEdges.some((e) => e.id === id)))
+  )
+    return reject("Use existing deletion targets.");
   // 1. Full Replacement Action
   if (action === "replace_all") {
     const layoutPositions = computeTieredLayout(rawNodes, viewportCenter);
@@ -600,7 +645,7 @@ export function executeEditCanvas(
       existingNodeMap.set(existing.id, updated);
     } else {
       // Create new node
-      const newId = id || `node-${Date.now()}-${index}`;
+      const newId = id || allocate("node", index);
       const { type, originalType } = resolved;
       const dim = getNodeSize(type);
 
@@ -661,7 +706,7 @@ export function executeEditCanvas(
     const to = existingNodeMap.get(target);
     if (!from || !to)
       return reject("Both endpoints of a connection must exist.");
-    const id = incoming.id ?? `edge-${Date.now()}-${byEdgeId.size}`;
+    const id = incoming.id ?? allocate("edge", byEdgeId.size);
     const edge = createGeneratedEdge(
       { ...incoming, source, target },
       id,
@@ -692,11 +737,18 @@ export function executeCanvasToolCalls(
   currentEdges: Edge[],
   operations: EditCanvasToolArgs[],
   viewportCenter?: { x: number; y: number },
+  context?: EditContext,
 ): CanvasExecutionResult {
   let nodes = currentNodes;
   let edges = currentEdges;
   for (const operation of operations) {
-    const result = executeEditCanvas(nodes, edges, operation, viewportCenter);
+    const result = executeEditCanvas(
+      nodes,
+      edges,
+      operation,
+      viewportCenter,
+      context,
+    );
     if (result.error)
       return rejectCanvasEdit(currentNodes, currentEdges, result.error);
     nodes = result.nodes;

@@ -7,7 +7,13 @@ import {
   CONTAINER_TYPES,
   resolveNodeType,
 } from "./node-registry";
-import { canvasSnapshotSyncSchema } from "../server/shared/canvas";
+import {
+  compilePatch,
+  patchFromDrawing,
+  DiagramError,
+  type Graph,
+} from "./patch";
+export { DiagramError, type Graph } from "./patch";
 export const catalog = NODE_DEFINITIONS.map(
   ({ id, aliases, palette, container, description }) => ({
     type: id,
@@ -84,30 +90,36 @@ export const inputs = {
   get_change_status: z.strictObject({ changeId: z.uuid() }),
 };
 export type Action = keyof typeof inputs;
-export interface Graph {
-  nodes: Node[];
-  edges: Edge[];
-  revision: number;
-}
-export class DiagramError extends Error {}
 function ensure(valid: unknown, message: string): asserts valid {
   if (!valid) throw new DiagramError(message);
 }
 export function draw(old: Graph, action: Action, raw: unknown) {
+  let baseRevision = old.revision;
+  let mode: "edit" | "replace" | "layout" = "edit";
   let nodes = old.nodes.slice(),
     edges = old.edges.slice();
   if (action === "organize_diagram") {
-    const { strategy } = inputs.organize_diagram.parse(raw);
+    const data = inputs.organize_diagram.parse(raw);
+    const { strategy } = data;
+    baseRevision = data.baseRevision;
+    mode = "layout";
     const result = arrangeCanvas(nodes, edges, { strategy, scope: "canvas" });
     ensure(!result.error, result.error ?? "Layout failed");
     nodes = result.nodes;
   } else {
+    ensure(
+      action === "create_diagram" ||
+        action === "update_diagram" ||
+        action === "propose_destructive_change",
+      "Unsupported diagram operation",
+    );
     const data =
       action === "create_diagram"
         ? inputs.create_diagram.parse(raw)
         : action === "update_diagram"
           ? inputs.update_diagram.parse(raw)
           : inputs.propose_destructive_change.parse(raw);
+    if ("baseRevision" in data) baseRevision = data.baseRevision;
     if ("replaceAll" in data) {
       const deleted = new Set(data.removeNodes),
         removed = new Set(data.removeEdges);
@@ -122,6 +134,7 @@ export function draw(old: Graph, action: Action, raw: unknown) {
           "Unknown connection " + key,
         );
       if (data.replaceAll) {
+        mode = "replace";
         nodes = [];
         edges = [];
       } else {
@@ -262,16 +275,8 @@ export function draw(old: Graph, action: Action, raw: unknown) {
       });
     nodes.push(...fresh.filter((n) => n.parentId));
   }
-  const validated = canvasSnapshotSyncSchema.safeParse({
-    nodes,
-    edges,
-    baseRevision: old.revision,
-  });
-  ensure(
-    validated.success,
-    validated.error?.issues[0]?.message ?? "Invalid graph",
-  );
-  return { nodes, edges, revision: old.revision };
+  const patch = patchFromDrawing(old, { nodes, edges }, baseRevision, mode);
+  return compilePatch(old, patch).graph;
 }
 export function inspect(graph: Graph) {
   const connected = new Set(graph.edges.flatMap((e) => [e.source, e.target]));

@@ -135,6 +135,7 @@ export interface WorkspaceLeftSidebarProps {
   expanded: boolean;
   onToggleExpand: () => void;
   workspaceId: string;
+  revisionRef?: { readonly current: number };
   planDisabled: boolean;
   onBeforePlanApply: (snapshot?: { nodes: Node[]; edges: Edge[] }) => void;
   onPlanApplied: (
@@ -151,6 +152,7 @@ export function WorkspaceLeftSidebar({
   expanded,
   onToggleExpand,
   workspaceId,
+  revisionRef,
   planDisabled,
   onBeforePlanApply,
   onPlanApplied,
@@ -176,6 +178,7 @@ export function WorkspaceLeftSidebar({
   const [pendingChange, setPendingChange] = useState<{
     workspaceId: string;
     base: string;
+    baseRevision: number;
     result: ReturnType<typeof executeCanvasToolCalls>;
     preview: CanvasChangePreview;
     message: JenkosAgentMessage;
@@ -222,7 +225,10 @@ export function WorkspaceLeftSidebar({
       setPreviewError("Editing is unavailable. No changes were applied.");
       return;
     }
-    if (!canvasMatchesPreview(pendingChange.base, latestNodes, latestEdges)) {
+    if (
+      pendingChange.baseRevision !== (revisionRef?.current ?? 0) ||
+      !canvasMatchesPreview(pendingChange.base, latestNodes, latestEdges)
+    ) {
       setPreviewError(
         "The canvas changed since this preview was created. Cancel and ask again to review an updated proposal.",
       );
@@ -361,12 +367,15 @@ export function WorkspaceLeftSidebar({
             "Select at least one node or connection, or change the scope to entire canvas.",
           );
         }
+        const baseRevision = revisionRef?.current ?? 0;
         const initialCanvas = JSON.stringify({
           nodes: currentNodes,
           edges: currentEdges,
         });
 
         const agentResult = await runJenkosAgent({
+          baseRevision,
+          revisionRef,
           userPrompt,
           history,
           signal,
@@ -395,7 +404,10 @@ export function WorkspaceLeftSidebar({
           const canvasChangedWhileWaiting =
             initialCanvas !==
             JSON.stringify({ nodes: latestNodes, edges: latestEdges });
-          if (canvasChangedWhileWaiting) {
+          if (
+            canvasChangedWhileWaiting ||
+            baseRevision !== (revisionRef?.current ?? 0)
+          ) {
             throw new Error(
               "The canvas changed while the diagram was being generated. No changes were applied; please try again.",
             );
@@ -415,6 +427,7 @@ export function WorkspaceLeftSidebar({
             setPendingChange({
               workspaceId,
               base: initialCanvas,
+              baseRevision,
               result: canvasResult,
               preview,
               message: agentResult.message,
@@ -487,6 +500,7 @@ export function WorkspaceLeftSidebar({
       screenToFlowPosition,
       messages,
       editScope,
+      revisionRef,
       workspaceId,
       onBeforePlanApply,
       onPlanApplied,
@@ -940,6 +954,7 @@ export function WorkspaceLeftSidebar({
                   <ArchitecturePlans
                     key={workspaceId}
                     workspaceId={workspaceId}
+                    revisionRef={revisionRef}
                     prompt={input}
                     model={selectedModel}
                     disabled={isLoading || planDisabled}

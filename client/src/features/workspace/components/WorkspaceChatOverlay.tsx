@@ -7,7 +7,11 @@ import {
 
 interface Props extends Pick<
   WorkspaceLeftSidebarProps,
-  "workspaceId" | "planDisabled" | "onBeforePlanApply" | "onPlanApplied"
+  | "workspaceId"
+  | "revisionRef"
+  | "planDisabled"
+  | "onBeforePlanApply"
+  | "onPlanApplied"
 > {
   visible: boolean;
   collapsed: boolean;
@@ -30,6 +34,7 @@ export function WorkspaceChatOverlay({
   onExpand,
   onToggleWidth,
   workspaceId,
+  revisionRef,
   planDisabled,
   onBeforePlanApply,
   onPlanApplied,
@@ -71,6 +76,7 @@ export function WorkspaceChatOverlay({
           expanded={expanded}
           onToggleExpand={onToggleWidth}
           workspaceId={workspaceId}
+          revisionRef={revisionRef}
           planDisabled={planDisabled}
           onBeforePlanApply={onBeforePlanApply}
           onPlanApplied={onPlanApplied}
