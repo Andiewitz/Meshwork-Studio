@@ -91,7 +91,14 @@ function buildGeminiPayload(request: GeminiRequest, model: string) {
             ...(request.pinnedRun && m.nativeCallId
               ? { id: m.nativeCallId }
               : {}),
-            response: responseObj,
+            // Gemini expects a Struct even for a list-valued tool (e.g. catalog).
+            response:
+              request.pinnedRun &&
+              (typeof responseObj !== "object" ||
+                responseObj === null ||
+                Array.isArray(responseObj))
+                ? { output: responseObj }
+                : responseObj,
           },
         });
         return { role: "user", parts };

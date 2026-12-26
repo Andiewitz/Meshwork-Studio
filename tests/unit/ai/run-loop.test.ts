@@ -40,9 +40,10 @@ it("replays signed Gemini calls and groups parallel results without leaking prov
       }),
     );
   vi.stubGlobal("fetch", fetch);
+  const read = vi.fn(async () => ["server", "queue"]);
   const result = await runLoop(
     [{ role: "user", content: "read" }],
-    tools,
+    { ...tools, read: { ...tool, execute: read } },
     (request) =>
       createGeminiChatCompletion("fixture", {
         ...request,
@@ -54,6 +55,10 @@ it("replays signed Gemini calls and groups parallel results without leaking prov
   expect(result.metrics.calls).toBe(3);
   const body = JSON.parse(fetch.mock.calls[1][1].body);
   expect(body.contents[1].parts).toEqual(parts);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(body.contents[2].parts[0].functionResponse.response).toEqual({
+    output: ["server", "queue"],
+  });
   expect(
     body.contents[2].parts.map(
       (p: { functionResponse: { id: string } }) => p.functionResponse.id,
@@ -70,9 +75,11 @@ it("allows one correction and stops on repeated invalid actions or budget exhaus
   await expect(
     runLoop([], tools, async () => turn("bad"), signal),
   ).rejects.toThrow(ToolFailure);
-  await expect(
-    runLoop([], tools, async () => turn("read"), signal),
-  ).rejects.toThrow(BudgetExceeded);
+  const repeating = vi.fn(async () => turn("read"));
+  await expect(runLoop([], tools, repeating, signal)).rejects.toThrow(
+    BudgetExceeded,
+  );
+  expect(repeating).toHaveBeenCalledTimes(2);
   await expect(
     runLoop([], tools, async () => turn("read"), AbortSignal.abort()),
   ).rejects.toThrow();

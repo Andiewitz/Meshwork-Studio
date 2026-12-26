@@ -50,6 +50,7 @@ export async function runLoop(
   signal: AbortSignal,
 ) {
   const messages = initial.slice();
+  const completed = new Set<string>();
   let tokens = 0,
     calls = 0,
     repairs = 0;
@@ -89,6 +90,7 @@ export async function runLoop(
     )
       throw new BudgetExceeded();
     messages.push(reply);
+    const results = new Map<string, unknown>();
     for (const call of batch) {
       signal.throwIfAborted();
       const name = call.function.name;
@@ -112,7 +114,13 @@ export async function runLoop(
                 .map((i) => i.path.join("."))
                 .join(", "),
           );
-        value = await tool.execute(parsed.data);
+        const key = JSON.stringify([name, parsed.data]);
+        if (completed.has(key)) throw new BudgetExceeded();
+        // Preserve every native call ID in parallel replies while reading once.
+        value = results.has(key)
+          ? results.get(key)
+          : await tool.execute(parsed.data);
+        results.set(key, value);
         signal.throwIfAborted();
         if (tool.terminal)
           return {
@@ -131,6 +139,7 @@ export async function runLoop(
         content: JSON.stringify(value),
       });
     }
+    for (const key of results.keys()) completed.add(key);
   }
   throw new BudgetExceeded();
 }
