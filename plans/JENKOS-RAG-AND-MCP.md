@@ -4,6 +4,10 @@
 
 **Since the audit** the workspace added [local context compaction](../client/src/features/workspace/agent/compact-history.ts) in `b8859b3` and now sends connection kinds. These changes reduce prompt size. Project retrieval and citation checks remain planned. The [Artifacts follow-up](#artifacts) adds five commits after the initial sprint.
 
+## Implementation log
+
+**01 · Baseline at `5d0a0f3`.** [Save-flow cases](../tests/unit/ai/save-flow.test.ts) use [pinned evidence](../tests/unit/ai/fixtures/save-flow.json) from `1014f80` plus a synthetic stale decision and a restricted project. Full generation kept all four edges. Incremental generation kept three and dropped the 409 response. A later missing endpoint left the earlier graph in place. Updating an absent node created it. Replaying the same three stable IDs created three more nodes. These are local executor observations. Evidence retrieval and access enforcement have no baseline implementation yet.
+
 ## What should work by the demo
 
 Ask **“Draw how Meshwork saves a diagram. Show me what happens if two people save at once. Would adding a queue help?”** Start with a real workspace and a pinned set of project sources.

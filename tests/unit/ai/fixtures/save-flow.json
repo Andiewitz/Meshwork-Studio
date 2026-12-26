@@ -1,0 +1,105 @@
+{
+  "question": "How does Meshwork save a canvas and respond to a stale revision?",
+  "allowedWorkspace": "studio",
+  "sources": [
+    {
+      "id": "contract",
+      "workspaceId": "studio",
+      "revision": "1014f80f9f29645192559411622796355578a936",
+      "path": "server/shared/routes.ts",
+      "startLine": 197,
+      "endLine": 203,
+      "text": "    syncCanvas: {\n      method: \"POST\" as const,\n      path: \"/api/v1/workspaces/:id/canvas\" as const,\n      input: canvasSyncSchema,\n      responses: {\n        200: z.object({ success: z.boolean(), revision: z.number().int() }),\n        409: errorSchemas.validation,"
+    },
+    {
+      "id": "handler",
+      "workspaceId": "studio",
+      "revision": "1014f80f9f29645192559411622796355578a936",
+      "path": "server/services/canvas/routes/canvas-routes.ts",
+      "startLine": 142,
+      "endLine": 166,
+      "text": "      const { baseRevision } = input.data;\n      try {\n        let snapshot: CanvasSnapshot;\n        if (\"changes\" in input.data) {\n          snapshot = await canvasStorage.syncCanvasChanges(\n            id,\n            input.data.changes,\n            baseRevision,\n          );\n        } else {\n          const revision = await canvasStorage.syncCanvas(\n            id,\n            input.data.nodes,\n            input.data.edges,\n            baseRevision,\n          );\n          snapshot = {\n            nodes: input.data.nodes,\n            edges: input.data.edges,\n            revision,\n          };\n        }\n        await cacheCanvas(id, snapshot, baseRevision);\n        res.set(\"ETag\", canvasEtag(snapshot.revision));\n        res.json({ success: true, revision: snapshot.revision });"
+    },
+    {
+      "id": "conflict",
+      "workspaceId": "studio",
+      "revision": "1014f80f9f29645192559411622796355578a936",
+      "path": "server/services/canvas/routes/canvas-routes.ts",
+      "startLine": 177,
+      "endLine": 185,
+      "text": "        if (err instanceof CanvasRevisionConflictError) {\n          return fail(\n            req,\n            res,\n            err.code,\n            \"Canvas changed elsewhere. Reload before saving again.\",\n            { extra: { revision: err.currentRevision } },\n          );\n        }"
+    },
+    {
+      "id": "status",
+      "workspaceId": "studio",
+      "revision": "1014f80f9f29645192559411622796355578a936",
+      "path": "server/lib/error-codes.ts",
+      "startLine": 60,
+      "endLine": 60,
+      "text": "  CANVAS_REVISION_CONFLICT: 409,"
+    },
+    {
+      "id": "storage",
+      "workspaceId": "studio",
+      "revision": "1014f80f9f29645192559411622796355578a936",
+      "path": "server/services/canvas/db/storage.ts",
+      "startLine": 1,
+      "endLine": 6,
+      "text": "// Canvas storage selector. DynamoDB is the single persistence path;\n// CANVAS_DDB_TABLE names the table and DYNAMODB_ENDPOINT points at\n// dynamo-local in development.\nimport { DynamoCanvasStorage } from \"./dynamo\";\n\nexport const canvasStorage = new DynamoCanvasStorage();"
+    },
+    {
+      "id": "persistence",
+      "workspaceId": "studio",
+      "revision": "1014f80f9f29645192559411622796355578a936",
+      "path": "docs/architecture/PERSISTENCE.md",
+      "startLine": 19,
+      "endLine": 27,
+      "text": "Every save uses the submitted base revision: a concurrent edit is rejected\nrather than silently overwritten. The service returns the same public success\nand error envelopes as `main`.\n\nA DynamoDB item at `pk = ws#{workspaceId}, sk = doc` is the sole authority\nfor a committed canvas. It contains a revision, a unique publication token,\nand a pointer to one complete compressed snapshot. A conditional head write\nmakes the new snapshot visible all at once. A failed or concurrent publication\ncannot expose a partially written revision."
+    },
+    {
+      "id": "runtime",
+      "workspaceId": "studio",
+      "revision": "1014f80f9f29645192559411622796355578a936",
+      "path": "docs/architecture/SERVICE_BOUNDARIES.md",
+      "startLine": 6,
+      "endLine": 10,
+      "text": "Meshwork Studio runs as a Node app plus a Go login service. The code is\norganised into domain services (workspace, team, AI, metrics, canvas) so that\na future split into separate services won't require shared database access.\nThe Node modules still share one runtime and event bus; they are not\nindependently deployable services. The"
+    },
+    {
+      "id": "manifest",
+      "workspaceId": "studio",
+      "revision": "1014f80f9f29645192559411622796355578a936",
+      "path": "package.json",
+      "startLine": 67,
+      "endLine": 70,
+      "text": "    \"@aws-sdk/client-dynamodb\": \"^3.1118.0\",\n    \"@aws-sdk/client-s3\": \"^3.1118.0\",\n    \"@aws-sdk/client-ssm\": \"^3.1118.0\",\n    \"@aws-sdk/lib-dynamodb\": \"^3.1118.0\","
+    },
+    {
+      "id": "old-note",
+      "workspaceId": "studio",
+      "revision": "synthetic-v1",
+      "path": "decisions/legacy.md",
+      "text": "The canvas service stores all diagrams in PostgreSQL."
+    },
+    {
+      "id": "restricted",
+      "workspaceId": "other",
+      "revision": "synthetic-v2",
+      "path": "decisions/storage.md",
+      "text": "Canvas saves in this project use private-store-712."
+    }
+  ],
+  "expectedEvidence": {
+    "post": ["contract", "handler"],
+    "write": ["handler", "storage", "persistence"],
+    "saved": ["handler", "contract"],
+    "stale": ["conflict", "status"],
+    "nodeModule": ["runtime"]
+  },
+  "conflicting": ["old-note", "storage"],
+  "partial": {
+    "sources": ["manifest"],
+    "storage": "unknown"
+  },
+  "denied": ["restricted"]
+}
