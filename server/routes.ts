@@ -174,6 +174,10 @@ export async function registerRoutes(
             return users.some((user) => user.id === userId);
           },
           canvas: CanvasService.readRunCanvas,
+          drawing: async (id) =>
+            (await CanvasService.readConnectorDiagram(
+              id,
+            )) as unknown as import("../diagram/patch").Graph,
           async source(workspaceId, ref) {
             if (ref.kind === "evidence")
               return process.env.CLEO_RETRIEVAL === "1" && evidence

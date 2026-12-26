@@ -1,3 +1,5 @@
+import { searchEvidence, querySchema } from "../evidence/search";
+import { traceFlow, traversal } from "../../../../diagram/trace";
 import type { Router, Request, Response } from "express";
 import { z } from "zod";
 import { csrfProtect } from "../../../auth";
@@ -153,5 +155,33 @@ export function registerProjectRoutes(
       await context.evidence!.revoke(run.workspaceId, input.id, input.revision);
       return { revoked: true };
     },
+  );
+  route(
+    "evidence/search",
+    z.strictObject({ run, query: querySchema, trace: traversal.optional() }),
+    async ({ run, input }) => {
+      const evidence = await searchEvidence(
+        context.evidence!,
+        run.workspaceId,
+        run.input.sources,
+        input.query,
+      );
+      if (!input.trace) return evidence;
+      const graph = await context.runs!.drawing!(run.workspaceId);
+      if (graph.revision !== run.input.baseRevision) throw new RunConflict();
+      return { ...evidence, graph: traceFlow(graph, input.trace) };
+    },
+  );
+  route(
+    "evidence/read",
+    z.strictObject({ run, id: z.string().regex(/^[a-f0-9]{64}$/) }),
+    async ({ run, input }) =>
+      searchEvidence(
+        context.evidence!,
+        run.workspaceId,
+        run.input.sources,
+        "",
+        { id: input.id },
+      ),
   );
 }

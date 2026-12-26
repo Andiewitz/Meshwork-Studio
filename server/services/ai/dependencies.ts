@@ -12,6 +12,9 @@ export interface SourceRef {
 }
 
 export interface RunReaders {
+  drawing?(
+    workspaceId: string,
+  ): Promise<import("../../../diagram/patch").Graph>;
   eligible(userId: string): Promise<boolean>;
   workspaces: WorkspaceSummaryReader;
   directAccess: WorkspaceAccessReader;

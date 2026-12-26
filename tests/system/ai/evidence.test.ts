@@ -1,3 +1,4 @@
+import { searchEvidence, verifyCitations } from "@services/ai/evidence/search";
 import { it, expect } from "vitest";
 import pg from "pg";
 import { MIGRATIONS } from "@services/ai/db/migrations";
@@ -38,6 +39,23 @@ it.skipIf(!process.env.CLEO_TEST_DATABASE_URL)(
         JSON.stringify((await pool.query("select * from cleo_chunks")).rows),
       ).not.toContain("secret");
       expect(await store.grant("other", "doc")).toBeNull();
+      const pins = [{ id: "doc", revision: "a", kind: "evidence" as const }];
+      const pack = await searchEvidence(store, "studio", pins, "saveCanvas");
+      expect(pack.hits[0].first).toBe(1);
+      expect(verifyCitations(pack.hits, pack.hits)).toHaveLength(1);
+      expect(() =>
+        verifyCitations(pack.hits, [{ ...pack.hits[0], revision: "forged" }]),
+      ).toThrow();
+      expect(
+        (await searchEvidence(store, "other", pins, "saveCanvas")).hits,
+      ).toHaveLength(0);
+      expect(
+        (
+          await searchEvidence(store, "studio", pins, "saveCanvas", {
+            generation: true,
+          })
+        ).hits,
+      ).toHaveLength(0);
       const results = await Promise.allSettled([
         save("b", "a"),
         save("c", "a"),
