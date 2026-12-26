@@ -6,6 +6,7 @@ import { Router, Request, Response } from "express";
 import { createChildLogger } from "@server/lib/logger";
 import { fail } from "@server/lib/error-envelope";
 import { logTraceback } from "@server/lib/traceback";
+import { registerRunRoutes } from "./run-routes";
 import { registerKeyRoutes } from "./key-routes";
 import { registerConversationRoutes } from "./conversation-routes";
 import { registerMemoryRoutes } from "./memory-routes";
@@ -85,6 +86,7 @@ export function createAIRoutes(context: AIRouteDependencies) {
   const conditionalCsrf = csrfProtect;
 
   registerKeyRoutes(router, context);
+  registerRunRoutes(router, context);
 
   // Proxy chat completion request
   router.post(

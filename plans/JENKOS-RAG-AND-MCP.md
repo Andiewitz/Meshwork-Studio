@@ -1,6 +1,6 @@
 # Cleo and MCP · Grounded architecture sprint
 
-**In progress · 03 of 16 core steps complete.** The original audit used `1014f80` on main. Numerical gates remain proposed targets. Local tests use deterministic tool inputs without paid model calls.
+**In progress · 04 of 16 core steps complete.** The original audit used `1014f80` on main. Numerical gates remain proposed targets. Local tests use deterministic tool inputs without paid model calls.
 
 **Since the audit** the workspace added [local context compaction](../client/src/features/workspace/agent/compact-history.ts) in `b8859b3` and now sends connection kinds. These changes reduce prompt size. Project retrieval and citation checks remain planned. The [Artifacts follow-up](#artifacts) adds five commits after the initial sprint.
 
@@ -12,7 +12,9 @@
 
 **03 · Revision-bound diagram patches.** Chat, saved plans and the connector use [the shared compiler](../diagram/patch.ts) for typed operations, graph checks, scope constraints and diffs. [Parity tests](../tests/unit/ai/diagram-patch.test.ts) compare directed messages and component identities. Studio and MCP retain their rendering and layout adapters. New saved plans record their base revision. Legacy plans still compare the complete saved fingerprint.
 
-**Up next.** Step 04 establishes workspace and source permissions before ingestion. The corpus above supplies test data only. No project content is indexed or sent to an embedding provider by these changes.
+**04 · Run access.** The [workspace run preflight](../server/services/ai/routes/run-routes.ts) checks active, verified identity, direct grants, access epoch, pinned source metadata and the live saved canvas. [HTTP tests](../tests/integration/ai/run-access.test.ts) use injected readers. Viewers can request explanation and review. Owners and editors can also request proposals. This endpoint has no write or provider capability. It accepts explicitly referenced saved plans and denies indexed evidence until a publication reader is available.
+
+**Up next.** Step 05 adds versioned ingestion and publication checks. Step 06 adds bounded graph traversal. The corpus above supplies test data only. No project content is indexed or sent to an embedding provider by these changes.
 
 ## What should work by the demo
 

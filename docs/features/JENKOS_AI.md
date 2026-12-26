@@ -158,6 +158,24 @@ The list endpoint returns something like:
 [{ "id": "uuid", "provider": "openai", "keyHint": "...wxyz", "isActive": true }]
 ```
 
+### Workspace run preflight
+
+`POST /api/v1/jenkos/workspaces/:workspaceId/runs/resolve` checks a proposed run against the signed-in user's current access and the saved canvas. Use the normal session and CSRF headers.
+
+```json
+{
+  "intent": "explain",
+  "baseRevision": 7,
+  "selection": { "nodeIds": ["api"], "edgeIds": [] },
+  "sources": []
+}
+```
+
+- Active, verified viewers may use `explain` and `review`. Editors and owners may also use `propose`. No intent applies a change.
+- Selection and sources are optional. Include up to eight saved plans as `{ "kind": "plan", "id": "<plan ID>", "revision": "<plan createdAt>" }`. Indexed evidence is disabled until publication checks are available.
+- Success returns only workspace ID, revision, intent and source references. The response grants no reusable authority. Each future run or tool must check access again.
+- Invalid requests return 400, denied access returns 403, a stale canvas or selection returns 409 and reader outages return 503. This route never invokes a model, searches project content or returns source excerpts. Ordinary chat still uses the existing proxy.
+
 ### Making AI Requests
 
 ```http

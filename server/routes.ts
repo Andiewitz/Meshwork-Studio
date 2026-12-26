@@ -2,6 +2,7 @@ import { registerConnectorBridge } from "./connector-bridge";
 import { registerAccountCleanupInternalRoutes } from "./lib/account-cleanup-internal";
 import type { Express } from "express";
 import type { Server } from "http";
+import { getCollaboratorProfiles } from "./auth/internal-client";
 import { initAuth, optionalAuth, requireAuth } from "./auth";
 import { ensureSchema } from "./lib/migrate";
 import { pool as workspacePool } from "@services/workspace/db/connection";
@@ -152,7 +153,27 @@ export async function registerRoutes(
       const { MIGRATIONS } = await import("@services/ai/db/migrations");
       await ensureSchema("ai", pool, MIGRATIONS);
       const { AIService } = await import("@services/ai");
-      AIService.initialize(app, { isAuthenticated: requireAuth, eventBus });
+      AIService.initialize(app, {
+        isAuthenticated: requireAuth,
+        eventBus,
+        runs: {
+          workspaces,
+          directAccess,
+          async eligible(userId) {
+            // Auth only returns active, verified accounts. Don't rely on a
+            // still-valid session assertion after a suspension.
+            const { users } = await getCollaboratorProfiles([userId]);
+            return users.some((user) => user.id === userId);
+          },
+          canvas: CanvasService.readRunCanvas,
+          async source(workspaceId, ref) {
+            // Indexed evidence is unavailable until the ingestion service
+            // can verify its publication state and visibility.
+            if (ref.kind !== "plan") return null;
+            return CanvasService.readPlanSource(workspaceId, ref.id);
+          },
+        },
+      });
     } catch (error) {
       log.error({ err: error }, "AI unavailable during startup");
       throw error;

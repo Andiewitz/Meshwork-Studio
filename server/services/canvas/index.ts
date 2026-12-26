@@ -16,7 +16,10 @@ import type { CanvasDependencies } from "./dependencies";
 import { copyWorkspaceCanvas } from "./copy-workspace";
 import { purgePlans } from "./purge-plans";
 import { logTraceback } from "@server/lib/traceback";
-import { closeArchitectureArtifacts } from "./db/architecture-artifacts";
+import {
+  architectureArtifacts,
+  closeArchitectureArtifacts,
+} from "./db/architecture-artifacts";
 import { registerArchitectureArtifactRoutes } from "./routes/architecture-artifact-routes";
 
 const log = createChildLogger("canvas-service");
@@ -24,6 +27,31 @@ const log = createChildLogger("canvas-service");
 let tableSetup: Promise<void> | undefined;
 
 export class CanvasService {
+  static async readRunCanvas(workspaceId: string, includeIds: boolean) {
+    if (!includeIds)
+      return {
+        revision: await canvasStorage.getCanvasRevision(workspaceId),
+        nodes: [],
+        edges: [],
+      };
+    const graph = await canvasStorage.getCanvas(workspaceId);
+    return {
+      revision: graph.revision,
+      nodes: graph.nodes.map(({ id }) => ({ id })),
+      edges: graph.edges.map(({ id }) => ({ id })),
+    };
+  }
+  static async readPlanSource(workspaceId: string, id: string) {
+    const plan = await architectureArtifacts.get(workspaceId, id);
+    if (!plan) return null;
+    return {
+      workspaceId,
+      kind: "plan" as const,
+      id: plan.id,
+      revision: plan.createdAt,
+      visibility: "workspace" as const,
+    };
+  }
   static readConnectorDiagram(id: string) {
     return canvasStorage.getCanvas(id);
   }
