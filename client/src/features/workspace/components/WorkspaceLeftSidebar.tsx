@@ -138,6 +138,7 @@ export interface WorkspaceLeftSidebarProps {
   expanded: boolean;
   onToggleExpand: () => void;
   workspaceId: string;
+  rootCanvas?: () => { title: string; nodes: Node[]; edges: Edge[] };
   revisionRef?: { readonly current: number };
   saveStatus?: string;
   planDisabled: boolean;
@@ -156,6 +157,7 @@ export function WorkspaceLeftSidebar({
   expanded,
   onToggleExpand,
   workspaceId,
+  rootCanvas,
   revisionRef,
   saveStatus,
   planDisabled,
@@ -854,19 +856,19 @@ export function WorkspaceLeftSidebar({
 
         <div className="assistant-composer-wrap">
           <div className="assistant-tools">
-            {import.meta.env.VITE_CLEO_RETRIEVAL === "1" && (
-              <ProjectResearch
-                key={workspaceId}
-                workspaceId={workspaceId}
-                revisionRef={revisionRef}
-                prompt={input}
-                model={selectedModel}
-                disabled={isLoading || saveStatus !== "saved"}
-                readOnly={planDisabled}
-                graph={{ nodes, edges, revision: revisionRef?.current ?? 0 }}
-                review={reviewResearch}
-              />
-            )}
+            <ProjectResearch
+              rootCanvas={rootCanvas}
+              researchEnabled={import.meta.env.VITE_CLEO_RETRIEVAL === "1"}
+              key={workspaceId}
+              workspaceId={workspaceId}
+              revisionRef={revisionRef}
+              prompt={input}
+              model={selectedModel}
+              disabled={isLoading || saveStatus !== "saved"}
+              readOnly={planDisabled}
+              graph={{ nodes, edges, revision: revisionRef?.current ?? 0 }}
+              review={reviewResearch}
+            />
             <button
               type="button"
               disabled={isLoading}

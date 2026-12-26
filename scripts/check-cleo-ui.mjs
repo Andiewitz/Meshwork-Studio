@@ -23,7 +23,9 @@ import "./app-chrome-theme.css";
 import "./workspace-theme.css";
 import "@xyflow/react/dist/style.css";
 import {ProjectResearch} from "./features/workspace/components/ProjectResearch"
-createRoot(document.getElementById("root")!).render(<div className="paper p-4"><ProjectResearch workspaceId="${project}" graph={{nodes:[],edges:[],revision:3}} revisionRef={{current:3}} prompt="How does a save conflict work?" model="gemini-4-helium" disabled={false} review={result=>window.review=result}/></div>)
+createRoot(document.getElementById("root")!).render(<div className="paper p-4"><ProjectResearch workspaceId="${project}" rootCanvas={()=>({title:"Order processing",nodes:[
+{id:"orders-api",type:"server",position:{x:80,y:140},data:{label:"Orders API"}},
+{id:"store",type:"database",position:{x:400,y:140},data:{label:"Order store"}}],edges:[{id:"write",source:"orders-api",target:"store"}]})} graph={{nodes:[],edges:[],revision:3}} revisionRef={{current:3}} prompt="How does a save conflict work?" model="gemini-4-helium" disabled={false} review={result=>window.review=result}/></div>)
 `;
       },
     },
@@ -47,7 +49,58 @@ try {
         ? route.continue()
         : route.abort(),
     );
-    let versions = [];
+    const files = new Map();
+    function saveFile(id, document, parent = null) {
+      const versions = files.get(id)?.versions ?? [];
+      versions.push({
+        id: randomUUID(),
+        author: "Owner",
+        createdAt: new Date().toISOString(),
+        parent,
+        schemaVersion: 1,
+        contentHash: "a".repeat(64),
+        document,
+      });
+      files.set(id, { id, versions, drafts: [] });
+    }
+    for (const [folder, title, source] of [
+      [
+        "plans",
+        "API migration",
+        "# API migration\n\nSwitch writers to the new orders endpoint.",
+      ],
+      [
+        "documents",
+        "Save and restore",
+        `# Save and restore
+
+Every save includes the last revision the editor saw. This keeps two people working on the same diagram from overwriting each other’s changes.
+
+## When a save succeeds
+
+The API writes the new canvas and returns **200 OK** with an updated revision. The editor uses that revision for the next save.
+
+## When edits conflict
+
+If another person saved first, the API returns \`409 Conflict\`. Keep the local changes until the author has reviewed both versions.
+
+1. Download the current **root.json** as a backup.
+2. Open the latest saved canvas and compare the changed nodes.
+3. Reapply the edits you want to keep and save again.`,
+      ],
+      [
+        "instructions",
+        "Canvas guidelines",
+        "# Canvas guidelines\n\nLabel all connections.",
+      ],
+    ])
+      saveFile(randomUUID(), {
+        folder,
+        title,
+        kind: "markdown",
+        source,
+        references: [],
+      });
     await page.route("**/api/v1/**", async (route) => {
       const path = new URL(route.request().url()).pathname;
       let json;
@@ -81,19 +134,18 @@ try {
         path.endsWith("/artifacts") &&
         route.request().method() === "GET"
       )
-        json = { items: [] };
+        json = {
+          items: [...files.values()].map(({ id, versions }) => {
+            const { kind, folder, title } = versions.at(-1).document;
+            return { id, kind, folder, title, drafts: 0 };
+          }),
+        };
+      else if (path.includes("/artifacts/"))
+        json = files.get(path.split("/").at(-1));
       else if (path.endsWith("/artifacts")) {
         const { id, document, expectedHead } = route.request().postDataJSON();
-        versions.push({
-          id: randomUUID(),
-          author: "Owner",
-          createdAt: new Date().toISOString(),
-          parent: expectedHead,
-          schemaVersion: 1,
-          contentHash: "a".repeat(64),
-          document,
-        });
-        json = { history: { id, versions, drafts: [] } };
+        saveFile(id, document, expectedHead);
+        json = { history: files.get(id) };
       } else return route.abort();
       return route.fulfill({ json });
     });
@@ -102,9 +154,87 @@ try {
     const click = async (name) =>
       page.getByRole("button", { name, exact: true }).click();
     try {
+      const shot = async (name) => {
+        if (process.env.CLEO_SCREENSHOTS)
+          await page.screenshot({
+            animations: "disabled",
+            path:
+              process.env.CLEO_SCREENSHOTS + "/" + name + "-" + width + ".png",
+          });
+      };
+      const browse = async () => {
+        if (width < 720) await click("Browse files");
+      };
+      await page.evaluate(
+        () => (document.documentElement.dataset.theme = "dark"),
+      );
+      await click("Artifacts");
+      await page.getByText("Save and restore.md").waitFor();
+      await shot("tree");
+      await click("root.json");
+      await page.getByText('"Orders API"', { exact: true }).waitFor();
+      await shot("root");
+      const [root] = await Promise.all([
+        page.waitForEvent("download"),
+        click("Download file"),
+      ]);
+      assert.equal(root.suggestedFilename(), "root.json");
+      const data = JSON.parse(await readFile(await root.path(), "utf8"));
+      assert.equal(data.version, 1);
+      assert.equal(data.title, "Order processing");
+      assert.equal(data.edges[0].source, data.nodes[0].id);
+      await browse();
+      await click("Plans");
+      assert.equal(await page.getByText("API migration.md").count(), 0);
+      await click("Plans");
+      await click("Save and restore.md");
+      await page
+        .getByRole("heading", { name: "When edits conflict" })
+        .waitFor();
+      assert.ok(
+        await page
+          .locator(".file-body")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
+      await shot("files");
+      await page.evaluate(
+        () => (document.documentElement.dataset.theme = "light"),
+      );
+      await shot("light");
+      await browse();
+      await page.getByLabel("Filter files").fill("guidelines");
+      assert.equal(
+        await page
+          .locator(".file-tree")
+          .getByText("Save and restore.md")
+          .count(),
+        0,
+      );
+      await click("Canvas guidelines.md");
+      await page.getByRole("heading", { name: "Canvas guidelines" }).waitFor();
+      await browse();
+      await click("New file in Instructions");
+      await page.getByLabel("File name").fill("Naming rules");
+      const body = page.getByRole("textbox", { name: "File contents" });
+      await body.fill("Use **short names**.");
+      await click("Save file");
+      await page.getByText("File saved.").waitFor();
+      await browse();
+      await click("root.json");
+      await browse();
+      await click("API migration.md");
+      await page.getByRole("heading", { name: "API migration" }).waitFor();
+      await browse();
+      await click("Naming rules.md");
+      await page.getByText("short names", { exact: true }).waitFor();
+      await click("Close");
       await click("Project sources");
       await click("Ask Cleo");
       await click("Open artifact");
+      await page
+        .locator(".file-prose strong")
+        .filter({ hasText: "Two outcomes" })
+        .waitFor();
       await page
         .locator(".react-flow__edge")
         .first()
@@ -158,24 +288,24 @@ try {
       );
       assert.equal(exported.version, 1);
       const box = await page
-        .getByRole("button", { name: "Save version" })
+        .getByRole("button", { name: "Save file" })
         .boundingBox();
       assert.ok(box.x >= 0 && box.x + box.width <= width);
-      await click("Save version");
-      await page
-        .getByRole("button", { name: "Attach v1 to research" })
-        .waitFor();
-      await click("Source");
-      const area = page.getByLabel("Artifact source");
+      await click("Save file");
+      await page.getByRole("button", { name: "Attach to Cleo" }).waitFor();
+      await click("Edit file");
+      const area = body;
       const source = await area.inputValue();
       await area.fill(source.replace("Store", "Durable store"));
       await click("Back to research");
       await click("Artifacts");
       assert.match(await area.inputValue(), /Durable store/);
-      await click("Save version");
-      await click("Compare");
+      await click("Save file");
+      await page.getByText("File saved.").waitFor();
+      await click("File options");
+      await page.getByRole("menuitem", { name: "Compare versions" }).click();
       await page.locator("pre").filter({ hasText: "Durable store" }).waitFor();
-      await click("Attach v2 to research");
+      await click("Attach to Cleo");
       await page.getByText(/Attached ·/).waitFor();
       await click("Artifacts");
       await click("Back to research");

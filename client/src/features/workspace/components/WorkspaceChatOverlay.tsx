@@ -8,6 +8,7 @@ import {
 interface Props extends Pick<
   WorkspaceLeftSidebarProps,
   | "workspaceId"
+  | "rootCanvas"
   | "revisionRef"
   | "saveStatus"
   | "planDisabled"
@@ -35,6 +36,7 @@ export function WorkspaceChatOverlay({
   onExpand,
   onToggleWidth,
   workspaceId,
+  rootCanvas,
   revisionRef,
   saveStatus,
   planDisabled,
@@ -78,6 +80,7 @@ export function WorkspaceChatOverlay({
           expanded={expanded}
           onToggleExpand={onToggleWidth}
           workspaceId={workspaceId}
+          rootCanvas={rootCanvas}
           revisionRef={revisionRef}
           saveStatus={saveStatus}
           planDisabled={planDisabled}

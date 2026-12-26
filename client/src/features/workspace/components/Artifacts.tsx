@@ -1,38 +1,56 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { z } from "zod";
 import {
   artifactHistory,
+  folderFor,
+  type ArtifactFolder,
   artifactId,
   type ArtifactDocument,
   type ArtifactHistory,
 } from "@shared/artifacts";
 import { secureFetch } from "@/lib/secure-fetch";
-import { ChatMarkdown } from "@/components/ui/streaming-text";
-
-const item = z.object({
-  id: artifactId,
-  title: z.string(),
-  drafts: z.number(),
-});
+import {
+  Copy,
+  Download,
+  Ellipsis,
+  Eye,
+  Paperclip,
+  Pencil,
+  PanelLeft,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import {
+  FileIcon,
+  FileTree,
+  TextReader,
+  DocumentReader,
+  filename,
+  fileItem as item,
+  folders,
+  folderIds,
+} from "./ArtifactFiles";
+import { canvasFile } from "../utils/export-canvas";
+import type { CanvasSnapshot } from "../utils/nested-canvas";
 const blank = (): ArtifactDocument => ({
   title: "Design notes",
   kind: "markdown",
   source: "",
   references: [],
 });
-function download(doc: ArtifactDocument) {
+function download(name: string, source: string) {
   const url = URL.createObjectURL(
-    new Blob([doc.source], { type: "text/plain" }),
+    new Blob([source], {
+      type: name.endsWith(".json") ? "application/json" : "text/plain",
+    }),
   );
   const a = document.createElement("a");
   a.href = url;
-  a.download =
-    doc.title.replace(/[^a-zA-Z0-9_-]+/g, "-") +
-    (doc.kind === "diagram"
-      ? ".json"
-      : doc.kind === "markdown"
-        ? ".md"
-        : ".txt");
+  a.download = name.replace(/[^a-zA-Z0-9._ -]+/g, "-");
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -43,11 +61,15 @@ function comparison(doc: ArtifactDocument, other?: ArtifactDocument) {
       try {
         const drawing = z
           .object({
+            details: z.unknown().optional(),
             components: z.array(z.object({ id: z.string() }).passthrough()),
             connections: z.array(z.object({ id: z.string() }).passthrough()),
           })
           .parse(JSON.parse(d.source));
         return [
+          ...(drawing.details
+            ? JSON.stringify(drawing.details, null, 2).split("\n")
+            : []),
           ...drawing.components.map(
             (c) => "Node " + c.id + " " + JSON.stringify(c),
           ),
@@ -61,8 +83,11 @@ function comparison(doc: ArtifactDocument, other?: ArtifactDocument) {
     }
     return d.source.split("\n");
   };
-  const a = [other.title, ...lines(other)],
-    b = [doc.title, ...lines(doc)];
+  const a = [
+      folders[folderFor(other)] + "/" + filename(other),
+      ...lines(other),
+    ],
+    b = [folders[folderFor(doc)] + "/" + filename(doc), ...lines(doc)];
   return (
     Array.from({ length: Math.max(a.length, b.length) }, (_, i) =>
       a[i] === b[i]
@@ -81,16 +106,20 @@ function comparison(doc: ArtifactDocument, other?: ArtifactDocument) {
 
 export function useArtifactEditor(
   workspaceId: string,
+  rootCanvas: () => CanvasSnapshot & { title: string },
   readOnly: boolean,
   diagram: (
     doc: ArtifactDocument,
     rebase?: (revision: number) => void,
   ) => React.ReactNode,
-  pin: (id: string, revision: string, title: string) => void,
+  pin: undefined | ((id: string, revision: string, title: string) => void),
   promote?: (id: string, revision: string) => Promise<void>,
 ) {
   const path =
     "/api/v1/workspaces/" + encodeURIComponent(workspaceId) + "/artifacts";
+  const [root, setRoot] = useState(true),
+    [started, setStarted] = useState(false),
+    [mobileTree, setMobileTree] = useState(true);
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false);
   const [items, setItems] = useState<z.infer<typeof item>[]>([]);
@@ -145,19 +174,23 @@ export function useArtifactEditor(
     if (!res.ok)
       throw Error(
         res.status === 409
-          ? "This artifact changed. Save a copy or reopen it."
+          ? "File changed. Save a copy or reopen it."
           : res.status === 400
             ? "Check the source and version limits."
-            : "Storage unavailable. You can still edit, copy and download.",
+            : "Project storage unavailable. Local files can still be downloaded.",
       );
     return (await res.json()) as unknown;
   }
   function edit(changes: Partial<ArtifactDocument>) {
-    setDraft({ ...draft, ...changes });
+    if (busy) return;
+    setDraft((current) => ({ ...current, ...changes }));
     setKey(crypto.randomUUID());
     setNotice("");
   }
   function reset(next: ArtifactDocument, data?: ArtifactHistory) {
+    setStarted(true);
+    setRoot(false);
+    setMobileTree(false);
     setHistory(data);
     setId(data?.id ?? crypto.randomUUID());
     setDraft(next);
@@ -171,6 +204,7 @@ export function useArtifactEditor(
   function show(next?: ArtifactDocument) {
     if (busy || (next && !canReplace())) return;
     if (next) reset(next);
+    else setMobileTree(root);
     setOpen(true);
     list();
   }
@@ -196,250 +230,383 @@ export function useArtifactEditor(
       );
       reset(result.history.versions.at(-1)!.document, result.history);
       setItems((list) => [
-        { id, title: draft.title, drafts: 0 },
+        { ...working, drafts: 0 },
         ...list.filter((i) => i.id !== id),
       ]);
-      setNotice("Version saved. The board is unchanged.");
+      setNotice("File saved.");
     });
   }
+  const working = {
+    id,
+    title: draft.title,
+    kind: draft.kind,
+    folder: draft.folder,
+    language: draft.language,
+    drafts: history?.drafts.length ?? 0,
+  };
+  const files = started
+    ? items.some((file) => file.id === id)
+      ? items.map((file) => (file.id === id ? working : file))
+      : [working, ...items]
+    : items;
+  function openFile(target: string) {
+    setMobileTree(false);
+    setNotice("");
+    if (target === "root") {
+      setRoot(true);
+      return;
+    }
+    if (target === id && (dirty || !head)) {
+      setRoot(false);
+      return;
+    }
+    if (!canReplace()) return;
+    void task(async () => {
+      const data = artifactHistory.parse(await api("/" + target));
+      reset(data.versions.at(-1)!.document, data);
+    });
+  }
+  function create(folder: ArtifactFolder) {
+    if (!canReplace()) return;
+    reset({ ...blank(), folder, title: "" });
+  }
+  const rootFile = useMemo(() => {
+    if (!open || !root) return;
+    const { title, nodes, edges } = rootCanvas();
+    return {
+      title,
+      source: JSON.stringify(canvasFile(nodes, edges, title), null, 2),
+      nodes: nodes.length,
+      edges: edges.length,
+    };
+  }, [open, root, rootCanvas]);
+  const name = root ? "root.json" : filename(doc);
+  const content = rootFile?.source ?? doc.source;
+  const editing = !root && tab === "Source" && !picked && !readOnly;
+  const currentFolder = folderFor(doc);
+  const versionLabel = picked
+    ? versions.includes(picked)
+      ? `v${versions.indexOf(picked) + 1}`
+      : "Pending draft"
+    : dirty || !head
+      ? "Unsaved"
+      : `v${versions.length}`;
+  const subtitle = rootFile
+    ? `${rootFile.title} · ${rootFile.nodes} ${rootFile.nodes === 1 ? "node" : "nodes"} · ${rootFile.edges} ${rootFile.edges === 1 ? "connection" : "connections"}`
+    : `${folders[currentFolder]} · ${versionLabel}`;
   const panel = open && (
-    <aside
-      aria-label="Artifact editor"
-      className="overflow-auto min-w-0 p-4 pt-10 border-l border-current/15 w-full md:w-[52%] md:min-w-[38%] md:max-w-[66%] md:resize-x text-sm"
-    >
-      <fieldset disabled={busy} className="min-w-0 space-y-3">
-        <div className="flex flex-wrap gap-2 items-center">
-          <button className="btn" onClick={() => setOpen(false)}>
-            Back to research
-          </button>
-          <strong>
-            {dirty || !head ? "Unsaved" : "Saved · v" + versions.length}
-          </strong>
+    <div className="artifact-files" data-browse={mobileTree}>
+      <FileTree
+        items={files}
+        readOnly={readOnly}
+        active={root ? "root" : id}
+        onFile={openFile}
+        onNew={create}
+        busy={busy}
+        more={nextPage ? () => list(nextPage) : undefined}
+        dirty={dirty ? id : undefined}
+      />
+      <section className="file-reader" aria-label="File contents">
+        <div className="file-toolbar">
           <button
-            className="btn"
-            onClick={() => {
-              if (canReplace()) reset(blank());
-            }}
+            className="file-action file-browse"
+            onClick={() => setMobileTree(true)}
+            aria-label="Browse files"
+            title="Browse files"
           >
-            New
+            <PanelLeft size={18} />
           </button>
-        </div>
-        <select
-          aria-label="Open saved artifact"
-          className="sketch-select w-full"
-          value=""
-          onChange={(e) => {
-            const value = e.target.value;
-            if (!value || !canReplace()) return;
-            void task(async () => {
-              const data = artifactHistory.parse(await api("/" + value));
-              reset(data.versions.at(-1)!.document, data);
-            });
-          }}
-        >
-          <option value="">Open saved artifact…</option>
-          {items.map(({ id: v, title, drafts }) => (
-            <option key={v} value={v}>
-              {title} {drafts ? " · " + drafts + " pending" : ""}
-            </option>
-          ))}
-        </select>
-        {nextPage && (
-          <button className="btn" onClick={() => list(nextPage)}>
-            Load more
-          </button>
-        )}
-        <input
-          aria-label="Artifact title"
-          className="sketch-select w-full"
-          maxLength={200}
-          value={doc.title}
-          readOnly={!!picked}
-          onChange={(e) => edit({ title: e.target.value })}
-        />
-        <div className="flex flex-wrap gap-2">
-          <select
-            aria-label="Artifact type"
-            className="sketch-select"
-            value={doc.kind}
-            disabled={!!picked}
-            onChange={(e) =>
-              edit({ kind: e.target.value as ArtifactDocument["kind"] })
-            }
-          >
-            <option value="markdown">Markdown</option>
-            <option value="diagram">Diagram</option>
-            <option value="code">Code</option>
-          </select>
-          {doc.kind === "code" && (
-            <input
-              className="sketch-select"
-              aria-label="Language"
-              placeholder="Language"
-              value={doc.language ?? ""}
-              readOnly={!!picked}
-              onChange={(e) => edit({ language: e.target.value || undefined })}
-            />
-          )}
-          <select
-            aria-label="Artifact version"
-            className="sketch-select"
-            value={selected}
-            onChange={(e) => {
-              select(e.target.value);
-              setTab("Preview");
-            }}
-          >
-            <option value="">Working copy</option>
-            {versions.map((v, i) => (
-              <option key={v.id} value={v.id}>
-                v{i + 1} · {new Date(v.createdAt).toLocaleDateString()}
-              </option>
-            ))}
-            {history?.drafts.map((v, i) => (
-              <option key={v.id} value={v.id}>
-                Connector draft {i + 1}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          {["Preview", "Source", "Compare"].map((t) => (
-            <button
-              key={t}
-              className="btn"
-              aria-pressed={t === tab}
-              onClick={() => setTab(t)}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-        {tab === "Source" ? (
-          <textarea
-            className="sketch-select w-full font-mono text-xs min-h-64"
-            aria-label="Artifact source"
-            spellCheck={false}
-            maxLength={100000}
-            rows={16}
-            value={doc.source}
-            readOnly={!!picked}
-            onChange={(e) => edit({ source: e.target.value })}
-          />
-        ) : tab === "Compare" ? (
-          <>
-            <select
-              className="sketch-select"
-              aria-label="Compare against"
-              value={base}
-              onChange={(e) => setBase(e.target.value)}
-            >
-              {versions.map((v, i) => (
-                <option key={v.id} value={v.id}>
-                  Against v{i + 1}
-                </option>
-              ))}
-            </select>
-            <pre className="whitespace-pre-wrap break-all text-xs">
-              {comparison(doc, versions.find((v) => v.id === base)?.document)}
-            </pre>
-          </>
-        ) : doc.kind === "diagram" ? (
-          diagram(
-            doc,
-            picked ? undefined : (revision) => edit({ baseRevision: revision }),
-          )
-        ) : doc.kind === "markdown" ? (
-          <ChatMarkdown content={doc.source} />
-        ) : (
-          <pre className="whitespace-pre-wrap break-all text-xs">
-            {doc.source}
-          </pre>
-        )}
-        <div className="flex gap-2 flex-wrap">
-          {saved && (
-            <button
-              className="btn"
-              onClick={() => {
-                pin(id, saved.id, doc.title);
-                setOpen(false);
-              }}
-            >
-              Attach v{versions.indexOf(saved) + 1} to research
-            </button>
-          )}
-          {saved && saved === head && promote && (
-            <button
-              className="btn"
-              onClick={() => {
-                if (
-                  window.confirm(
-                    "Publish this version as a project decision? Anyone with evidence access can search the text, including authorized connectors. This replaces the previously promoted version.",
-                  )
-                )
-                  void task(async () => {
-                    await promote(id, saved.id);
-                    setNotice("Decision published for project search.");
-                  });
-              }}
-            >
-              Publish decision
-            </button>
-          )}
-          {picked ? (
-            <button
-              className="btn"
-              onClick={() => {
-                if (canReplace()) {
-                  setDraft(picked.document);
-                  setKey(crypto.randomUUID());
-                  setNotice("");
-                  select("");
-                  setPending(
-                    history?.drafts.includes(picked) ? picked.id : undefined,
-                  );
-                  setBase(head?.id ?? "");
-                }
-              }}
-            >
-              Restore as draft
-            </button>
-          ) : (
-            <button
-              className="btn btn--primary"
-              disabled={
-                readOnly || !dirty || !doc.title.trim() || !doc.source.trim()
-              }
-              onClick={save}
-            >
-              Save version
-            </button>
-          )}
-          <button className="btn" onClick={() => reset(doc)}>
-            Make a copy
-          </button>
+          <FileIcon kind={root ? "diagram" : doc.kind} />
+          <div className="file-name">
+            <strong title={name}>{name}</strong>
+            <span title={subtitle}>{subtitle} </span>
+          </div>
           <button
-            className="btn"
+            className="file-action"
+            aria-label="Copy contents"
+            title="Copy contents"
             onClick={() =>
               void task(async () => {
-                await navigator.clipboard.writeText(doc.source);
+                await navigator.clipboard.writeText(content);
                 setNotice("Copied");
               })
             }
           >
-            Copy
+            <Copy size={17} />
           </button>
-          <button className="btn" onClick={() => download(doc)}>
-            Download source
+          <button
+            className="file-action"
+            aria-label="Download file"
+            title="Download file"
+            onClick={() => download(name, content)}
+          >
+            <Download size={17} />
           </button>
+          {!root && (
+            <>
+              {!picked && !readOnly && (
+                <button
+                  className="file-action"
+                  aria-label={editing ? "Preview" : "Edit file"}
+                  title={editing ? "Preview" : "Edit file"}
+                  onClick={() => setTab(editing ? "Preview" : "Source")}
+                >
+                  {editing ? <Eye size={17} /> : <Pencil size={16} />}
+                </button>
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className="file-action"
+                    aria-label="File options"
+                    title="File options"
+                  >
+                    <Ellipsis size={18} />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setTab("Preview")}>
+                    Preview
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setTab("Source")}>
+                    Source
+                  </DropdownMenuItem>
+                  {!!versions.length && (
+                    <DropdownMenuItem onSelect={() => setTab("Compare")}>
+                      Compare versions
+                    </DropdownMenuItem>
+                  )}
+                  {!readOnly && (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        if (!busy && (!picked || canReplace()))
+                          reset({
+                            ...doc,
+                            title: doc.title.replace(
+                              /(\.[\w-]{1,12})?$/,
+                              " copy$1",
+                            ),
+                          });
+                      }}
+                    >
+                      Make a copy
+                    </DropdownMenuItem>
+                  )}
+                  {saved && saved === head && promote && (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        if (
+                          window.confirm(
+                            "Publish the saved file as a searchable project decision? This replaces the previous decision and shares its text with authorized connectors.",
+                          )
+                        )
+                          void task(async () => {
+                            await promote(id, saved.id);
+                            setNotice("Published for project search.");
+                          });
+                      }}
+                    >
+                      Publish decision
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          )}
         </div>
-        <p role="status">{busy ? "Working…" : notice}</p>
-        <p className="opacity-75 text-xs">
-          Saved versions are shared with this project. Remove secrets before
-          saving. Code is shown as text.
-        </p>
-      </fieldset>
-    </aside>
+        {editing && (
+          <fieldset disabled={busy} className="file-fields">
+            <input
+              aria-label="File name"
+              placeholder="File name"
+              maxLength={200}
+              value={draft.title}
+              onChange={(e) => edit({ title: e.target.value })}
+            />
+            <select
+              aria-label="Folder"
+              value={currentFolder}
+              onChange={(e) =>
+                edit({ folder: e.target.value as ArtifactFolder })
+              }
+            >
+              {folderIds.map((folder) => (
+                <option key={folder} value={folder}>
+                  {folders[folder]}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="File type"
+              value={doc.kind}
+              onChange={(e) =>
+                edit({ kind: e.target.value as ArtifactDocument["kind"] })
+              }
+            >
+              <option value="markdown">Markdown</option>
+              <option value="diagram">Diagram JSON</option>
+              <option value="code">Plain text / code</option>
+            </select>
+            {doc.kind === "code" && (
+              <input
+                aria-label="Language"
+                placeholder="Language"
+                value={doc.language ?? ""}
+                onChange={(e) =>
+                  edit({ language: e.target.value || undefined })
+                }
+              />
+            )}
+          </fieldset>
+        )}
+        <div className="file-body" key={root ? "root" : id + selected + tab}>
+          {rootFile ? (
+            <TextReader source={rootFile.source} json />
+          ) : editing ? (
+            <textarea
+              readOnly={busy}
+              aria-label="File contents"
+              spellCheck={doc.kind === "markdown"}
+              placeholder={
+                currentFolder === "instructions"
+                  ? "Write the project instructions here…"
+                  : "Write your file here…"
+              }
+              maxLength={100000}
+              value={doc.source}
+              onChange={(e) => edit({ source: e.target.value })}
+            />
+          ) : tab === "Source" ? (
+            <TextReader source={doc.source} json={doc.kind === "diagram"} />
+          ) : tab === "Compare" ? (
+            <div className="file-diff">
+              <select
+                aria-label="Compare against"
+                value={base}
+                onChange={(e) => setBase(e.target.value)}
+              >
+                {versions.map((v, i) => (
+                  <option key={v.id} value={v.id}>
+                    Against v{i + 1}
+                  </option>
+                ))}
+              </select>
+              <button className="file-action" onClick={() => setTab("Preview")}>
+                Preview
+              </button>
+              <pre>
+                {comparison(doc, versions.find((v) => v.id === base)?.document)
+                  .split("\n")
+                  .map((line, i) => (
+                    <span key={i} data-change={line[0]}>
+                      {line}
+                      {"\n"}
+                    </span>
+                  ))}
+              </pre>
+            </div>
+          ) : doc.kind === "diagram" ? (
+            <div className="file-diagram">
+              {diagram(
+                doc,
+                picked
+                  ? undefined
+                  : (revision) => edit({ baseRevision: revision }),
+              )}
+            </div>
+          ) : (
+            <DocumentReader doc={doc} />
+          )}
+        </div>
+        <div className="file-footer">
+          <span role="status">
+            {busy
+              ? "Loading…"
+              : notice ||
+                (root
+                  ? "Read only · Edit on canvas"
+                  : editing
+                    ? "Shared with this project when saved"
+                    : "")}
+          </span>
+          {!root && (
+            <>
+              {!!versions.length && (
+                <select
+                  aria-label="File history"
+                  value={selected}
+                  onChange={(e) => {
+                    select(e.target.value);
+                    setTab("Preview");
+                    setNotice("");
+                  }}
+                >
+                  <option value="">{dirty ? "Working copy" : "History"}</option>
+                  {versions.map((v, i) => (
+                    <option key={v.id} value={v.id}>
+                      v{i + 1} · {new Date(v.createdAt).toLocaleDateString()}
+                    </option>
+                  ))}
+                  {history?.drafts.map((v, i) => (
+                    <option key={v.id} value={v.id}>
+                      Connector draft {i + 1}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {saved && pin && (
+                <button
+                  className="file-action"
+                  onClick={() => {
+                    pin(id, saved.id, doc.title);
+                    setOpen(false);
+                  }}
+                >
+                  <Paperclip size={15} />
+                  Attach to Cleo
+                </button>
+              )}
+              {!readOnly &&
+                (picked ? (
+                  <button
+                    className="file-action"
+                    onClick={() => {
+                      if (!canReplace()) return;
+                      setDraft(picked.document);
+                      setKey(crypto.randomUUID());
+                      setNotice("");
+                      select("");
+                      setPending(
+                        history?.drafts.includes(picked)
+                          ? picked.id
+                          : undefined,
+                      );
+                      setBase(head?.id ?? "");
+                    }}
+                  >
+                    Restore as draft
+                  </button>
+                ) : (
+                  (dirty || !head) && (
+                    <button
+                      className="file-action file-primary"
+                      disabled={
+                        busy ||
+                        !doc.title.trim() ||
+                        !doc.source.trim() ||
+                        doc.source.length > 100000
+                      }
+                      onClick={save}
+                    >
+                      Save file
+                    </button>
+                  )
+                ))}
+            </>
+          )}
+        </div>
+      </section>
+    </div>
   );
   function canRevise(
     artifact: string,
@@ -455,10 +622,13 @@ export function useArtifactEditor(
   }
   function revise(next: ArtifactDocument) {
     if (!head || busy || !canReplace()) return;
-    reset({ ...next, title: head.document.title }, history);
+    reset(
+      { ...next, title: head.document.title, folder: folderFor(head.document) },
+      history,
+    );
     setBase(head.id);
     setTab("Compare");
     setOpen(true);
   }
-  return { open, show, panel, canRevise, revise };
+  return { open, show, close: () => setOpen(false), panel, canRevise, revise };
 }

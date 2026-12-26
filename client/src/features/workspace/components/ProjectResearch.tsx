@@ -3,7 +3,7 @@ import type { Graph } from "../../../../../diagram/operations";
 import { useArtifactEditor } from "./Artifacts";
 import { useState, useRef, useEffect } from "react";
 import { z } from "zod";
-import { BookOpen } from "lucide-react";
+import { BookOpen, FolderOpen, ArrowLeft } from "lucide-react";
 import { secureFetch } from "@/lib/secure-fetch";
 import {
   Dialog,
@@ -59,6 +59,8 @@ export function ProjectResearch({
   readOnly = false,
   review,
   graph,
+  rootCanvas,
+  researchEnabled = true,
 }: {
   workspaceId: string;
   revisionRef?: { readonly current: number };
@@ -67,8 +69,11 @@ export function ProjectResearch({
   disabled: boolean;
   readOnly?: boolean;
   graph: Graph;
+  rootCanvas?: () => Pick<Graph, "nodes" | "edges"> & { title: string };
+  researchEnabled?: boolean;
   review: (draft: ResearchResult) => void;
 }) {
+  const filesHeading = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState(false),
     [owner, setOwner] = useState(false);
   const [items, setItems] = useState<z.infer<typeof source>[]>([]);
@@ -85,8 +90,14 @@ export function ProjectResearch({
     revision: string;
     title: string;
   }>();
+  function closeAll(): void {
+    controller.current?.abort();
+    editor.close();
+    setOpen(false);
+  }
   const editor = useArtifactEditor(
     workspaceId,
+    rootCanvas ?? (() => ({ title: "Untitled project", ...graph })),
     readOnly,
     (doc, rebase) => (
       <ArtifactPreview
@@ -102,17 +113,24 @@ export function ProjectResearch({
             revision: graph.revision,
             ...drawing,
           });
-          setOpen(false);
+          closeAll();
         }}
       />
     ),
-    (id, revision, title) => {
-      attach({ id, revision, title });
-      setSelected((list) => list.slice(0, 7));
-      setHits([]);
-      setReply(undefined);
-    },
-    owner
+    researchEnabled
+      ? (id, revision, title) => {
+          attach({ id, revision, title });
+          setSelected((list) => list.slice(0, 7));
+          setHits([]);
+          setReply(undefined);
+          if (!open) {
+            setOpen(true);
+            setQuestion(prompt);
+            void task(refresh);
+          }
+        }
+      : undefined,
+    owner && researchEnabled
       ? async (id, revision) => {
           await post(
             "sources/promote",
@@ -226,6 +244,12 @@ export function ProjectResearch({
               {
                 components: reply.components,
                 connections: reply.connections ?? [],
+                details: {
+                  title: "Diagram proposal",
+                  summary: reply.answer,
+                  assumptions: reply.assumptions ?? [],
+                  risks: reply.risks ?? [],
+                },
               },
               null,
               2,
@@ -242,330 +266,371 @@ export function ProjectResearch({
     <>
       <button
         type="button"
-        title="Project sources"
-        aria-label="Project sources"
-        disabled={disabled}
-        onClick={() => {
-          setQuestion(prompt);
-          setOpen(true);
-          void task(refresh);
-        }}
+        title="Artifacts"
+        aria-label="Artifacts"
+        onClick={() => editor.show()}
       >
-        <BookOpen size={15} />
+        <FolderOpen size={15} />
+        Artifacts
       </button>
+      {researchEnabled && (
+        <button
+          type="button"
+          title="Project sources"
+          aria-label="Project sources"
+          disabled={disabled}
+          onClick={() => {
+            setQuestion(prompt);
+            setOpen(true);
+            void task(refresh);
+          }}
+        >
+          <BookOpen size={15} />
+        </button>
+      )}
       <Dialog
-        open={open}
+        open={open || editor.open}
         onOpenChange={(value) => {
-          if (!value) controller.current?.abort();
-          setOpen(value);
+          if (!value) closeAll();
         }}
       >
         <DialogContent
+          onOpenAutoFocus={(event) => {
+            if (editor.open) {
+              event.preventDefault();
+              filesHeading.current?.focus();
+            }
+          }}
           className={
             editor.open
-              ? "flex max-w-6xl h-[100dvh] md:h-[90dvh] overflow-hidden gap-0 p-0 select-text"
+              ? "artifact-dialog select-text"
               : "flex max-w-2xl max-h-[90dvh] overflow-hidden gap-0 p-0 select-text"
           }
         >
-          <div
-            className={
-              (editor.open ? "hidden md:block " : "") +
-              "flex-1 min-w-0 overflow-y-auto p-5 space-y-3"
-            }
-          >
-            <button className="btn" onClick={() => editor.show()}>
-              Artifacts
-            </button>
-            <DialogTitle>Project research</DialogTitle>
-            <DialogDescription>
-              Choose up to eight revisions. Search stays in Meshwork unless you
-              enable semantic search. Asking Cleo sends the question, diagram
-              overview, attached artifact and approved excerpts to Gemini.
-            </DialogDescription>
-            <fieldset disabled={busy} className="space-y-2 text-sm">
-              {attached && (
-                <p className="break-all">
-                  Attached · {attached.title} · {attached.revision.slice(0, 12)}{" "}
+          {editor.open ? (
+            <>
+              <header className="files-heading">
+                {open && (
                   <button
-                    className="btn"
-                    onClick={() => {
-                      attach(undefined);
-                      setReply(undefined);
-                      setHits([]);
-                    }}
+                    type="button"
+                    className="file-action"
+                    aria-label="Back to research"
+                    title="Back to research"
+                    onClick={editor.close}
                   >
-                    Detach
+                    <ArrowLeft size={18} />
                   </button>
-                </p>
-              )}
-              {items.map((item) => (
-                <div key={item.id} className="flex gap-2 items-center">
-                  <label className="flex-1 break-all">
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(item.id)}
-                      disabled={pins.length >= 8 && !selected.includes(item.id)}
-                      onChange={(e) => {
-                        setSelected(
-                          e.target.checked
-                            ? [...selected, item.id]
-                            : selected.filter((i) => i !== item.id),
-                        );
-                        setReply(undefined);
-                        setHits([]);
-                      }}
-                    />{" "}
-                    {item.path} · {item.revision}{" "}
-                    {item.generation ? "" : "· Search only"}
-                  </label>
-                  {owner && (
+                )}
+                <FolderOpen size={21} />
+                <DialogTitle ref={filesHeading} tabIndex={-1}>
+                  Artifacts
+                </DialogTitle>
+                <DialogDescription className="sr-only">
+                  Browse the current project canvas, plans, important documents
+                  and instructions.
+                </DialogDescription>
+              </header>
+              {editor.panel}
+            </>
+          ) : (
+            <div className="flex-1 min-w-0 overflow-y-auto p-5 space-y-3">
+              <button className="btn" onClick={() => editor.show()}>
+                Artifacts
+              </button>
+              <DialogTitle>Project research</DialogTitle>
+              <DialogDescription>
+                Choose up to eight revisions. Search stays in Meshwork unless
+                you enable semantic search. Asking Cleo sends the question,
+                diagram overview, attached artifact and approved excerpts to
+                Gemini.
+              </DialogDescription>
+              <fieldset disabled={busy} className="space-y-2 text-sm">
+                {attached && (
+                  <p className="break-all">
+                    Attached · {attached.title} ·{" "}
+                    {attached.revision.slice(0, 12)}{" "}
                     <button
                       className="btn"
                       onClick={() => {
-                        if (
-                          window.confirm(
-                            "Remove all indexed excerpts for " +
-                              item.path +
-                              "?",
-                          )
-                        )
-                          void task(async () => {
-                            await post(
-                              "sources/revoke",
-                              { id: item.id, revision: item.revision },
-                              [],
-                            );
-                            await refresh();
-                          });
+                        attach(undefined);
+                        setReply(undefined);
+                        setHits([]);
                       }}
                     >
-                      Revoke
+                      Detach
                     </button>
-                  )}
-                </div>
-              ))}
-              {owner && (
-                <details>
-                  <summary className="cursor-pointer">
-                    Publish reviewed text
-                  </summary>
-                  <form
-                    className="grid gap-2 pt-2"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const form = e.currentTarget;
-                      const data = new FormData(form);
-                      const previous = items.find(
-                        (i) => i.path === data.get("path"),
-                      );
-                      void task(async () => {
-                        await post(
-                          "sources/publish",
-                          {
-                            source: {
-                              id: previous?.id ?? crypto.randomUUID(),
-                              revision: data.get("revision"),
-                              expectedRevision: previous?.revision ?? null,
-                              path: data.get("path"),
-                              origin: data.get("origin"),
-                              text: data.get("text"),
-                              generation: data.has("generation"),
-                              embedding: data.has("embedding"),
-                            },
-                          },
-                          [],
-                        );
-                        form.reset();
-                        await refresh();
-                      });
-                    }}
-                  >
-                    <p>
-                      Visible to everyone with project access. Remove
-                      credentials and personal information first. Reusing a path
-                      replaces its searchable revision.
-                    </p>
-                    <select name="origin" className="sketch-select">
-                      <option value="decision">Decision</option>
-                      <option value="handler">Handler</option>
-                      <option value="reference">Reference</option>
-                      <option value="manifest">Manifest</option>
-                    </select>
-                    <input
-                      className="sketch-select"
-                      required
-                      name="path"
-                      placeholder="Path, e.g. docs/storage.md"
-                    />
-                    <input
-                      className="sketch-select"
-                      required
-                      name="revision"
-                      placeholder="Revision or commit ID"
-                    />
-                    <textarea
-                      className="sketch-select"
-                      name="text"
-                      required
-                      maxLength={64000}
-                      rows={5}
-                      placeholder="Reviewed excerpt"
-                    />
-                    <label>
-                      <input type="checkbox" name="generation" /> Allow excerpts
-                      to be sent to Gemini
+                  </p>
+                )}
+                {items.map((item) => (
+                  <div key={item.id} className="flex gap-2 items-center">
+                    <label className="flex-1 break-all">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(item.id)}
+                        disabled={
+                          pins.length >= 8 && !selected.includes(item.id)
+                        }
+                        onChange={(e) => {
+                          setSelected(
+                            e.target.checked
+                              ? [...selected, item.id]
+                              : selected.filter((i) => i !== item.id),
+                          );
+                          setReply(undefined);
+                          setHits([]);
+                        }}
+                      />{" "}
+                      {item.path} · {item.revision}{" "}
+                      {item.generation ? "" : "· Search only"}
                     </label>
-                    <label>
-                      <input type="checkbox" name="embedding" /> Allow excerpts
-                      to be sent to the configured embedding service
-                    </label>
-                    <button className="btn">Publish source</button>
-                  </form>
-                </details>
-              )}
-              <textarea
-                className="sketch-select w-full"
-                placeholder="Ask about a flow or decision…"
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                maxLength={4000}
-              />
-              <label>
-                <input
-                  type="checkbox"
-                  checked={hybrid}
-                  onChange={(e) => setHybrid(e.target.checked)}
-                />{" "}
-                Send query for semantic search
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <select
-                  className="sketch-select"
-                  value={intent}
-                  onChange={(e) => setIntent(e.target.value)}
-                >
-                  <option value="explain">Explain</option>
-                  <option value="review">Review</option>
-                  {!readOnly && (
-                    <option value="propose">Propose additions</option>
-                  )}
-                </select>
-                <button
-                  className="btn"
-                  disabled={!question.trim() || !pins.length}
-                  onClick={() => void task(() => search())}
-                >
-                  Search
-                </button>
-                <button
-                  className="btn btn--primary"
-                  disabled={!question.trim() || disabled}
-                  onClick={() => void task(ask)}
-                >
-                  Ask Cleo
-                </button>
-              </div>
-            </fieldset>
-            {busy && (
-              <button
-                className="btn"
-                onClick={() => controller.current?.abort()}
-              >
-                Cancel request
-              </button>
-            )}
-            {error && <p role="alert">{error}</p>}
-            {reply && replyDocument && (
-              <section className="text-sm space-y-2">
-                <ChatMarkdown content={reply.answer} />
-                <div className="paper flex flex-wrap items-center justify-between p-3 gap-2">
-                  <strong>
-                    {reply.components ? "Diagram proposal" : "Design notes"} ·
-                    Draft
-                  </strong>
-                  <button
-                    className="btn"
-                    onClick={() => editor.show(replyDocument)}
-                  >
-                    Open artifact
-                  </button>
-                  {attached &&
-                    editor.canRevise(
-                      attached.id,
-                      attached.revision,
-                      replyDocument.kind,
-                    ) && (
+                    {owner && (
                       <button
                         className="btn"
-                        onClick={() => editor.revise(replyDocument)}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              "Remove all indexed excerpts for " +
+                                item.path +
+                                "?",
+                            )
+                          )
+                            void task(async () => {
+                              await post(
+                                "sources/revoke",
+                                { id: item.id, revision: item.revision },
+                                [],
+                              );
+                              await refresh();
+                            });
+                        }}
                       >
-                        Revise attached version
+                        Revoke
                       </button>
                     )}
-                </div>
-                {reply.possibleConflict && (
-                  <p>
-                    Sources mention different storage systems. Check the
-                    revisions.
-                  </p>
+                  </div>
+                ))}
+                {owner && (
+                  <details>
+                    <summary className="cursor-pointer">
+                      Publish reviewed text
+                    </summary>
+                    <form
+                      className="grid gap-2 pt-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const form = e.currentTarget;
+                        const data = new FormData(form);
+                        const previous = items.find(
+                          (i) => i.path === data.get("path"),
+                        );
+                        void task(async () => {
+                          await post(
+                            "sources/publish",
+                            {
+                              source: {
+                                id: previous?.id ?? crypto.randomUUID(),
+                                revision: data.get("revision"),
+                                expectedRevision: previous?.revision ?? null,
+                                path: data.get("path"),
+                                origin: data.get("origin"),
+                                text: data.get("text"),
+                                generation: data.has("generation"),
+                                embedding: data.has("embedding"),
+                              },
+                            },
+                            [],
+                          );
+                          form.reset();
+                          await refresh();
+                        });
+                      }}
+                    >
+                      <p>
+                        Visible to everyone with project access. Remove
+                        credentials and personal information first. Reusing a
+                        path replaces its searchable revision.
+                      </p>
+                      <select name="origin" className="sketch-select">
+                        <option value="decision">Decision</option>
+                        <option value="handler">Handler</option>
+                        <option value="reference">Reference</option>
+                        <option value="manifest">Manifest</option>
+                      </select>
+                      <input
+                        className="sketch-select"
+                        required
+                        name="path"
+                        placeholder="Path, e.g. docs/storage.md"
+                      />
+                      <input
+                        className="sketch-select"
+                        required
+                        name="revision"
+                        placeholder="Revision or commit ID"
+                      />
+                      <textarea
+                        className="sketch-select"
+                        name="text"
+                        required
+                        maxLength={64000}
+                        rows={5}
+                        placeholder="Reviewed excerpt"
+                      />
+                      <label>
+                        <input type="checkbox" name="generation" /> Allow
+                        excerpts to be sent to Gemini
+                      </label>
+                      <label>
+                        <input type="checkbox" name="embedding" /> Allow
+                        excerpts to be sent to the configured embedding service
+                      </label>
+                      <button className="btn">Publish source</button>
+                    </form>
+                  </details>
                 )}
-                {reply.mode === "lexical-fallback" && (
-                  <p>Semantic search unavailable. Using text matches.</p>
-                )}
-                {reply.claims.map((c, i) => (
-                  <p key={i}>
-                    <strong>{c.certainty}</strong> · {c.assertion}{" "}
-                    {c.citations.map(({ id }) => {
-                      const ref = reply.sources.find((h) => h.id === id);
-                      return (
-                        ref && (
-                          <button
-                            key={id}
-                            className="underline"
-                            onClick={() => void task(() => search(id))}
-                          >
-                            {ref.path} L{ref.first}–{ref.last}
-                          </button>
-                        )
-                      );
-                    })}
-                  </p>
-                ))}
-                {reply.assumptions?.map((t) => (
-                  <p key={t}>Assumption · {t}</p>
-                ))}
-                {reply.risks?.map((t) => (
-                  <p key={t}>Risk · {t}</p>
-                ))}
-                {reply.components && (
+                <textarea
+                  className="sketch-select w-full"
+                  placeholder="Ask about a flow or decision…"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  maxLength={4000}
+                />
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={hybrid}
+                    onChange={(e) => setHybrid(e.target.checked)}
+                  />{" "}
+                  Send query for semantic search
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <select
+                    className="sketch-select"
+                    value={intent}
+                    onChange={(e) => setIntent(e.target.value)}
+                  >
+                    <option value="explain">Explain</option>
+                    <option value="review">Review</option>
+                    {!readOnly && (
+                      <option value="propose">Propose additions</option>
+                    )}
+                  </select>
+                  <button
+                    className="btn"
+                    disabled={!question.trim() || !pins.length}
+                    onClick={() => void task(() => search())}
+                  >
+                    Search
+                  </button>
                   <button
                     className="btn btn--primary"
-                    disabled={busy || disabled || readOnly}
-                    onClick={() =>
-                      void task(async () => {
-                        await post("runs/resolve");
-                        review(reply);
-                        setOpen(false);
-                      })
-                    }
+                    disabled={!question.trim() || disabled}
+                    onClick={() => void task(ask)}
                   >
-                    Review canvas changes
+                    Ask Cleo
                   </button>
-                )}
-              </section>
-            )}
-            {hits.map((h) => (
-              <section key={h.id}>
-                <strong>
-                  {h.path} · {h.revision} · L{h.first}–{h.last}
-                </strong>
-                <pre className="whitespace-pre-wrap break-all text-xs">
-                  {h.excerpt}
-                </pre>
-              </section>
-            ))}
-          </div>
-          {editor.panel}
+                </div>
+              </fieldset>
+              {busy && (
+                <button
+                  className="btn"
+                  onClick={() => controller.current?.abort()}
+                >
+                  Cancel request
+                </button>
+              )}
+              {error && <p role="alert">{error}</p>}
+              {reply && replyDocument && (
+                <section className="text-sm space-y-2">
+                  <ChatMarkdown content={reply.answer} />
+                  <div className="paper flex flex-wrap items-center justify-between p-3 gap-2">
+                    <strong>
+                      {reply.components ? "Diagram proposal" : "Design notes"} ·
+                      Draft
+                    </strong>
+                    <button
+                      className="btn"
+                      onClick={() => editor.show(replyDocument)}
+                    >
+                      Open artifact
+                    </button>
+                    {attached &&
+                      editor.canRevise(
+                        attached.id,
+                        attached.revision,
+                        replyDocument.kind,
+                      ) && (
+                        <button
+                          className="btn"
+                          onClick={() => editor.revise(replyDocument)}
+                        >
+                          Revise attached version
+                        </button>
+                      )}
+                  </div>
+                  {reply.possibleConflict && (
+                    <p>
+                      Sources mention different storage systems. Check the
+                      revisions.
+                    </p>
+                  )}
+                  {reply.mode === "lexical-fallback" && (
+                    <p>Semantic search unavailable. Using text matches.</p>
+                  )}
+                  {reply.claims.map((c, i) => (
+                    <p key={i}>
+                      <strong>{c.certainty}</strong> · {c.assertion}{" "}
+                      {c.citations.map(({ id }) => {
+                        const ref = reply.sources.find((h) => h.id === id);
+                        return (
+                          ref && (
+                            <button
+                              key={id}
+                              className="underline"
+                              onClick={() => void task(() => search(id))}
+                            >
+                              {ref.path} L{ref.first}–{ref.last}
+                            </button>
+                          )
+                        );
+                      })}
+                    </p>
+                  ))}
+                  {reply.assumptions?.map((t) => (
+                    <p key={t}>Assumption · {t}</p>
+                  ))}
+                  {reply.risks?.map((t) => (
+                    <p key={t}>Risk · {t}</p>
+                  ))}
+                  {reply.components && (
+                    <button
+                      className="btn btn--primary"
+                      disabled={busy || disabled || readOnly}
+                      onClick={() =>
+                        void task(async () => {
+                          await post("runs/resolve");
+                          review(reply);
+                          setOpen(false);
+                        })
+                      }
+                    >
+                      Review canvas changes
+                    </button>
+                  )}
+                </section>
+              )}
+              {hits.map((h) => (
+                <section key={h.id}>
+                  <strong>
+                    {h.path} · {h.revision} · L{h.first}–{h.last}
+                  </strong>
+                  <pre className="whitespace-pre-wrap break-all text-xs">
+                    {h.excerpt}
+                  </pre>
+                </section>
+              ))}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </>

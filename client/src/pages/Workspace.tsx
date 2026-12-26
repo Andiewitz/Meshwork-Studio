@@ -683,10 +683,17 @@ function WorkspaceView() {
       canvasTransition === "idle",
   });
 
+  const rootCanvas = useCallback(
+    () => ({
+      title: workspace?.title || "Untitled project",
+      ...materializeRootCanvas(canvasStack, { nodes, edges }),
+    }),
+    [workspace?.title, canvasStack, nodes, edges],
+  );
   const handleExportWholeJson = useCallback(() => {
-    const root = materializeRootCanvas(canvasStack, { nodes, edges });
+    const root = rootCanvas();
     handleExportJsonDraft(root.nodes, root.edges, "whole-diagram");
-  }, [canvasStack, nodes, edges, handleExportJsonDraft]);
+  }, [rootCanvas, handleExportJsonDraft]);
 
   const updateNodePin = (id: string, pinned: boolean) => {
     if (
@@ -1660,6 +1667,7 @@ function WorkspaceView() {
               onExpand={() => setIsChatCollapsed(false)}
               onToggleWidth={() => setIsChatExpanded((expanded) => !expanded)}
               workspaceId={workspaceId}
+              rootCanvas={rootCanvas}
               revisionRef={canvasSaveState.canvasRevisionRef}
               saveStatus={saveStatus}
               planDisabled={!editable}

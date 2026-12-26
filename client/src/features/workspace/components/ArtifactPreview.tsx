@@ -9,10 +9,14 @@ import {
 } from "@xyflow/react";
 import { toPng } from "html-to-image";
 import type { ArtifactDocument } from "@shared/artifacts";
-import { compileArtifact } from "../../../../../diagram/artifact";
+import {
+  artifactDrawing,
+  compileArtifact,
+} from "../../../../../diagram/artifact";
 import { DiagramError, type Graph } from "../../../../../diagram/operations";
 import { nodeTypes } from "@/features/canvas/nodes/node-types";
 import { edgeTypes } from "@/features/canvas/edges/SketchEdge";
+import { ChatMarkdown } from "@/components/ui/streaming-text";
 import { exportAsJson } from "../utils/export-canvas";
 
 function FitPreview() {
@@ -59,7 +63,12 @@ export function ArtifactPreview({
   // A historical version remains viewable as a standalone drawing where possible.
   let compiled: ReturnType<typeof compileArtifact> | undefined;
   let diagnostic = "";
+  let details;
+
   try {
+    details = artifactDrawing
+      .pick({ details: true })
+      .parse(JSON.parse(doc.source)).details;
     compiled = compileArtifact(
       stale ? { nodes: [], edges: [], revision: graph.revision } : graph,
       doc.source,
@@ -88,6 +97,32 @@ export function ArtifactPreview({
   const drawing = compiled?.next;
   return (
     <div className="space-y-2">
+      {details && (
+        <article className="file-prose">
+          <h1>{details.title}</h1>
+          <ChatMarkdown content={details.summary} />
+          {details.assumptions.length > 0 && (
+            <>
+              <h2>Assumptions</h2>
+              <ul>
+                {details.assumptions.map((text, i) => (
+                  <li key={i}>{text}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {details.risks.length > 0 && (
+            <>
+              <h2>Risks</h2>
+              <ul>
+                {details.risks.map((text, i) => (
+                  <li key={i}>{text}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </article>
+      )}
       {stale && (
         <div role="alert">
           This version has a different or unknown canvas revision.{" "}

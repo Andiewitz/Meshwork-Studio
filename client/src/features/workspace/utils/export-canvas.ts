@@ -201,20 +201,25 @@ export async function exportAsSvg(
 
 // ─── Export as JSON ──────────────────────────────────────────────────
 
-export function exportAsJson(
+export function canvasFile(
   nodes: Node[],
   edges: Edge[],
   title = "canvas",
-): void {
-  const payload: CanvasJson = {
+): CanvasJson {
+  return {
     title,
     nodes,
     edges,
     exportedAt: new Date().toISOString(),
     version: 1,
   };
-
-  const json = JSON.stringify(payload, null, 2);
+}
+export function exportAsJson(
+  nodes: Node[],
+  edges: Edge[],
+  title = "canvas",
+): void {
+  const json = JSON.stringify(canvasFile(nodes, edges, title), null, 2);
   downloadText(json, `${sanitizeFilename(title)}.json`);
 }
 

@@ -1,0 +1,453 @@
+.sketch-dialog.artifact-dialog {
+  --file-blue: #98bfff;
+  --file-green: #9fe2bf;
+  --file-purple: #d1b4ff;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  width: 94vw;
+  max-width: 1120px;
+  height: min(86dvh, 840px);
+  overflow: hidden;
+  font:
+    500 14px/1.5 "DM Sans",
+    system-ui,
+    sans-serif;
+  background: var(--chrome-panel);
+  color: var(--chrome-ink);
+}
+:root[data-theme="light"] .artifact-dialog {
+  --file-blue: #1857ab;
+  --file-green: #166333;
+  --file-purple: #7735b6;
+}
+.files-heading,
+.file-action,
+.file-toolbar,
+.file-footer,
+.file-fields,
+.folder-line,
+.folder-line button,
+.file-row,
+.file-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.files-heading {
+  min-height: 54px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--chrome-line);
+}
+.files-heading h2 {
+  font:
+    700 17px/1.2 "DM Sans",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.artifact-dialog > button:last-child {
+  padding: 7px;
+  top: 11px;
+  right: 12px;
+  border-radius: 8px;
+}
+.artifact-files {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+.artifact-dialog :is(button, input, select, textarea):focus-visible,
+.file-search:focus-within {
+  outline: 2px solid var(--file-blue);
+  outline-offset: -2px;
+}
+.artifact-dialog button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.file-tree,
+.file-reader {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.file-tree {
+  padding: 14px 10px;
+  border-right: 1px solid var(--chrome-line);
+}
+.file-search {
+  padding: 8px 10px;
+  margin: 0 3px 12px;
+  border-radius: 10px;
+  background: var(--chrome-card);
+  color: var(--chrome-muted);
+  border: 1px solid var(--chrome-line);
+}
+.artifact-dialog .file-search input {
+  font: inherit;
+  min-width: 0;
+  flex: 1;
+  color: var(--chrome-ink);
+  background: transparent !important;
+}
+.artifact-dialog .file-search input:focus-visible {
+  outline: none;
+}
+.file-list,
+.file-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+}
+.file-list {
+  color: var(--chrome-muted);
+}
+.file-row,
+.folder-line button,
+.file-action,
+.file-footer select,
+.file-fields :is(select, input),
+.file-diff select {
+  min-height: 36px;
+  min-width: 0;
+  border-radius: 8px;
+  padding: 6px 9px;
+  color: var(--chrome-ink);
+  font: inherit;
+  text-align: left;
+}
+.file-row {
+  width: 100%;
+  font-weight: 450;
+}
+.file-group {
+  margin: 4px 0;
+}
+.folder-line button:first-child {
+  flex: 1;
+  font-weight: 600;
+  padding-left: 6px;
+  gap: 6px;
+}
+.file-row span,
+.file-name > *,
+.folder-line span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-glyph,
+.file-row i,
+.file-row small,
+.folder-line svg,
+.file-search svg {
+  flex: none;
+}
+.file-glyph {
+  color: var(--chrome-muted);
+}
+.file-glyph.diagram {
+  color: var(--file-purple);
+}
+.file-row i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--file-blue);
+}
+.file-row small {
+  margin-left: auto;
+  color: var(--chrome-muted);
+}
+.folder-line {
+  gap: 0;
+}
+.folder-line .file-add,
+.file-chevron {
+  color: var(--chrome-muted);
+}
+.folder-line [aria-expanded="true"] .file-chevron {
+  transform: rotate(90deg);
+}
+.file-group .file-row,
+.empty-folder {
+  margin-left: 21px;
+  width: calc(100% - 21px);
+}
+.empty-folder {
+  font-size: 13px;
+  padding: 6px 11px;
+}
+.file-row:enabled:hover,
+.folder-line button:enabled:hover,
+.file-action:enabled:hover,
+.artifact-dialog > button:last-child:hover {
+  background: var(--chrome-raised);
+}
+.file-row[aria-current="page"] {
+  background: color-mix(in srgb, var(--file-blue) 13%, transparent);
+  color: var(--file-blue);
+  font-weight: 650;
+}
+.file-row[aria-current="page"] svg {
+  color: inherit;
+}
+.file-reader {
+  background: var(--chrome-card);
+}
+.file-toolbar {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--chrome-line);
+  gap: 4px;
+}
+.file-toolbar > .file-glyph {
+  margin: 0 6px 0 3px;
+}
+.file-name {
+  flex: 1;
+  min-width: 0;
+}
+.file-name > * {
+  display: block;
+}
+.file-name span,
+.file-footer {
+  font-size: 13px;
+  color: var(--chrome-muted);
+}
+.file-action {
+  justify-content: center;
+  gap: 6px;
+  font-weight: 550;
+  flex: none;
+}
+.file-action.file-browse {
+  display: none;
+}
+.file-footer {
+  padding: 8px 16px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--chrome-line);
+  min-height: 42px;
+}
+.file-footer span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.file-footer .file-primary {
+  padding: 6px 15px;
+  background: var(--chrome-primary);
+  color: var(--chrome-primary-ink);
+}
+.file-footer .file-primary:enabled:hover {
+  background: var(--chrome-primary);
+  opacity: 0.87;
+}
+.file-fields {
+  padding: 12px 16px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--chrome-line);
+}
+.file-fields input {
+  flex: 1 0 140px;
+}
+.file-fields :is(select, input),
+.file-diff select,
+.file-footer select {
+  border: 1px solid var(--chrome-line);
+  background: var(--chrome-panel);
+  max-width: 100%;
+}
+.file-footer select {
+  max-width: 160px;
+  text-overflow: ellipsis;
+}
+.file-code,
+.file-diff {
+  padding: 22px 20px;
+}
+.file-code pre,
+.file-diff pre,
+.file-body > textarea {
+  font:
+    400 15px/1.72 ui-monospace,
+    "SFMono-Regular",
+    Consolas,
+    "Liberation Mono",
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+  color: var(--chrome-ink);
+}
+.file-body > textarea {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 22px;
+  resize: none;
+  background: none;
+}
+.file-code-line {
+  display: block;
+  position: relative;
+  padding-left: 5ch;
+}
+.file-code-line:before {
+  content: attr(data-line);
+  position: absolute;
+  left: -1ch;
+  text-align: right;
+  width: 4ch;
+  user-select: none;
+  color: var(--chrome-muted);
+  font-size: 0.9em;
+  line-height: 1.92;
+}
+.json-key {
+  color: var(--file-blue);
+}
+.json-string,
+.file-diff [data-change="+"] {
+  color: var(--file-green);
+}
+.json-value {
+  color: var(--file-purple);
+}
+.file-diff [data-change="−"] {
+  color: #ff9188;
+}
+:root[data-theme="light"] .file-diff [data-change="−"] {
+  color: #b52222;
+}
+.file-diff .file-action {
+  display: inline-flex;
+  margin-bottom: 12px;
+}
+.file-prose {
+  box-sizing: content-box;
+  margin: 0 auto;
+  max-width: 68ch;
+  padding: clamp(24px, 4vw, 52px);
+  overflow-wrap: anywhere;
+}
+.file-prose,
+.file-prose .assistant-markdown {
+  font:
+    400 16px/1.75 "DM Sans",
+    system-ui,
+    sans-serif;
+  color: var(--chrome-ink);
+}
+.file-prose h1,
+.file-prose .assistant-markdown h1 {
+  font-size: 1.85em;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.7em;
+}
+.file-prose .assistant-markdown h2 {
+  font-size: 1.35em;
+}
+.file-prose .assistant-markdown h3 {
+  font-size: 1.15em;
+}
+.file-prose .assistant-markdown :is(code, pre, table) {
+  font-size: 0.91em;
+}
+.file-diagram {
+  padding: 16px;
+  container-type: inline-size;
+}
+.file-diagram .workspace-canvas {
+  height: min(90cqw, clamp(300px, 49dvh, 540px));
+  border-radius: 10px;
+  border: 1px solid var(--chrome-line);
+}
+@media (max-width: 720px) {
+  .sketch-dialog.artifact-dialog {
+    width: 100vw;
+    height: 100dvh;
+    border: none;
+    border-radius: 0;
+  }
+  .artifact-files {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .artifact-files[data-browse="true"] .file-reader,
+  .artifact-files[data-browse="false"] .file-tree {
+    display: none;
+  }
+  .file-action.file-browse {
+    display: flex;
+  }
+  .file-tree {
+    border: 0;
+    font-size: 16px;
+  }
+  .folder-line button,
+  .file-row {
+    min-height: 44px;
+  }
+  .file-toolbar,
+  .file-footer,
+  .file-fields {
+    gap: 3px;
+    padding: 10px;
+  }
+  .file-toolbar > .file-glyph {
+    display: none;
+  }
+  .file-footer span:not(:empty) {
+    flex-basis: 100%;
+  }
+  .file-footer select {
+    max-width: 120px;
+  }
+  .file-code,
+  .file-diff {
+    padding: 16px 10px;
+  }
+  .file-code pre,
+  .file-diff pre {
+    font-size: 14px;
+  }
+  .file-body > textarea {
+    padding: 16px;
+    font-size: 16px;
+  }
+  .file-prose h1,
+  .file-prose .assistant-markdown h1 {
+    font-size: 1.6em;
+  }
+  .file-fields {
+    gap: 6px;
+  }
+  .file-fields input {
+    flex-basis: 100%;
+  }
+  .file-fields select {
+    flex: 1;
+  }
+}
+.file-diagram .file-prose {
+  padding: 10px 4px 20px;
+}
+.file-diagram .file-prose > h2 {
+  font-size: 1.12em;
+  font-weight: 650;
+  margin-top: 16px;
+}
+.file-diagram .file-prose > ul {
+  list-style: disc;
+  padding-left: 22px;
+}
+.files-heading h2:focus {
+  outline: none;
+}
