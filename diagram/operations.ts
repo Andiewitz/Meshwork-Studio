@@ -280,12 +280,15 @@ export function draw(old: Graph, action: Action, raw: unknown) {
 }
 export function inspect(graph: Graph) {
   const connected = new Set(graph.edges.flatMap((e) => [e.source, e.target]));
+  const parents = new Set(graph.nodes.map((n) => n.parentId));
   const boxes = graph.nodes.map((n) => ({
     ...getNodeDimensions(n),
     ...n.position,
   }));
   return {
-    isolated: graph.nodes.filter((n) => !connected.has(n.id)).map((n) => n.id),
+    isolated: graph.nodes
+      .filter((n) => !connected.has(n.id) && !parents.has(n.id))
+      .map((n) => n.id),
     unlabeled: graph.edges.filter((e) => !e.label).map((e) => e.id),
     overlaps: graph.nodes
       .filter((n, i) => {
