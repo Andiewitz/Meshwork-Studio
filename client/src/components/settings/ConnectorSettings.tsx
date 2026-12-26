@@ -18,6 +18,8 @@ interface Grant {
   assistant: string;
   projects: Record<string, string>;
   allow_create: boolean;
+  evidence?: string[];
+  artifacts?: Record<string, string>;
   last_used: string | null;
   version: number;
 }
@@ -78,6 +80,8 @@ function Permissions({
   busy: boolean;
 }) {
   const [create, setCreate] = useState(grant.allow_create);
+  const [sources, setSources] = useState(grant.evidence ?? []);
+  const [artifacts, setArtifacts] = useState(grant.artifacts ?? {});
   const [modes, setModes] = useState(grant.projects);
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<"full" | "disconnect" | null>(null);
@@ -95,6 +99,12 @@ function Permissions({
       op: "configure",
       grant: grant.id,
       projects: selected,
+      evidence: sources.filter((id) => selected[id]),
+      artifacts: Object.fromEntries(
+        Object.entries(artifacts)
+          .filter(([id, mode]) => selected[id] && mode)
+          .map(([id, mode]) => [id, selected[id] === "read" ? "read" : mode]),
+      ),
       create,
       version: grant.version,
       acknowledge: ack,
@@ -145,23 +155,58 @@ function Permissions({
         {projects
           .filter((p) => p.title.toLowerCase().includes(query.toLowerCase()))
           .map((p) => (
-            <label key={p.id} className="mcp-line">
-              <span>{p.title}</span>
-              <select
-                aria-label={p.title}
-                value={selected[p.id] ?? ""}
-                onChange={(e) => setModes({ ...modes, [p.id]: e.target.value })}
-              >
-                <option value="">No access</option>
-                <option value="read">Read only</option>
-                {p.editable && (
-                  <>
-                    <option value="conservative">Conservative</option>
-                    <option value="full">Full control</option>
-                  </>
-                )}
-              </select>
-            </label>
+            <div key={p.id}>
+              <label className="mcp-line">
+                <span>{p.title}</span>
+                <select
+                  aria-label={p.title}
+                  value={selected[p.id] ?? ""}
+                  onChange={(e) =>
+                    setModes({ ...modes, [p.id]: e.target.value })
+                  }
+                >
+                  <option value="">No access</option>
+                  <option value="read">Read only</option>
+                  {p.editable && (
+                    <>
+                      <option value="conservative">Conservative</option>
+                      <option value="full">Full control</option>
+                    </>
+                  )}
+                </select>
+              </label>
+              {selected[p.id] && (
+                <div className="flex flex-wrap gap-3 items-center text-xs pb-3">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={sources.includes(p.id)}
+                      onChange={(e) =>
+                        setSources(
+                          e.target.checked
+                            ? [...sources, p.id]
+                            : sources.filter((id) => id !== p.id),
+                        )
+                      }
+                    />{" "}
+                    Share indexed excerpts
+                  </label>
+                  <select
+                    aria-label={"Artifacts in " + p.title}
+                    value={artifacts[p.id] ?? ""}
+                    onChange={(e) =>
+                      setArtifacts({ ...artifacts, [p.id]: e.target.value })
+                    }
+                  >
+                    <option value="">No artifact access</option>
+                    <option value="read">Read artifacts</option>
+                    {selected[p.id] !== "read" && (
+                      <option value="propose">Read and propose drafts</option>
+                    )}
+                  </select>
+                </div>
+              )}
+            </div>
           ))}
         {!projects.length && (
           <p>

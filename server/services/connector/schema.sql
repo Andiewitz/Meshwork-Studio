@@ -25,4 +25,6 @@ CREATE TABLE IF NOT EXISTS connector.changes (
  UNIQUE(grant_id,request_key)
 );
 CREATE INDEX IF NOT EXISTS connector_history ON connector.changes(grant_id, created DESC);
+ALTER TABLE connector.grants ADD COLUMN IF NOT EXISTS evidence text[] NOT NULL DEFAULT '{}';
+ALTER TABLE connector.grants ADD COLUMN IF NOT EXISTS artifacts jsonb NOT NULL DEFAULT '{}';
 COMMIT;

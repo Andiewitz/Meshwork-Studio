@@ -90,6 +90,43 @@ export const inputs = {
   get_change_status: z.strictObject({ changeId: z.uuid() }),
 };
 export type Action = keyof typeof inputs;
+type Effect =
+  | "catalog"
+  | "list"
+  | "status"
+  | "read"
+  | "create"
+  | "edit"
+  | "full"
+  | "review"
+  | "evidence"
+  | "artifact"
+  | "artifactProposal";
+export const effects = {
+  list_projects: "list",
+  get_component_catalog: "catalog",
+  get_diagram: "read",
+  inspect_diagram: "read",
+  preview_diagram: "read",
+  get_change_status: "status",
+  create_diagram: "create",
+  update_diagram: "edit",
+  organize_diagram: "full",
+  propose_destructive_change: "review",
+} as const satisfies Record<Action, Effect>;
+export const readOnly = (action: Action) =>
+  ["catalog", "list", "status", "read", "evidence", "artifact"].includes(
+    effects[action],
+  );
+
+type Command = {
+  [K in Action]: { action: K; args: z.infer<(typeof inputs)[K]> };
+}[Action];
+export function parseCommand(name: Action, raw: unknown): Command {
+  if (!Object.hasOwn(inputs, name) || !Object.hasOwn(effects, name))
+    throw new DiagramError("Unsupported diagram action");
+  return { action: name, args: inputs[name].parse(raw) } as Command;
+}
 function ensure(valid: unknown, message: string): asserts valid {
   if (!valid) throw new DiagramError(message);
 }

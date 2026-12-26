@@ -12,7 +12,12 @@ import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middlew
 import { oauth } from "./oauth";
 import { issuer, resource, db, cleanup, trusted, Problem } from "./db";
 import { execute, manage, summarize } from "./service";
-import { DiagramError, inputs, type Action } from "../../../diagram/operations";
+import {
+  DiagramError,
+  inputs,
+  readOnly,
+  type Action,
+} from "../../../diagram/operations";
 import { preview } from "./preview";
 
 const app = express();
@@ -87,12 +92,7 @@ function serverFor(grant: string) {
     ],
   }));
   for (const name of Object.keys(inputs) as Action[]) {
-    const readOnlyHint = ![
-      "create_diagram",
-      "update_diagram",
-      "organize_diagram",
-      "propose_destructive_change",
-    ].includes(name);
+    const readOnlyHint = readOnly(name);
     const inputSchema: z.ZodObject = inputs[name];
     mcp.registerTool(
       name,

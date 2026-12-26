@@ -15,7 +15,8 @@ import {
 import { preview } from "./preview";
 import { consent } from "./oauth";
 import {
-  inputs,
+  parseCommand,
+  effects,
   draw,
   inspect,
   catalog,
@@ -34,6 +35,8 @@ interface Grant {
   owner_id: string;
   allow_create: boolean;
   projects: Record<string, string>;
+  evidence: string[];
+  artifacts: Record<string, "read" | "propose">;
   version: number;
   revoked: boolean;
 }
@@ -218,8 +221,8 @@ export function summarize(graph: Graph) {
     })),
   };
 }
-export async function execute(grant: string, action: Action, raw: unknown) {
-  const args = inputs[action].parse(raw);
+export async function execute(grant: string, name: Action, raw: unknown) {
+  const { action, args } = parseCommand(name, raw);
   return locked(grant, undefined, async (sql, g) => {
     if (action === "get_component_catalog") return { catalog };
     if (action === "list_projects")
@@ -233,7 +236,7 @@ export async function execute(grant: string, action: Action, raw: unknown) {
           })),
         allowCreate: g.allow_create,
       };
-    if ("changeId" in args) {
+    if (action === "get_change_status") {
       const {
         rows: [c],
       } = await sql.query<Change>(
@@ -255,8 +258,8 @@ export async function execute(grant: string, action: Action, raw: unknown) {
       }
       return receipt(c);
     }
-    const creating = "title" in args;
-    const requested = "projectId" in args ? args.projectId : "";
+    const creating = action === "create_diagram";
+    const requested = creating ? "" : args.projectId;
     const mode = Object.hasOwn(g.projects, requested)
       ? g.projects[requested]
       : undefined;
@@ -266,7 +269,11 @@ export async function execute(grant: string, action: Action, raw: unknown) {
     );
     const loaded = creating ? undefined : await read(g.owner_id, requested);
     const graph = loaded?.graph ?? { nodes: [], edges: [], revision: 0 };
-    if (!("requestKey" in args)) {
+    if (
+      action === "get_diagram" ||
+      action === "inspect_diagram" ||
+      action === "preview_diagram"
+    ) {
       const info = {
         projectId: requested,
         url: link(requested),
@@ -281,8 +288,8 @@ export async function execute(grant: string, action: Action, raw: unknown) {
       creating || (loaded?.editable && mode !== "read"),
       "Edit access required",
     );
-    const pending = action === "propose_destructive_change";
-    if (pending || action === "organize_diagram")
+    const pending = effects[action] === "review";
+    if (pending || effects[action] === "full")
       check(
         mode === "full",
         "Full control is required. Destructive changes also require review.",
@@ -405,6 +412,8 @@ const management = z.discriminatedUnion("op", [
     op: z.literal("configure"),
     grant: z.uuid(),
     projects: z.record(z.uuid(), mode),
+    evidence: z.array(z.uuid()).max(100).default([]),
+    artifacts: z.record(z.uuid(), z.enum(["read", "propose"])).default({}),
     create: z.boolean(),
     version: z.number().int(),
     acknowledge: z.boolean(),
@@ -425,7 +434,7 @@ export async function manage(owner: string, input: unknown) {
     const projects = await list(owner);
     const grants = (
       await db.query(
-        "select id,assistant,projects,allow_create,last_used,version from connector.grants where owner_id=$1 and not revoked order by last_used desc",
+        "select id,assistant,projects,evidence,artifacts,allow_create,last_used,version from connector.grants where owner_id=$1 and not revoked order by last_used desc",
         [owner],
       )
     ).rows;
@@ -441,7 +450,7 @@ export async function manage(owner: string, input: unknown) {
   return locked(a.grant, owner, async (sql, g) => {
     if (a.op === "disconnect") {
       await sql.query(
-        "update connector.grants set revoked=true,projects='{}',allow_create=false where id=$1",
+        "update connector.grants set revoked=true,projects='{}',evidence='{}',artifacts='{}',version=version+1,allow_create=false where id=$1",
         [g.id],
       );
       await sql.query(
@@ -467,9 +476,14 @@ export async function manage(owner: string, input: unknown) {
           "Acknowledge full control first.",
         );
       }
+      for (const id of [...a.evidence, ...Object.keys(a.artifacts)]) {
+        check(Object.hasOwn(a.projects, id), "Grant project access first.");
+        if (a.artifacts[id] === "propose")
+          check(a.projects[id] !== "read", "Editing permission required.");
+      }
       await sql.query(
-        "update connector.grants set projects=$2,allow_create=$3,version=version+1 where id=$1",
-        [g.id, a.projects, a.create],
+        "update connector.grants set projects=$2,allow_create=$3,evidence=$4,artifacts=$5,version=version+1 where id=$1",
+        [g.id, a.projects, a.create, a.evidence, a.artifacts],
       );
       await sql.query(
         "update connector.changes set status='rejected' where grant_id=$1 and status='pending' and not ($2::jsonb @> jsonb_build_object(project,'full'::text))",
