@@ -1,3 +1,4 @@
+import { outputs } from "./output";
 import express from "express";
 import { readFileSync } from "node:fs";
 import { rateLimit } from "express-rate-limit";
@@ -205,6 +206,7 @@ function serverFor(grant: string) {
       {
         description: descriptions[name],
         inputSchema,
+        outputSchema: outputs[name],
         annotations: {
           readOnlyHint,
           destructiveHint: !readOnlyHint,
@@ -251,12 +253,19 @@ function serverFor(grant: string) {
             structuredContent: { ...result },
           };
         } catch (error) {
-          if (error instanceof Problem)
-            outcome = error.message.startsWith("Canvas changed")
-              ? "revision_conflict"
-              : "denied_or_invalid";
+          outcome =
+            error instanceof Problem
+              ? /changed|expired/i.test(error.message)
+                ? "stale"
+                : error.message.includes("could not complete")
+                  ? "unavailable"
+                  : "denied"
+              : error instanceof z.ZodError || error instanceof DiagramError
+                ? "invalid"
+                : "unavailable";
           return {
             isError: true,
+            _meta: { code: outcome },
             content: [{ type: "text" as const, text: explain(error) }],
           };
         } finally {

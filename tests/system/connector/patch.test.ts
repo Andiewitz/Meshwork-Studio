@@ -154,6 +154,16 @@ it.skipIf(!process.env.CLEO_CONNECTOR_TEST_DATABASE_URL)(
         connections: [],
       };
       const preview = await tool("preview_patch", patch);
+      expect(preview.structuredContent).toMatchObject({
+        humanReview: true,
+        requiredAccess: "conservative",
+      });
+      const invalid = await tool("validate_patch", {
+        ...patch,
+        connections: [{ id: "missing", source: "api", target: "absent" }],
+      });
+      expect(invalid.structuredContent.valid).toBe(false);
+      expect(invalid.structuredContent.diagnostics).toHaveLength(1);
       expect(preview.content[1].mimeType).toBe("image/png");
       expect(preview.structuredContent.diff.nodes.added).toEqual(["api"]);
       expect(
@@ -188,7 +198,7 @@ it.skipIf(!process.env.CLEO_CONNECTOR_TEST_DATABASE_URL)(
       expect(
         (await tool("propose_patch", proposal)).structuredContent.status,
       ).toBe("applied");
-      expect((await tool("preview_patch", patch)).isError).toBe(true);
+      expect((await tool("preview_patch", patch))._meta.code).toBe("stale");
       expect(
         (await tool("get_diagram", { projectId })).structuredContent.revision,
       ).toBe(2);

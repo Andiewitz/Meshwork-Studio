@@ -109,7 +109,16 @@ async function locked<T>(
         "update connector.grants set last_used=now() where id=$1",
         [id],
       );
-    return await run(sql, g);
+    const result = await run(sql, g);
+    // OAuth revocation can arrive independently of Studio settings changes.
+    if (!owner) {
+      const active = await sql.query(
+        "select 1 from connector.grants where id=$1 and not revoked",
+        [id],
+      );
+      check(active.rowCount === 1);
+    }
+    return result;
   } finally {
     try {
       await sql.query("select pg_advisory_unlock(hashtextextended($1,0))", [
@@ -421,6 +430,13 @@ export async function execute(grant: string, name: Action, raw: unknown) {
           );
         const info = {
           valid: true,
+          requiredAccess:
+            args.replaceAll ||
+            args.removeNodes.length ||
+            args.removeEdges.length
+              ? "full"
+              : "conservative",
+          humanReview: true,
           projectId: requested,
           title: loaded?.title,
           url: link(requested),
