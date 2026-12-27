@@ -260,8 +260,7 @@ function AttachmentThumb({
   return (
     <button
       ref={(el) => {
-        (btnRef as React.MutableRefObject<HTMLButtonElement | null>).current =
-          el;
+        btnRef.current = el;
         registerRef(attachment.id, el);
       }}
       type="button"

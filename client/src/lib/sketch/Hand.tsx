@@ -81,11 +81,9 @@ function childWithRef(
   const existing = (childProps.ref ?? null) as React.Ref<unknown> | null;
   const composed = ((node: unknown) => {
     if (typeof ref === "function") ref(node);
-    else if (ref && typeof ref === "object")
-      (ref as React.MutableRefObject<unknown>).current = node;
+    else if (ref && typeof ref === "object") ref.current = node;
     if (typeof existing === "function") existing(node);
-    else if (existing && typeof existing === "object")
-      (existing as React.MutableRefObject<unknown>).current = node;
+    else if (existing && typeof existing === "object") existing.current = node;
   }) as React.Ref<unknown>;
   return React.cloneElement(child, {
     ref: composed,
