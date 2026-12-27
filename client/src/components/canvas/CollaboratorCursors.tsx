@@ -36,7 +36,7 @@ interface CollaboratorCursorProps {
 function CollaboratorCursor({ user }: CollaboratorCursorProps) {
   const [pos, setPos] = useState(user.cursor ?? { x: 0, y: 0 });
   const targetRef = useRef(user.cursor ?? { x: 0, y: 0 });
-  const animFrameRef = useRef<number>();
+  const animFrameRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (user.cursor) {

@@ -92,7 +92,9 @@ export function usePresence(
     new Map(),
   );
   const [isConnected, setIsConnected] = useState(false);
-  const reconnectTimer = useRef<ReturnType<typeof setTimeout>>();
+  const reconnectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   const backoffRef = useRef(new ReconnectBackoff());
 
   const connect = useCallback(() => {

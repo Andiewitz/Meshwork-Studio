@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build from source so CI never depends on a developer's dist/ or node_modules.
-FROM node:22-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /app
 
 COPY package.json package-lock.json .npmrc ./
@@ -16,7 +16,7 @@ RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build
 
-FROM node:22-bookworm-slim AS runtime
+FROM node:26-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 
@@ -35,7 +35,7 @@ USER node
 EXPOSE 5000
 CMD ["node", "dist/index.cjs"]
 
-FROM nginx:1.27-alpine AS frontend
+FROM nginx:1.31-alpine AS frontend
 # One route table for every environment (deploy/nginx/meshwork.conf.template).
 # The image entrypoint renders it with envsubst; the filter keeps nginx's own
 # $host/$uri/$remote_addr untouched and substitutes only MESHWORK_*. variables.

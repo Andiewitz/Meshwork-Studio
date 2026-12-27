@@ -19,11 +19,15 @@ export default defineConfig({
     chunkSizeWarningLimit: 500,
     rollupOptions: {
       output: {
-        manualChunks: {
-          "vendor-react": ["react", "react-dom"],
-          "vendor-motion": ["framer-motion"],
-          "vendor-query": ["@tanstack/react-query"],
-          "vendor-icons": ["@heroicons/react"],
+        manualChunks(id) {
+          if (/[\/]node_modules[\/](react|react-dom)[\/]/.test(id))
+            return "vendor-react";
+          if (id.includes("/node_modules/framer-motion/"))
+            return "vendor-motion";
+          if (id.includes("/node_modules/@tanstack/react-query/"))
+            return "vendor-query";
+          if (id.includes("/node_modules/@heroicons/react/"))
+            return "vendor-icons";
         },
       },
     },

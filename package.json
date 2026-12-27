@@ -24,7 +24,7 @@
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.22.1"
   },
   "workspaces": [
     "client",
@@ -108,14 +108,14 @@
     "eslint-plugin-security": "^4.0.1",
     "happy-dom": "^20.8.8",
     "husky": "^9.1.7",
-    "lint-staged": "^16.4.0",
+    "lint-staged": "^17.5.1",
     "pino-pretty": "^13.1.3",
     "prettier": "^3.9.4",
     "supertest": "^7.2.2",
     "tsx": "^4.20.5",
     "typescript": "5.6.3",
     "typescript-eslint": "8.62.1",
-    "vite": "^7.3.0",
+    "vite": "^8.3.0",
     "vitest": "^4.1.12"
   },
   "lint-staged": {

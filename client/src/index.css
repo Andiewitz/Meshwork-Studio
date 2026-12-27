@@ -1,6 +1,5 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
 
 /* Toast colors are paired with an opaque surface in each theme. */
 .toast-info {
@@ -207,16 +206,16 @@
   }
 
   .glass-card {
-    @apply bg-white/[0.02] backdrop-blur-3xl border border-white/[0.18] shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative overflow-hidden;
+    @apply bg-white/[2%] backdrop-blur-3xl border border-white/[18%] shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative overflow-hidden;
   }
 
   .glass-card::before {
     content: "";
-    @apply absolute inset-0 bg-gradient-to-br from-white/[0.05] to-transparent pointer-events-none;
+    @apply absolute inset-0 bg-gradient-to-br from-white/[5%] to-transparent pointer-events-none;
   }
 
   .glass-card-hover {
-    @apply hover:bg-white/[0.03] hover:border-white/[0.12] transition-all duration-500;
+    @apply hover:bg-white/[3%] hover:border-white/[12%] transition-all duration-500;
   }
   .glass-header {
     background: rgba(14, 14, 14, 0.6);

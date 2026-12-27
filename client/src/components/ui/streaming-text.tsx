@@ -12,7 +12,7 @@ import { Check, Copy, RotateCcw, WrapText, X } from "lucide-react";
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
-  const timeout = useRef<ReturnType<typeof setTimeout>>();
+  const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timeout.current), []);
   async function copy() {
     try {

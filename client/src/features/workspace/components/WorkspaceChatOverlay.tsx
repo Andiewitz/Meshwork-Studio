@@ -18,7 +18,7 @@ interface Props extends Pick<
   visible: boolean;
   collapsed: boolean;
   expanded: boolean;
-  collapsedRef: RefObject<HTMLButtonElement>;
+  collapsedRef: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
   onCollapse: () => void;
   onExpand: () => void;

@@ -820,7 +820,7 @@ const Home = () => {
 
   // Custom Markdown Components
   type MdNode = Record<string, unknown>;
-  type MdProps<T extends keyof JSX.IntrinsicElements> =
+  type MdProps<T extends keyof React.JSX.IntrinsicElements> =
     React.ComponentPropsWithoutRef<T> & {
       node?: MdNode;
       children?: React.ReactNode;
@@ -900,7 +900,9 @@ const Home = () => {
       ...props
     }: MdProps<"blockquote">) => {
       const textContent = String(
-        (children as React.ReactElement[])?.[1]?.props?.children?.[0] || "",
+        (
+          children as React.ReactElement<{ children?: React.ReactNode[] }>[]
+        )?.[1]?.props?.children?.[0] || "",
       );
       if (textContent.includes("[!NOTE]")) {
         return (

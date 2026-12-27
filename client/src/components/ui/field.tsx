@@ -20,7 +20,7 @@ export interface FieldProps extends React.HTMLAttributes<HTMLDivElement> {
   label?: React.ReactNode;
   htmlFor?: string;
   inputClassName?: string;
-  children: React.ReactElement;
+  children: React.ReactElement<{ id?: string; className?: string }>;
 }
 
 export function Field({
@@ -40,7 +40,7 @@ export function Field({
 
   const input = React.cloneElement(child, {
     id: inputId,
-    className: cn(childProps.className as string | undefined, inputClassName),
+    className: cn(childProps.className, inputClassName),
   } as Record<string, unknown>);
 
   return (
