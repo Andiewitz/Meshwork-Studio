@@ -33,7 +33,7 @@ describe("dependency installation artifact contract", () => {
 
   it("ships the compiled frontend from the build stage", () => {
     const dockerfile = read("Dockerfile");
-    expect(dockerfile).toContain("FROM nginx:1.27-alpine AS frontend");
+    expect(dockerfile).toContain("FROM nginx:1.31-alpine AS frontend");
     expect(dockerfile).toContain("COPY --from=build /app/dist/public");
 
     const compose = read("docker-compose.yml");
