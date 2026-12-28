@@ -103,7 +103,7 @@
     "drizzle-kit": "^0.31.8",
     "esbuild": "^0.25.0",
     "eslint": "10.6.0",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-no-secrets": "^2.3.3",
     "eslint-plugin-security": "^4.0.1",
     "happy-dom": "^20.8.8",
