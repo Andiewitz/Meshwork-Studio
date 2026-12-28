@@ -56,7 +56,7 @@ jobs:
             go build -ldflags="-s -w" -o meshwork-auth ./cmd/server
 
       - name: Transfer Artifacts to EC2
-        uses: appleboy/scp-action@v0.1.7
+        uses: appleboy/scp-action@v1.0.0
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
